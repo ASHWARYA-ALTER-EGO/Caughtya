@@ -1,0 +1,282 @@
+import express from 'express';
+import { createServer } from 'node:http';
+import { networkInterfaces } from 'node:os';
+import { existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { Server, type Socket } from 'socket.io';
+import type { ClientToServerEvents, Identity, ServerToClientEvents } from '@sy/shared';
+import { RoomManager, dataDirDefault, type Room } from './rooms.js';
+
+interface SocketData {
+  code?: string;
+  identity?: Identity;
+  bucket: { tokens: number; last: number };
+}
+
+type IoServer = Server<ClientToServerEvents, ServerToClientEvents, {}, SocketData>;
+type IoSocket = Socket<ClientToServerEvents, ServerToClientEvents, {}, SocketData>;
+
+const PORT = Number(process.env.PORT ?? 3001);
+const PUBLIC_URL = process.env.PUBLIC_URL?.replace(/\/$/, '');
+const CLIENT_DIST = process.env.CLIENT_DIST ?? resolve(process.cwd(), '..', 'client', 'dist');
+
+/** Pick the address phones can actually reach: prefer Wi-Fi/Ethernet adapters, avoid VMware/Hyper-V/WSL/hotspot ones. LAN_IP overrides. */
+export function lanAddress(): string | null {
+  if (process.env.LAN_IP) return process.env.LAN_IP;
+  const candidates: Array<{ address: string; score: number }> = [];
+  for (const [name, list] of Object.entries(networkInterfaces())) {
+    for (const n of list ?? []) {
+      if (n.family !== 'IPv4' || n.internal) continue;
+      let score = 0;
+      if (/wi-?fi|wlan|wireless/i.test(name)) score += 3;
+      if (/^ethernet$|^eth|^end/i.test(name)) score += 2;
+      if (/vmware|vmnet|virtual|vbox|hyper-v|wsl|docker|vethernet|tailscale|zerotier|bluetooth/i.test(name)) score -= 5;
+      if (/^192.168.137./.test(n.address)) score -= 3; // Windows mobile hotspot
+      candidates.push({ address: n.address, score });
+    }
+  }
+  candidates.sort((a, b) => b.score - a.score);
+  return candidates[0]?.address ?? null;
+}
+
+export function joinBase(): string {
+  if (PUBLIC_URL) return PUBLIC_URL;
+  const lan = lanAddress();
+  return `http://${lan ?? 'localhost'}:${PORT}`;
+}
+
+export function createApp(dataDir = dataDirDefault()) {
+  const app = express();
+  const http = createServer(app);
+  const io: IoServer = new Server(http, {
+    cors: { origin: true },
+    maxHttpBufferSize: 16 * 1024,
+    pingInterval: 10_000,
+    pingTimeout: 20_000,
+  });
+  const rooms = new RoomManager(dataDir);
+
+  app.disable('x-powered-by');
+  app.get('/api/info', (_req, res) => {
+    const all = Object.entries(networkInterfaces()).flatMap(([name, list]) => (list ?? []).filter((n) => n.family === 'IPv4' && !n.internal).map((n) => ({ name, address: n.address })));
+    res.json({ joinBase: joinBase(), rooms: rooms.rooms.size, interfaces: all });
+  });
+  app.get('/api/rooms/:code', (req, res) => {
+    const room = rooms.get(req.params.code);
+    if (!room) return res.status(404).json({ ok: false, error: 'Room not found' });
+    res.json({ ok: true, name: room.name, phase: room.game?.phase ?? 'lobby', players: room.players.size });
+  });
+
+  if (existsSync(CLIENT_DIST)) {
+    app.use(express.static(CLIENT_DIST, { maxAge: '1h', index: false }));
+    app.get('*', (_req, res) => res.sendFile(join(CLIENT_DIST, 'index.html')));
+  } else {
+    app.get('/', (_req, res) => res.type('text').send('Scotland Yard server is running. Start the client (npm run dev -w client) or build it.'));
+  }
+
+  // ---------- helpers ----------
+  const roomChannel = (code: string) => `room:${code}`;
+
+  /** Send each socket in the room its own tailored view. */
+  async function broadcast(room: Room) {
+    const sockets = await io.in(roomChannel(room.code)).fetchSockets();
+    const base = joinBase();
+    for (const s of sockets) {
+      const identity = s.data.identity;
+      if (!identity) continue;
+      s.emit('view', rooms.viewFor(room, identity, base));
+    }
+  }
+
+  function allow(socket: IoSocket): boolean {
+    const b = socket.data.bucket;
+    const now = Date.now();
+    b.tokens = Math.min(30, b.tokens + ((now - b.last) / 1000) * 15);
+    b.last = now;
+    if (b.tokens < 1) return false;
+    b.tokens -= 1;
+    return true;
+  }
+
+  function leaveCurrent(socket: IoSocket) {
+    const code = socket.data.code;
+    if (!code) return;
+    const room = rooms.get(code);
+    socket.leave(roomChannel(code));
+    if (room) {
+      room.hostSockets.delete(socket.id);
+      room.spectatorSockets.delete(socket.id);
+      for (const p of room.players.values()) p.sockets.delete(socket.id);
+      void broadcast(room);
+    }
+    socket.data.code = undefined;
+    socket.data.identity = undefined;
+  }
+
+  function attach(socket: IoSocket, room: Room, identity: Identity) {
+    leaveCurrent(socket);
+    socket.data.code = room.code;
+    socket.data.identity = identity;
+    socket.join(roomChannel(room.code));
+    if (identity.kind === 'host') room.hostSockets.add(socket.id);
+    else if (identity.kind === 'spectator') room.spectatorSockets.add(socket.id);
+    else room.players.get(identity.playerId)?.sockets.add(socket.id);
+  }
+
+  const fail = (error: string) => ({ ok: false as const, error });
+
+  // Server-authoritative turn timer: one sweep per second over live rooms.
+  setInterval(() => {
+    for (const room of rooms.rooms.values()) {
+      if (rooms.tick(room)) void broadcast(room);
+    }
+  }, 1000).unref();
+
+  io.on('connection', (socket) => {
+    socket.data.bucket = { tokens: 30, last: Date.now() };
+
+    const guarded =
+      <P, R>(handler: (p: P) => R | Promise<R>) =>
+      async (p: P, ack?: (r: R | { ok: false; error: string }) => void) => {
+        const reply = typeof ack === 'function' ? ack : () => {};
+        if (!allow(socket)) return reply(fail('Too many requests. Slow down a little.'));
+        try {
+          reply(await handler(p ?? ({} as P)));
+        } catch (e) {
+          console.error('handler error', e);
+          reply(fail('Something went wrong on the server'));
+        }
+      };
+
+    socket.on(
+      'host:create',
+      guarded(async (p: { roomName?: string }) => {
+        const room = rooms.create(p?.roomName);
+        attach(socket, room, { kind: 'host' });
+        await broadcast(room);
+        return { ok: true as const, code: room.code, hostToken: room.hostToken };
+      }),
+    );
+
+    socket.on(
+      'host:auth',
+      guarded(async (p: { code: string; hostToken: string }) => {
+        const room = rooms.get(p.code);
+        if (!room || room.hostToken !== p.hostToken) return fail('Host session not recognised');
+        attach(socket, room, { kind: 'host' });
+        await broadcast(room);
+        return { ok: true as const };
+      }),
+    );
+
+    socket.on(
+      'host:action',
+      guarded(async (action) => {
+        const code = socket.data.code;
+        const room = code ? rooms.get(code) : undefined;
+        if (!room || socket.data.identity?.kind !== 'host') return fail('Only the host can do that');
+        if (!action || typeof action !== 'object' || typeof (action as { type?: unknown }).type !== 'string') return fail('Bad action');
+        const kicked = action.type === 'kick' ? room.players.get(String(action.playerId)) : undefined;
+        const res = rooms.hostAction(room, action);
+        if (res.ok) {
+          if (kicked) {
+            for (const sid of kicked.sockets) {
+              const s = io.sockets.sockets.get(sid);
+              if (s) {
+                s.emit('kicked');
+                leaveCurrent(s);
+              }
+            }
+          }
+          await broadcast(room);
+        }
+        return res;
+      }),
+    );
+
+    socket.on(
+      'player:join',
+      guarded(async (p) => {
+        const room = rooms.get(p.code);
+        if (!room) return fail('No room with that code');
+        const r = rooms.join(room, p.name, p.avatar, p.requestedRole);
+        if (!r.ok) return r;
+        attach(socket, room, { kind: 'player', playerId: r.player.id });
+        await broadcast(room);
+        return { ok: true as const, playerId: r.player.id, token: r.player.token };
+      }),
+    );
+
+    socket.on(
+      'player:auth',
+      guarded(async (p) => {
+        const room = rooms.get(p.code);
+        if (!room) return fail('That room no longer exists');
+        const player = rooms.authPlayer(room, p.playerId, p.token);
+        if (!player) return fail('Your seat in this room was not recognised');
+        attach(socket, room, { kind: 'player', playerId: player.id });
+        await broadcast(room);
+        return { ok: true as const };
+      }),
+    );
+
+    socket.on(
+      'player:move',
+      guarded(async (p) => {
+        const code = socket.data.code;
+        const room = code ? rooms.get(code) : undefined;
+        const id = socket.data.identity;
+        if (!room || id?.kind !== 'player') return fail('You are not seated in a game');
+        const res = rooms.move(room, id.playerId, p?.version, p?.to, p?.ticket);
+        if (res.ok) await broadcast(room);
+        return res;
+      }),
+    );
+
+    socket.on(
+      'player:double',
+      guarded(async (p) => {
+        const code = socket.data.code;
+        const room = code ? rooms.get(code) : undefined;
+        const id = socket.data.identity;
+        if (!room || id?.kind !== 'player') return fail('You are not seated in a game');
+        const res = rooms.doubleMove(room, id.playerId, p?.version);
+        if (res.ok) await broadcast(room);
+        return res;
+      }),
+    );
+
+    socket.on(
+      'player:leave',
+      guarded(async () => {
+        leaveCurrent(socket);
+        return { ok: true as const };
+      }),
+    );
+
+    socket.on(
+      'spectate',
+      guarded(async (p) => {
+        const room = rooms.get(p.code);
+        if (!room) return fail('No room with that code');
+        attach(socket, room, { kind: 'spectator' });
+        await broadcast(room);
+        return { ok: true as const };
+      }),
+    );
+
+    socket.on('disconnect', () => leaveCurrent(socket));
+  });
+
+  return { app, http, io, rooms };
+}
+
+const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
+if (isMain || process.env.SY_START === '1') {
+  const { http } = createApp(process.env.DATA_DIR ?? dataDirDefault());
+  http.listen(PORT, '0.0.0.0', () => {
+    console.log(`Scotland Yard server listening on http://localhost:${PORT}`);
+    console.log(`Phones on this network can reach it at ${joinBase()}`);
+    if (!existsSync(CLIENT_DIST)) console.log('Client build not found: in development run the Vite dev server too (npm run dev).');
+  });
+}
