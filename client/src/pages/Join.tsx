@@ -51,7 +51,7 @@ export default function Join() {
     <div className="flex min-h-full flex-col items-center px-5 py-8">
       <div className="w-full max-w-sm">
         <Logo />
-        <h1 className="display mt-6 text-3xl text-forest">Take a seat</h1>
+        <h1 className="display magic-text mt-6 text-3xl">Take a seat</h1>
         {roomInfo ? (
           <p className="mt-1 text-sm text-ferry">
             Joining <b>{roomInfo.name}</b>, {roomInfo.players} player{roomInfo.players === 1 ? '' : 's'} so far
@@ -69,7 +69,7 @@ export default function Join() {
         <label className="eyebrow mt-5 block">Badge</label>
         <div className="mt-2 grid grid-cols-8 gap-1.5">
           {AVATARS.map((a) => (
-            <button key={a} type="button" onClick={() => setAvatar(a)} aria-pressed={avatar === a} aria-label={a} className={`flex h-10 items-center justify-center rounded-md border transition ${avatar === a ? 'border-forest bg-forest text-ivory' : 'border-line bg-white text-forest'}`}>
+            <button key={a} type="button" onClick={() => setAvatar(a)} aria-pressed={avatar === a} aria-label={a} className={`flex h-10 items-center justify-center rounded-md border transition ${avatar === a ? 'border-brass bg-brass text-[#1a1407]' : 'border-line bg-night-3 text-ivory'}`}>
               <Icon name={a} size={20} />
             </button>
           ))}

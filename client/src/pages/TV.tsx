@@ -1,16 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
 import type { ClientView, GameEvent, PlayerPublic, Role, Rules, Ticket, TimerRules, Transport } from '@sy/shared';
 import { Board, DEFAULT_DISPLAY, Legend, StationLegend, type BoardHandle, type DisplaySettings, type TokenSpec } from '../components/Board';
-import { Countdown } from '../components/Timer';
+import { ClockRing, turnTotal } from '../components/Timer';
+import { StartDraw, type DrawItem } from '../components/StartDraw';
+import { fun } from '../lib/fun';
 import { Avatar, Icon, type IconName } from '../components/icons';
 import { JoinHints, RulesGuide } from '../components/RulesGuide';
 import { ConnectionDot, Logo, Section, Spinner, TicketPills } from '../components/ui';
 import { Wheel } from '../components/Wheel';
-import { describeEvent, detectiveColor, playerName, publicJoinUrl, TICKET_ICON, TICKET_LABEL, timeAgo } from '../lib/format';
-import { setSoundEnabled, sfx, soundEnabled } from '../lib/sound';
+import { Recap } from '../components/Recap';
+import { Finale, nearMiss, RevealBanner } from '../components/CutScene';
+import { ReactionLayer } from '../components/Reactions';
+import { ComfortButton } from '../components/Comfort';
+import { describeEvent, detectiveColor, playerName, publicJoinUrl, TRANSPORT_COLOR, TICKET_ICON, TICKET_LABEL, timeAgo } from '../lib/format';
+import { playTransport, setSoundEnabled, sfx, soundEnabled } from '../lib/sound';
 import { useGame } from '../socket';
 
 type Act = (a: Parameters<ReturnType<typeof useGame>['hostAction']>[0]) => Promise<boolean>;
@@ -18,7 +24,7 @@ type Act = (a: Parameters<ReturnType<typeof useGame>['hostAction']>[0]) => Promi
 export default function TV({ spectator = false }: { spectator?: boolean }) {
   const { code } = useParams();
   const nav = useNavigate();
-  const { view, connected, session, setSession, authState, hostAction, toast } = useGame();
+  const { view, connected, session, setSession, authState, hostAction, toast, fx } = useGame();
   const isHost = !spectator && session?.kind === 'host' && session.code === code;
 
   useEffect(() => {
@@ -69,11 +75,20 @@ export default function TV({ spectator = false }: { spectator?: boolean }) {
     return (
       <div className="min-h-full">
         {game?.phase === 'finished' && <GameOver view={view} isHost={isHost} act={act} />}
+        <div className="fixed right-3 top-3 z-30">
+          <ComfortButton />
+        </div>
         <Lobby view={view} isHost={isHost} act={act} />
+        <ReactionLayer fx={fx} />
       </div>
     );
   }
-  return <LiveBoard view={view} isHost={isHost} act={act} />;
+  return (
+    <>
+      <LiveBoard view={view} isHost={isHost} act={act} />
+      <ReactionLayer fx={fx} />
+    </>
+  );
 }
 
 function Center({ children }: { children: React.ReactNode }) {
@@ -196,7 +211,7 @@ function Lobby({ view, isHost, act }: { view: ClientView; isHost: boolean; act: 
 
 function PlayerRow({ p, isHost, act, order }: { p: PlayerPublic; isHost: boolean; act: Act; order: string[] }) {
   return (
-    <motion.li layout initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} className="flex items-center gap-3 rounded border border-line bg-white/50 px-3 py-2">
+    <motion.li layout initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} className="flex items-center gap-3 rounded border border-line bg-night-3/70 px-3 py-2">
       <span className="relative">
         <Avatar id={p.avatar} size={40} tone={p.role === 'mrx' ? 'dark' : 'light'} />
         {p.role === 'detective' && <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-ivory" style={{ background: detectiveColor(order, p.id) }} />}
@@ -254,7 +269,7 @@ function RulesPanel({ rules, act, onClose }: { rules: Rules; act: Act; onClose: 
       <div className="p-5">
         <div className="flex flex-wrap gap-2">
           {presets.map(([label, p]) => (
-            <button key={label} className="chip hover:bg-ivory-3" onClick={() => setDraft({ ...draft, ...p })}>
+            <button key={label} className="chip hover:bg-night-4" onClick={() => setDraft({ ...draft, ...p })}>
               {label}
             </button>
           ))}
@@ -335,10 +350,28 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
   const [focusMode, setFocusMode] = useState(false);
   const [fs, setFs] = useState(!!document.fullscreenElement);
   const [reveal, setReveal] = useState<{ station: number; round: number } | null>(null);
+  const [near, setNear] = useState<{ name: string; steps: number } | null>(null);
   const [disp, setDispState] = useState<DisplaySettings>(loadDisplay);
   const [explore, setExplore] = useState(false);
   const [exploreStation, setExploreStation] = useState<number | null>(null);
   const lastEventCount = useRef(game.events.length);
+  const drawKey = `sy.draw.${room.code}.${game.startedAt}`;
+  const [drawn, setDrawn] = useState(() => {
+    try {
+      return localStorage.getItem(drawKey) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const showDraw = !drawn && game.phase === 'playing' && game.round === 1 && game.mrx.log.length === 0 && game.movedThisRound.length === 0;
+  const finishDraw = () => {
+    setDrawn(true);
+    try {
+      localStorage.setItem(drawKey, '1');
+    } catch {
+      /* ignore */
+    }
+  };
   const setDisp = (patch: Partial<DisplaySettings>) =>
     setDispState((d) => {
       const next = { ...d, ...patch, transports: { ...d.transports, ...(patch.transports ?? {}) } };
@@ -351,7 +384,10 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
     });
 
   useEffect(() => {
-    const onFs = () => setFs(!!document.fullscreenElement);
+    const onFs = () => {
+      setFs(!!document.fullscreenElement);
+      if (!document.fullscreenElement) setFocusMode(false);
+    };
     document.addEventListener('fullscreenchange', onFs);
     return () => document.removeEventListener('fullscreenchange', onFs);
   }, []);
@@ -362,17 +398,37 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
     for (const e of fresh) {
       if (e.type === 'mrx_revealed') {
         setReveal({ station: e.station, round: e.round });
+        setNear(nearMiss(game, room.players, e.station));
         sfx.reveal();
-        setTimeout(() => setReveal(null), 6000);
+        setTimeout(() => boardRef.current?.focus(e.station, 0.75), 450);
+        setTimeout(() => {
+          setReveal(null);
+          boardRef.current?.fit();
+        }, 5200);
       } else if (e.type === 'mrx_moved' && !e.revealed) sfx.hidden();
-      else if (e.type === 'detective_moved') sfx.move();
+      else if (e.type === 'timer_grace') fun.warn();
+      else if (e.type === 'paused') fun.bloop();
+      else if (e.type === 'resumed') fun.magic();
+      else if (e.type === 'detective_moved' || e.type === 'mrx_moved') playTransport(e.ticket);
     }
   }, [game.events]);
 
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void document.documentElement.requestFullscreen?.();
+  const enterMapFocus = () => {
+    setFocusMode(true);
+    if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.()?.catch(() => {});
   };
+  const exitMapFocus = () => {
+    setFocusMode(false);
+    if (document.fullscreenElement) void document.exitFullscreen();
+  };
+  const toggleFullscreen = () => (focusMode || document.fullscreenElement ? exitMapFocus() : enterMapFocus());
+
+  useEffect(() => {
+    if (!focusMode) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && exitMapFocus();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [focusMode]);
 
   const tokens: TokenSpec[] = game.detectiveOrder.map((id, i) => ({
     id,
@@ -389,8 +445,6 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
   const trail = game.mrx.log.filter((e) => e.revealed && typeof e.from === 'number').map((e) => e.from!);
   const active = game.activePlayerId ? room.players.find((p) => p.id === game.activePlayerId) : null;
   const nextReveal = game.revealRounds.filter((r) => r >= game.round)[0];
-  const activeMoves = game.turn === 'detectives' && game.activePlayerId ? view.activeDetectiveMoves : undefined;
-  const activeFrom = game.turn === 'detectives' && game.activePlayerId ? game.detectives[game.activePlayerId]?.station : null;
   const railItems: Array<[Tab, IconName, string]> = [
     ['status', 'eye', 'Status'],
     ['players', 'users', 'Players'],
@@ -401,16 +455,32 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
 
   return (
     <div className="flex h-dvh flex-col bg-forest-2 text-ivory">
+      <RevealBanner reveal={reveal} near={near} />
+      <AnimatePresence>
+        {showDraw && (
+          <StartDraw
+            title="Drawing starting positions"
+            subtitle="Randomised by the server"
+            privateNote="Mr. X's station is drawn privately on his own phone."
+            items={[
+              ...game.detectiveOrder.map<DrawItem>((id) => ({ id, label: playerName(room.players, id), avatar: room.players.find((p) => p.id === id)?.avatar, color: detectiveColor(game.detectiveOrder, id), station: game.detectives[id].station })),
+              { id: 'mrx', label: `${playerName(room.players, game.mrxPlayerId)} (Mr. X)`, avatar: 'mask', color: '#1b1b1b', station: 0, secret: true },
+            ]}
+            onDone={finishDraw}
+          />
+        )}
+      </AnimatePresence>
       {!focusMode && (
         <header className="flex h-12 items-center gap-4 border-b border-forest-3 bg-forest px-4">
           <Logo size="sm" tone="dark" />
           <div className="hidden text-sm text-ivory/60 md:block">{room.name}</div>
           <div className="ml-auto flex items-center gap-3">
             <RoundStrip game={game} />
+            <ComfortButton />
             <button className="btn-icon !h-9 !w-9 !border-forest-3 !bg-forest-3 !text-ivory" onClick={() => { setSound((s) => { setSoundEnabled(!s); return !s; }); }} aria-label="Toggle sound" title="Sound">
               <Icon name={sound ? 'sound' : 'soundOff'} size={18} />
             </button>
-            <button className="btn-icon !h-9 !w-9 !border-forest-3 !bg-forest-3 !text-ivory" onClick={() => { setFocusMode(true); setOpen(null); if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.(); }} aria-label="Full-screen map" title="Full-screen map">
+            <button className="btn-icon !h-9 !w-9 !border-forest-3 !bg-forest-3 !text-ivory" onClick={enterMapFocus} aria-label="Full-screen map" title="Full-screen map">
               <Icon name="fullscreen" size={18} />
             </button>
           </div>
@@ -425,11 +495,10 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
             trail={trail}
             highlight={reveal?.station ?? null}
             display={disp}
-            options={explore ? undefined : activeMoves}
-            from={explore ? null : activeFrom}
             explore={explore}
             selected={explore ? exploreStation : null}
             onSelect={explore ? (s) => setExploreStation((cur) => (cur === s ? null : s)) : undefined}
+            cover
             className="h-full w-full"
             extraControls={
               <button className="btn-icon" onClick={toggleFullscreen} aria-label={fs ? 'Exit full screen' : 'Full screen'} title="Full screen">
@@ -460,8 +529,7 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
             </div>
             {game.turnDeadline !== null && (
               <div className="panel-dark flex items-center gap-3 px-4 py-2">
-                <span className="eyebrow">Turn clock</span>
-                <Countdown deadline={game.turnDeadline} serverTime={view.serverTime} pausedAt={game.pausedAt} warning={room.rules.timer.warningSeconds} size="lg" dark />
+                <ClockRing deadline={game.turnDeadline} serverTime={view.serverTime} pausedAt={game.pausedAt} warning={room.rules.timer.warningSeconds} total={turnTotal(room.rules.timer, game.turn, game.mrx.doubleMoveInProgress, false)} label="turn clock" size={104} sound />
               </div>
             )}
             {explore && (
@@ -469,24 +537,27 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
                 <b>Station explorer.</b> {exploreStation ? `Showing every connection from station ${exploreStation}.` : 'Tap any station to show its taxi, bus, underground and ferry links.'}
               </div>
             )}
-            <AnimatePresence>
-              {reveal && (
-                <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="panel border-2 !border-brass px-4 py-3">
-                  <div className="eyebrow">Round {reveal.round} · reveal</div>
-                  <div className="display text-3xl text-forest">Mr. X was at station {reveal.station}</div>
-                  <div className="text-xs text-slate">He has already moved on. His new station stays hidden.</div>
-                </motion.div>
-              )}
-            </AnimatePresence>
           </div>
+          {!focusMode && (
+            <div className="pointer-events-none absolute bottom-3 left-3 flex max-w-[calc(100%-6rem)] flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-line-dark bg-night-2/90 px-3 py-2 text-xs font-semibold text-ivory">
+              {(['taxi', 'bus', 'underground', 'ferry'] as Transport[]).map((t) => (
+                <span key={t} className="flex items-center gap-1.5">
+                  <svg width="30" height="10" aria-hidden>
+                    <line x1="2" y1="5" x2="28" y2="5" stroke={TRANSPORT_COLOR[t]} strokeWidth={5} strokeLinecap={t === 'bus' ? 'butt' : 'round'} strokeDasharray={t === 'bus' ? '8 4' : t === 'ferry' ? '1 7' : undefined} />
+                  </svg>
+                  {t === 'taxi' ? 'Taxi' : t === 'bus' ? 'Bus' : t === 'underground' ? 'Underground' : 'Ferry (Mr. X)'}
+                </span>
+              ))}
+            </div>
+          )}
           {focusMode && (
-            <button className="btn btn-outline absolute bottom-3 left-3 !bg-forest/90 !text-ivory" onClick={() => { setFocusMode(false); if (document.fullscreenElement) void document.exitFullscreen(); }}>
+            <button className="btn btn-outline absolute bottom-3 left-3 !bg-forest/90 !text-ivory" onClick={exitMapFocus}>
               <Icon name="exitFullscreen" /> Exit full-screen map
             </button>
           )}
         </div>
 
-        <aside className={`sidebar flex shrink-0 overflow-hidden border-l border-forest-3 bg-forest ${open ? 'w-[400px]' : 'w-14'}`}>
+        {!focusMode && <aside className={`sidebar flex shrink-0 overflow-hidden border-l border-forest-3 bg-forest ${open ? 'w-[400px]' : 'w-14'}`}>
           <nav className="flex w-14 shrink-0 flex-col items-center gap-1 border-r border-forest-3 py-2">
             <button className="btn-icon !h-10 !w-10 !border-forest-3 !bg-forest-3 !text-ivory" onClick={() => setOpen(open ? null : 'status')} aria-label={open ? 'Collapse sidebar' : 'Expand sidebar'} title={open ? 'Collapse' : 'Expand'}>
               <Icon name={open ? 'expand' : 'collapse'} size={18} />
@@ -574,7 +645,7 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
               {open === 'host' && isHost && <HostControls view={view} act={act} onFit={() => boardRef.current?.fit()} />}
             </div>
           )}
-        </aside>
+        </aside>}
       </div>
     </div>
   );
@@ -602,7 +673,7 @@ function DisplayPanel({ disp, setDisp, explore, setExplore }: { disp: DisplaySet
     <>
       <Section dark title="Demonstrate for the table">
         <Toggle label="Station explorer (tap any station)" on={explore} onChange={setExplore} />
-        <p className="mt-2 text-xs text-ivory/60">Show everyone the connections from a station so they can plan. The map returns to live play when you switch it off.</p>
+        <p className="mt-2 text-xs text-ivory/60">Tap any station to show everyone the taxi, bus, underground and ferry links from it. Players can do the same on their own phones with Plan ahead, so everyone can plan their own routes.</p>
       </Section>
       <Section dark title="Transport visibility">
         <div className="grid gap-1.5">
@@ -613,9 +684,9 @@ function DisplayPanel({ disp, setDisp, explore, setExplore }: { disp: DisplaySet
       </Section>
       <Section dark title="Map display">
         <div className="grid gap-1.5">
-          <Toggle label="Route illumination" on={disp.illumination} onChange={(v) => setDisp({ illumination: v })} />
-          <Toggle label="Available-move highlighting" on={disp.moveHighlight} onChange={(v) => setDisp({ moveHighlight: v })} />
-          <Toggle label="Major station markers" on={disp.hubs} onChange={(v) => setDisp({ hubs: v })} />
+          <Toggle label="Neon route glow" on={disp.illumination} onChange={(v) => setDisp({ illumination: v })} />
+          <Toggle label="Night map (dims the board so routes glow)" on={disp.nightMap} onChange={(v) => setDisp({ nightMap: v })} />
+                    <Toggle label="Major station markers" on={disp.hubs} onChange={(v) => setDisp({ hubs: v })} />
           <Toggle label="Player names on map" on={disp.names} onChange={(v) => setDisp({ names: v })} />
         </div>
       </Section>
@@ -701,7 +772,7 @@ function TravelLog({ game }: { game: NonNullable<ClientView['room']['game']> }) 
         const isReveal = game.revealRounds.includes(r);
         const shown = e ? (typeof e.station === 'number' ? e.station : typeof e.from === 'number' ? e.from : null) : null;
         return (
-          <div key={r} className={`flex aspect-square flex-col items-center justify-center rounded-sm border text-xs ${e ? 'border-transparent bg-ivory text-charcoal' : isReveal ? 'border-dashed border-bus text-bus' : 'border-forest-3 text-ivory/50'} ${r === game.round && game.phase !== 'finished' ? 'outline outline-2 outline-brass' : ''}`} title={e ? `Round ${r}: ${TICKET_LABEL[e.ticket]}${shown ? ` (was at ${shown})` : ''}` : `Round ${r}`}>
+          <div key={r} className={`flex aspect-square flex-col items-center justify-center rounded-sm border text-xs ${e ? 'border-transparent bg-night-4 text-ivory' : isReveal ? 'border-dashed border-bus text-bus' : 'border-forest-3 text-ivory/50'} ${r === game.round && game.phase !== 'finished' ? 'outline outline-2 outline-brass' : ''}`} title={e ? `Round ${r}: ${TICKET_LABEL[e.ticket]}${shown ? ` (was at ${shown})` : ''}` : `Round ${r}`}>
             {e ? (
               <>
                 <Icon name={TICKET_ICON[e.ticket]} size={16} />
@@ -722,7 +793,7 @@ export function EventLog({ events, players, limit = 40, dark }: { events: GameEv
   return (
     <ul className="grid gap-1 text-sm">
       {list.map((e, i) => (
-        <li key={`${e.at}-${e.type}-${events.length - i}`} className={`flex gap-2 rounded-sm px-2 py-1.5 ${e.type === 'mrx_revealed' || e.type === 'game_over' ? (dark ? 'bg-brass/20' : 'bg-brass/15') : e.type.startsWith('mrx') ? (dark ? 'bg-black/25' : 'bg-ivory-2') : dark ? 'bg-ivory/5' : 'bg-white/50'}`}>
+        <li key={`${e.at}-${e.type}-${events.length - i}`} className={`flex gap-2 rounded-sm px-2 py-1.5 ${e.type === 'mrx_revealed' || e.type === 'game_over' ? (dark ? 'bg-brass/20' : 'bg-brass/15') : e.type.startsWith('mrx') ? (dark ? 'bg-black/25' : 'bg-ivory-2') : dark ? 'bg-ivory/5' : 'bg-night-3/70'}`}>
           <span className={`shrink-0 ${dark ? 'text-ivory/40' : 'text-slate'}`}>{timeAgo(e.at)}</span>
           <span>{describeEvent(e, players)}</span>
         </li>
@@ -798,50 +869,39 @@ function GameOver({ view, isHost, act }: { view: ClientView; isHost: boolean; ac
     if (game.winner === 'mrx') sfx.lose();
     else sfx.win();
   }, [game.winner]);
-  const route = game.mrx.log.map((e) => e.station!).filter((s) => typeof s === 'number');
-  const tokens: TokenSpec[] = game.detectiveOrder.map((id, i) => ({ id, station: game.detectives[id].station, color: detectiveColor(game.detectiveOrder, id), label: String(i + 1), kind: 'detective' }));
-  if (game.mrx.finalStation) tokens.push({ id: 'mrx', station: game.mrx.finalStation, color: '#1b1b1b', label: 'X', kind: 'mrx' });
-  const moves = game.events.filter((e) => e.type === 'detective_moved').length;
-  const duration = game.startedAt ? Math.round((game.events.at(-1)!.at - game.startedAt) / 60000) : 0;
   const mrxName = playerName(view.room.players, game.mrxPlayerId);
   const [show, setShow] = useState(true);
+  const [cinema, setCinema] = useState(!!game.mrx.finalStation && game.events.some((e) => e.type === 'detective_moved' || e.type === 'mrx_moved'));
+  const endCinema = useCallback(() => setCinema(false), []);
   if (!show) return null;
+  if (cinema) return <Finale game={game} players={view.room.players} onDone={endCinema} />;
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 z-30 flex flex-col overflow-y-auto bg-ivory p-6 scrollbar-thin">
-      <div className="mx-auto grid w-full max-w-7xl flex-1 gap-6 lg:grid-cols-[1.3fr_1fr]">
-        <div className="h-[45vh] lg:h-auto lg:min-h-[60vh]">
-          <Board tokens={tokens} trail={route} className="h-full w-full rounded-md" />
-        </div>
-        <div className="flex flex-col justify-center">
-          <div className="eyebrow">Case closed</div>
-          <h1 className="display mt-2 text-5xl text-forest md:text-6xl">{game.winner === 'mrx' ? `${mrxName} escapes` : 'The detectives win'}</h1>
-          <p className="mt-3 text-lg text-slate">{game.winReason}</p>
-          <div className="mt-6 grid grid-cols-3 gap-3">
-            <div className="panel p-3"><div className="eyebrow">Rounds</div><div className="display text-3xl">{game.mrx.log.length}</div></div>
-            <div className="panel p-3"><div className="eyebrow">Detective moves</div><div className="display text-3xl">{moves}</div></div>
-            <div className="panel p-3"><div className="eyebrow">Minutes</div><div className="display text-3xl">{duration}</div></div>
-          </div>
-          <div className="panel mt-4 p-4">
-            <div className="eyebrow">Mr. X's secret route</div>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {game.mrx.log.map((e) => (
-                <span key={e.round} className={`ticket ticket-${e.ticket} !flex-row items-center gap-1 px-2 py-1 text-xs font-semibold`} title={`Round ${e.round}`}>
-                  <Icon name={TICKET_ICON[e.ticket]} size={14} /> {e.station}
-                </span>
-              ))}
-            </div>
-          </div>
-          <div className="mt-6 flex gap-2">
-            {isHost && (
-              <button className="btn btn-primary text-base" onClick={() => act({ type: 'restart' })}>
-                <Icon name="restart" /> Play again with these players
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 z-30 flex flex-col overflow-y-auto bg-night p-5 scrollbar-thin lg:overflow-hidden">
+      <div className="mx-auto mb-4 w-full max-w-7xl">
+        <div className="eyebrow">Case closed</div>
+        <h1 className="display magic-text mt-1 text-4xl md:text-5xl">{game.winner === 'mrx' ? `${mrxName} escapes` : 'The detectives win'}</h1>
+        <p className="mt-1 text-slate">{game.winReason}</p>
+      </div>
+      <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col">
+        <Recap
+          game={game}
+          players={view.room.players}
+          records={view.room.records}
+          roomName={view.room.name}
+          code={view.room.code}
+          actions={
+            <>
+              {isHost && (
+                <button className="btn btn-primary text-base" onClick={() => act({ type: 'restart' })}>
+                  <Icon name="restart" /> Play again with these players
+                </button>
+              )}
+              <button className="btn btn-outline" onClick={() => setShow(false)}>
+                Back to lobby
               </button>
-            )}
-            <button className="btn btn-outline" onClick={() => setShow(false)}>
-              Back to lobby
-            </button>
-          </div>
-        </div>
+            </>
+          }
+        />
       </div>
     </motion.div>
   );

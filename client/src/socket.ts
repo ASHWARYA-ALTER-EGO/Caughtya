@@ -1,6 +1,6 @@
 import { io, type Socket } from 'socket.io-client';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import type { Ack, ClientToServerEvents, ClientView, HostAction, ServerToClientEvents, Ticket } from '@sy/shared';
+import type { Ack, ClientToServerEvents, ClientView, FxReaction, HostAction, ReactionKind, ServerToClientEvents, TeamMessage, Ticket } from '@sy/shared';
 
 export type SySocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -100,6 +100,12 @@ export interface GameContextValue {
   move: (version: number, to: number, ticket: Ticket) => Promise<AckResult<Record<string, unknown>>>;
   doubleMove: (version: number) => Promise<AckResult<Record<string, unknown>>>;
   leave: () => Promise<void>;
+  /** Recent table-talk reactions (the TV animates these). */
+  fx: FxReaction[];
+  /** Detectives' private channel, newest last. */
+  team: TeamMessage[];
+  react: (kind: ReactionKind) => Promise<AckResult<Record<string, unknown>>>;
+  say: (text: string, ping?: number) => Promise<AckResult<Record<string, unknown>>>;
 }
 
 export const GameContext = createContext<GameContextValue | null>(null);
@@ -117,6 +123,8 @@ export function useGameProvider(): GameContextValue {
   const [session, setSessionState] = useState<Session | null>(() => loadSession());
   const [authState, setAuthState] = useState<GameContextValue['authState']>('idle');
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [fx, setFx] = useState<FxReaction[]>([]);
+  const [team, setTeam] = useState<TeamMessage[]>([]);
   const sessionRef = useRef(session);
   sessionRef.current = session;
 
@@ -164,6 +172,15 @@ export function useGameProvider(): GameContextValue {
       toast('error', 'The host removed you from the room');
       setSession(null);
     };
+    const onFx = (r: FxReaction) => {
+      setFx((l) => [...l.slice(-9), r]);
+      setTimeout(() => setFx((l) => l.filter((x) => x.id !== r.id)), 7000);
+    };
+    const onTeam = (m: TeamMessage) => setTeam((l) => (l.some((x) => x.id === m.id) ? l : [...l.slice(-59), m]));
+    const onTeamHistory = (m: TeamMessage[]) => setTeam(m);
+    s.on('fx:reaction', onFx);
+    s.on('team:message', onTeam);
+    s.on('team:history', onTeamHistory);
     s.on('connect', onConnect);
     s.on('disconnect', onDisconnect);
     s.on('view', onView);
@@ -171,6 +188,9 @@ export function useGameProvider(): GameContextValue {
     s.on('kicked', onKicked);
     if (s.connected) onConnect();
     return () => {
+      s.off('fx:reaction', onFx);
+      s.off('team:message', onTeam);
+      s.off('team:history', onTeamHistory);
       s.off('connect', onConnect);
       s.off('disconnect', onDisconnect);
       s.off('view', onView);
@@ -192,12 +212,16 @@ export function useGameProvider(): GameContextValue {
       hostAction: (a) => emitAuthed('host:action', a),
       move: (version, to, ticket) => emitAuthed('player:move', { version, to, ticket }),
       doubleMove: (version) => emitAuthed('player:double', { version }),
+      fx,
+      team,
+      react: (kind) => emitAuthed('player:react', { kind }),
+      say: (text, ping) => emitAuthed('team:say', { text, ...(ping !== undefined ? { ping } : {}) }),
       leave: async () => {
         await emitAck('player:leave', undefined);
         setSession(null);
       },
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [view, connected, session, authState, toasts],
+    [view, connected, session, authState, toasts, fx, team],
   );
 }

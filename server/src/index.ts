@@ -4,7 +4,7 @@ import { networkInterfaces } from 'node:os';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Server, type Socket } from 'socket.io';
-import type { ClientToServerEvents, Identity, ServerToClientEvents } from '@sy/shared';
+import { REACTIONS, TAUNTS, board, type ClientToServerEvents, type FxReaction, type Identity, type ReactionKind, type ServerToClientEvents, type TeamMessage } from '@sy/shared';
 import { RoomManager, dataDirDefault, type Room } from './rooms.js';
 
 interface SocketData {
@@ -123,6 +123,7 @@ export function createApp(dataDir = dataDirDefault()) {
     else room.players.get(identity.playerId)?.sockets.add(socket.id);
   }
 
+  const teamLogs = new Map<string, TeamMessage[]>();
   const fail = (error: string) => ({ ok: false as const, error });
 
   // Server-authoritative turn timer: one sweep per second over live rooms.
@@ -134,6 +135,16 @@ export function createApp(dataDir = dataDirDefault()) {
 
   io.on('connection', (socket) => {
     socket.data.bucket = { tokens: 30, last: Date.now() };
+    const lastFx = new Map<string, number>();
+    const teamLog = (code: string) => {
+      let l = teamLogs.get(code);
+      if (!l) teamLogs.set(code, (l = []));
+      return l;
+    };
+    const sendHistory = (room: Room, s: IoSocket) => {
+      const id = s.data.identity;
+      if (id?.kind === 'player' && room.game?.detectives[id.playerId]) s.emit('team:history', teamLog(room.code).slice(-40));
+    };
 
     const guarded =
       <P, R>(handler: (p: P) => R | Promise<R>) =>
@@ -215,6 +226,7 @@ export function createApp(dataDir = dataDirDefault()) {
         const player = rooms.authPlayer(room, p.playerId, p.token);
         if (!player) return fail('Your seat in this room was not recognised');
         attach(socket, room, { kind: 'player', playerId: player.id });
+        sendHistory(room, socket);
         await broadcast(room);
         return { ok: true as const };
       }),
@@ -243,6 +255,56 @@ export function createApp(dataDir = dataDirDefault()) {
         const res = rooms.doubleMove(room, id.playerId, p?.version);
         if (res.ok) await broadcast(room);
         return res;
+      }),
+    );
+
+
+    socket.on(
+      'player:react',
+      guarded(async (p: { kind: ReactionKind }) => {
+        const code = socket.data.code;
+        const room = code ? rooms.get(code) : undefined;
+        const id = socket.data.identity;
+        if (!room || id?.kind !== 'player') return fail('Join the room first');
+        const player = room.players.get(id.playerId);
+        if (!player?.approved) return fail('Wait for the host to let you in');
+        const kinds = [...REACTIONS.map((r) => r.id), 'taunt'];
+        if (!kinds.includes(p?.kind)) return fail('Unknown reaction');
+        if (p.kind === 'taunt' && room.game?.mrxPlayerId !== id.playerId) return fail('Only Mr. X can taunt');
+        const now = Date.now();
+        if (now - (lastFx.get('react') ?? 0) < 900) return fail('Slow down a little');
+        lastFx.set('react', now);
+        const fx: FxReaction = { id: `${now}-${Math.random().toString(36).slice(2, 7)}`, kind: p.kind, playerId: player.id, name: player.name, avatar: player.avatar, at: now, ...(p.kind === 'taunt' ? { text: TAUNTS[Math.floor(Math.random() * TAUNTS.length)] } : {}) };
+        io.to(roomChannel(room.code)).emit('fx:reaction', fx);
+        return { ok: true as const };
+      }),
+    );
+
+    socket.on(
+      'team:say',
+      guarded(async (p: { text: string; ping?: number }) => {
+        const code = socket.data.code;
+        const room = code ? rooms.get(code) : undefined;
+        const id = socket.data.identity;
+        if (!room || id?.kind !== 'player') return fail('Join the room first');
+        if (!room.game || !room.game.detectives[id.playerId]) return fail('Only detectives can use the team channel');
+        const text = String(p?.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 140);
+        const ping = Number.isInteger(p?.ping) && board.has(p.ping!) ? p.ping : undefined;
+        if (!text && ping === undefined) return fail('Say something first');
+        const now = Date.now();
+        if (now - (lastFx.get('team') ?? 0) < 400) return fail('Slow down a little');
+        lastFx.set('team', now);
+        const player = room.players.get(id.playerId)!;
+        const msg: TeamMessage = { id: `${now}-${Math.random().toString(36).slice(2, 7)}`, playerId: player.id, name: player.name, text: text || `Look at station ${ping}`, ...(ping !== undefined ? { ping } : {}), at: now };
+        const log = teamLog(room.code);
+        log.push(msg);
+        if (log.length > 60) log.shift();
+        // Only detectives' sockets: the TV and Mr. X must never see this.
+        for (const other of room.players.values()) {
+          if (!room.game.detectives[other.id]) continue;
+          for (const sid of other.sockets) io.to(sid).emit('team:message', msg);
+        }
+        return { ok: true as const };
       }),
     );
 

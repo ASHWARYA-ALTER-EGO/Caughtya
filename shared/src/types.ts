@@ -76,6 +76,22 @@ export interface TimerRules {
   graceSeconds: number;
 }
 
+/** Summary of one finished game, kept by the server so a room has a history and a scoreboard. */
+export interface GameRecord {
+  id: string;
+  finishedAt: number;
+  winner: Winner;
+  reason: string;
+  rounds: number;
+  durationMs: number;
+  mrx: string;
+  detectives: string[];
+  catcher: string | null;
+  headline: string;
+  /** Mr. X's destination in each round. */
+  route: number[];
+}
+
 export interface MrXLogEntry {
   round: number;
   ticket: Ticket; // never "double"; the double ticket is logged as a separate event

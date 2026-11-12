@@ -8,7 +8,7 @@ import { Icon } from './icons';
 export function Logo({ size = 'md', tone = 'light' }: { size?: 'sm' | 'md' | 'lg'; tone?: 'light' | 'dark' }) {
   const cls = size === 'lg' ? 'text-5xl md:text-6xl' : size === 'sm' ? 'text-xl' : 'text-3xl';
   return (
-    <div className={`display leading-none ${cls} ${tone === 'dark' ? 'text-ivory' : 'text-forest'}`}>
+    <div className={`display leading-none ${cls} ${tone === 'dark' ? 'text-ivory' : 'text-ivory'}`}>
       Scotland <span className="text-brass">Yard</span>
     </div>
   );
@@ -94,5 +94,5 @@ export function ConnectionDot({ on }: { on: boolean }) {
 }
 
 export function Spinner() {
-  return <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-slate/40 border-t-forest" />;
+  return <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-slate/40 border-t-brass" />;
 }

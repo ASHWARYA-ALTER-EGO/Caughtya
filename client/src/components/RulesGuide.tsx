@@ -16,7 +16,7 @@ export function RulesGuide({ rules, compact = false, dark = false }: { rules: Ru
     <ol className={`grid gap-2 ${compact ? 'text-sm' : ''}`}>
       {items.map(([icon, title, body]) => (
         <li key={title} className={`flex gap-3 rounded border px-3 py-2 ${dark ? 'border-ivory/15' : 'border-line bg-white/40'}`}>
-          <span className={`mt-0.5 shrink-0 ${dark ? 'text-brass-2' : 'text-forest'}`}>
+          <span className={`mt-0.5 shrink-0 ${dark ? 'text-brass-2' : 'text-ivory'}`}>
             <Icon name={icon} size={18} />
           </span>
           <div>

@@ -74,7 +74,7 @@ export function defaultRules(): Rules {
     showMrXTicketType: true,
     mrxStartStations: [...OFFICIAL_MRX_STARTS],
     detectiveStartStations: [...OFFICIAL_DETECTIVE_STARTS],
-    timer: { enabled: false, detectiveSeconds: 60, mrxSeconds: 90, doubleMoveSeconds: 120, warningSeconds: 15, onExpire: 'pause', graceSeconds: 15 },
+    timer: { enabled: true, detectiveSeconds: 90, mrxSeconds: 120, doubleMoveSeconds: 150, warningSeconds: 15, onExpire: 'grace', graceSeconds: 15 },
   };
 }
 
@@ -456,7 +456,7 @@ export function toPublic(state: EngineState): PublicGameState {
     round: e.round,
     ticket: state.rules.showMrXTicketType ? e.ticket : 'black',
     revealed: e.revealed,
-    ...(e.revealed ? { from: e.from } : {}),
+    ...(e.revealed || finished ? { from: e.from } : {}),
     ...(finished ? { station: e.station } : {}),
   }));
   const revealedEntries = state.mrx.log.filter((e) => e.revealed);

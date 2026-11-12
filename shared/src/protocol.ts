@@ -1,4 +1,4 @@
-import type { MoveOption, MrXPrivateState, Phase, PlayerPublic, PublicGameState, Role, Rules, Ticket, TimerRules } from './types';
+import type { GameRecord, MoveOption, MrXPrivateState, Phase, PlayerPublic, PublicGameState, Role, Rules, Ticket, TimerRules } from './types';
 
 export interface RoomPublicView {
   code: string;
@@ -11,6 +11,8 @@ export interface RoomPublicView {
   joinUrl: string;
   createdAt: number;
   canUndo: boolean;
+  /** Finished games in this room, oldest first. */
+  records: GameRecord[];
 }
 
 export type Identity = { kind: 'host' } | { kind: 'player'; playerId: string } | { kind: 'spectator' };
@@ -22,8 +24,6 @@ export interface ClientView {
   mrxPrivate?: MrXPrivateState;
   legalMoves?: MoveOption[];
   canDoubleMove?: boolean;
-  /** Legal moves of the active DETECTIVE (public information: their station and tickets are public). Never set on Mr. X's turn. */
-  activeDetectiveMoves?: MoveOption[];
   /** Server clock at send time, so phones can count down without trusting their own clocks. */
   serverTime: number;
 }
@@ -45,6 +45,40 @@ export type HostAction =
   | { type: 'restart' }
   | { type: 'resetTickets' };
 
+/** Table-talk stickers phones can fire at the TV. Mr. X also has a taunt. */
+export const REACTIONS = [
+  { id: 'cheer', label: 'Cheer' },
+  { id: 'gasp', label: 'Gasp' },
+  { id: 'laugh', label: 'Ha ha' },
+  { id: 'clap', label: 'Clap' },
+  { id: 'oops', label: 'Oops' },
+  { id: 'nice', label: 'Nice move' },
+  { id: 'gotcha', label: 'Got you' },
+] as const;
+export type ReactionKind = (typeof REACTIONS)[number]['id'] | 'taunt';
+export const TAUNTS = ['Catch me if you can.', 'Too slow, detectives.', 'You are looking in the wrong place.', 'Is that the best you have?', 'Tea time. I will be long gone.', 'Not even close.'];
+
+export interface FxReaction {
+  id: string;
+  kind: ReactionKind;
+  playerId: string;
+  name: string;
+  avatar: string;
+  text?: string;
+  at: number;
+}
+
+/** Private to the detectives: never sent to Mr. X, the TV or spectators. */
+export interface TeamMessage {
+  id: string;
+  playerId: string;
+  name: string;
+  text: string;
+  /** When set, this message also pings a station on every detective's map. */
+  ping?: number;
+  at: number;
+}
+
 export type Ack<T = {}> = (res: ({ ok: true } & T) | { ok: false; error: string }) => void;
 
 export interface ClientToServerEvents {
@@ -59,6 +93,8 @@ export interface ClientToServerEvents {
   'player:move': (p: { version: number; to: number; ticket: Ticket }, ack: Ack) => void;
   'player:double': (p: { version: number }, ack: Ack) => void;
   'player:leave': (ack: Ack) => void;
+  'player:react': (p: { kind: ReactionKind }, ack: Ack) => void;
+  'team:say': (p: { text: string; ping?: number }, ack: Ack) => void;
   spectate: (p: { code: string }, ack: Ack) => void;
 }
 
@@ -66,6 +102,9 @@ export interface ServerToClientEvents {
   view: (v: ClientView) => void;
   toast: (t: { kind: 'info' | 'error' | 'success'; message: string }) => void;
   kicked: () => void;
+  'fx:reaction': (r: FxReaction) => void;
+  'team:message': (m: TeamMessage) => void;
+  'team:history': (m: TeamMessage[]) => void;
 }
 
 export const AVATARS = ['hat', 'magnifier', 'badge', 'pipe', 'umbrella', 'key', 'compass', 'lantern', 'mask', 'cab', 'bus', 'tube', 'fox', 'owl', 'cat', 'violin'] as const;

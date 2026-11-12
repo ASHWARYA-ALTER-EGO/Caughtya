@@ -3,6 +3,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, unlink
 import { join } from 'node:path';
 import {
   AVATARS,
+  toRecord,
+  type GameRecord,
   applyDoubleMove,
   applyMove,
   board,
@@ -53,6 +55,8 @@ export interface Room {
   game: EngineState | null;
   /** Previous engine states for undo (most recent last). */
   history: EngineState[];
+  /** Summaries of finished games, oldest first. */
+  records: GameRecord[];
   createdAt: number;
   updatedAt: number;
 }
@@ -103,6 +107,7 @@ export class RoomManager {
         const game = s.game ? ({ ...s.game, rules: { ...rules, ...s.game.rules, timer: { ...rules.timer, ...(s.game.rules?.timer ?? {}) } }, pausedAt: s.game.pausedAt ?? null, graceUsed: s.game.graceUsed ?? false } as EngineState) : null;
         const room: Room = {
           ...s,
+          records: s.records ?? [],
           rules,
           game,
           hostSockets: new Set(),
@@ -117,7 +122,24 @@ export class RoomManager {
     if (this.rooms.size) console.log(`Restored ${this.rooms.size} room(s) from disk`);
   }
 
+  /** Keep the game history in step with the game: add a record when a game finishes, drop it if that is undone. */
+  private syncRecords(room: Room) {
+    const g = room.game;
+    if (g && g.phase === 'finished' && g.startedAt) {
+      const id = String(g.startedAt);
+      if (room.records.some((r) => r.id === id)) return;
+      const nameOf = (pid: string) => room.players.get(pid)?.name ?? 'Player';
+      const finishedAt = g.events.length ? g.events[g.events.length - 1].at : Date.now();
+      room.records.push(toRecord(toPublic(g), nameOf, finishedAt));
+      if (room.records.length > 50) room.records.shift();
+    } else if (g && g.startedAt) {
+      const id = String(g.startedAt);
+      room.records = room.records.filter((r) => r.id !== id);
+    }
+  }
+
   private scheduleSave(room: Room) {
+    this.syncRecords(room);
     room.updatedAt = Date.now();
     const existing = this.saveTimers.get(room.code);
     if (existing) clearTimeout(existing);
@@ -132,6 +154,7 @@ export class RoomManager {
           rules: room.rules,
           game: room.game,
           history: room.history,
+          records: room.records,
           createdAt: room.createdAt,
           updatedAt: room.updatedAt,
           players: [...room.players.values()].map(({ sockets: _s, ...p }) => p),
@@ -179,6 +202,7 @@ export class RoomManager {
       rules: defaultRules(),
       game: null,
       history: [],
+      records: [],
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
@@ -415,15 +439,13 @@ export class RoomManager {
       joinUrl: `${joinBase}/join/${room.code}`,
       createdAt: room.createdAt,
       canUndo: room.history.length > 0,
+      records: room.records,
     };
   }
 
   /** The exact payload one socket may see. The secret station is attached only for Mr. X's own sockets. */
   viewFor(room: Room, identity: Identity, joinBase: string): ClientView {
     const view: ClientView = { room: this.publicView(room, joinBase), you: identity, serverTime: Date.now() };
-    if (room.game && room.game.phase === 'playing' && room.game.turn === 'detectives' && room.game.activePlayerId) {
-      view.activeDetectiveMoves = legalMoves(room.game, board, room.game.activePlayerId);
-    }
     if (identity.kind === 'player' && room.game) {
       const g = room.game;
       if (identity.playerId === g.mrxPlayerId) {

@@ -16,21 +16,21 @@ export const TICKET_ICON: Record<Ticket, IconName> = {
   double: 'double',
 };
 export const TRANSPORT_COLOR: Record<Transport, string> = {
-  taxi: '#d9a62e',
-  bus: '#d65348',
-  underground: '#356cc0',
-  ferry: '#25a6a6',
+  taxi: '#ffcc33',
+  bus: '#ff5547',
+  underground: '#3f8cff',
+  ferry: '#1be7d6',
 };
 export const TICKET_COLOR: Record<Ticket, string> = {
-  taxi: '#d9a62e',
-  bus: '#d65348',
-  underground: '#356cc0',
-  black: '#1b1b1b',
-  double: '#b69a62',
+  taxi: '#ffcc33',
+  bus: '#ff5547',
+  underground: '#3f8cff',
+  black: '#b9bdbb',
+  double: '#d4b36f',
 };
 
 /** Distinct, print-like token colours that read against the painted board. */
-export const DETECTIVE_COLORS = ['#b8372b', '#2f5f9e', '#2a7f62', '#d08a1f', '#6c3fa0', '#0f8a8a', '#c2476f', '#5c6b73', '#8a6d1f', '#1f6d8a', '#9a3d2f', '#4a7f3a'];
+export const DETECTIVE_COLORS = ['#e0402f', '#3b7be0', '#25a07a', '#e89a1c', '#8a52d0', '#14a3a3', '#d94f82', '#6f8590', '#b58a1a', '#2a8fb5', '#c4463a', '#5f9a43'];
 
 export function detectiveColor(order: string[], playerId: string): string {
   const i = Math.max(0, order.indexOf(playerId));
@@ -96,3 +96,23 @@ export function publicJoinUrl(serverJoinUrl: string): string {
     return serverJoinUrl;
   }
 }
+
+/** Plain-language help for newcomers. */
+export const TICKET_HELP: Record<Ticket, { short: string; long: string }> = {
+  taxi: { short: 'Short hops', long: 'Move to a neighbouring station along a yellow line. Taxis reach every station, but only one stop at a time.' },
+  bus: { short: 'Medium hops', long: 'Follow a red dashed line to another bus stop. Bus stops have a red dashed ring.' },
+  underground: { short: 'Long jumps', long: 'Ride a blue line to another underground station. Only stations with a blue ring have one. These jump the furthest.' },
+  black: { short: 'Mr. X only', long: 'Works on any line, including the ferry, and hides which transport Mr. X used.' },
+  double: { short: 'Two moves', long: 'Mr. X makes two moves in a row before the detectives respond.' },
+};
+
+export const REACTION_STYLE: Record<string, { icon: string; color: string }> = {
+  cheer: { icon: 'badge', color: '#ffcc33' },
+  gasp: { icon: 'eye', color: '#1be7d6' },
+  laugh: { icon: 'mask', color: '#ff9f43' },
+  clap: { icon: 'check', color: '#7bd88f' },
+  oops: { icon: 'cancel', color: '#ff5547' },
+  nice: { icon: 'confirm', color: '#3f8cff' },
+  gotcha: { icon: 'magnifier', color: '#d4b36f' },
+  taunt: { icon: 'mrx', color: '#b9bdbb' },
+};

@@ -274,7 +274,8 @@ describe('turn timer', () => {
     expect(toPublic(g).turnDeadline).toBe(1000 + 45_000);
     const d = autoMove(g); // detectives' turn, started at now=2000 inside autoMove
     expect(toPublic(d).turnDeadline).toBe(2000 + 30_000);
-    expect(toPublic(newGame()).turnDeadline).toBeNull();
+    expect(toPublic(timed({ enabled: false })).turnDeadline).toBeNull();
+    expect(toPublic(newGame()).turnDeadline).not.toBeNull(); // timer is on by default
   });
   it('does nothing before the deadline and pauses on expiry when configured', () => {
     const g = autoMove(timed({ onExpire: 'pause' }));

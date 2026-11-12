@@ -128,8 +128,23 @@ is the board skin by default (blurred so its decorative numerals do not compete 
 - **Location pins**: large ivory pins with a charcoal border, the player's colour and number inside, tip anchored on the station; tap a pin for name, role, station and turn status. Detectives can hide the other detective pins on their phone (people icon on the map).
 - **Turn timer**: server-authoritative. Host sets per-detective, Mr. X and double-move durations, warning threshold and what happens on expiry (pause for the host, one grace period, or end the detective's turn; Mr. X is never skipped). The clock pauses with the game and is computed from the server's deadline, so every device agrees.
 
+## Night Atlas look and the move flow
+
+- The interface is dark, with a dimmed copy of the supplied board (toggle back to the original in Display) so neon routes read clearly. Routes are layered strokes, not blur filters, so they stay sharp and cheap at every zoom. The ferry is a bright cyan dotted line.
+- Zoom is eased: wheel, trackpad, buttons, double-tap and focus all glide; dragging and pinching stay direct. The TV map shows nobody's available moves; only the active player's own phone lights up their options.
+- Moving on a phone is three explicit steps: 1 Destination (tap a glowing station or a chip), 2 Ticket (only when more than one ticket works), 3 Confirm (a summary card with from, to, transport and tickets left, then Confirm, Back or Cancel). Nothing is sent until Confirm.
+
 ## Host controls
 
 Approve/remove players, assign roles (or draw at random), edit rules, start, pause/resume, undo last move,
 skip a disconnected detective, reset tickets, end the game with a chosen winner, play again with the same players.
 Sound effects, the illustrated backdrop and full-screen mode are toggles in the TV top bar.
+
+## Newcomer help, table talk and themes
+
+- **Plan ahead** (phone map): tap any station to see every taxi, bus, underground and ferry link out of it, in plain words. Works for every player at any time. Detectives can also ping the station to their team.
+- **Easy map** (default): bigger station numbers, labelled map buttons, calmer routes, a YOU label on your pin and a first-time walkthrough. Switch to Detailed, change text size or pick a look from the gear button.
+- **Looks**: Night Atlas (dark, neon routes) or Brutalist (paper, thick ink borders, hard shadows, same palette). Saved per device.
+- **Reactions**: phones send stickers to the TV with sound. Mr. X also has a taunt.
+- **Team channel**: detectives get a private chat and map pings. The server only sends these to detective sockets, never to Mr. X, the TV or spectators.
+- **Cut-scenes** on the TV: a cinematic reveal with a close-call line when a detective is near the revealed station, and a finale that replays the last move in slow motion before the recap.

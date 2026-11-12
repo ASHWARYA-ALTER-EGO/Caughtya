@@ -26,7 +26,7 @@ export default function Host() {
     <div className="flex min-h-full items-center justify-center px-5">
       <div className="panel w-full max-w-md p-6">
         <Logo />
-        <h1 className="display mt-4 text-2xl text-forest">Set up the television</h1>
+        <h1 className="display mt-4 text-2xl text-ivory">Set up the television</h1>
         <p className="mt-1 text-sm text-slate">Open this page on the laptop connected to the TV. Players join from their phones by scanning a QR code.</p>
         <label className="eyebrow mt-5 block">Game name</label>
         <input className="input mt-2" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
