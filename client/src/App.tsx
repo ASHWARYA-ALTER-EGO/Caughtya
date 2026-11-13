@@ -1,15 +1,15 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ComfortButton } from './components/Comfort';
 import { GameContext, useGameProvider } from './socket';
-import { useEffect } from 'react';
-import Practice from './pages/Practice';
+import { lazy, Suspense, useEffect } from 'react';
 import { Toasts } from './components/ui';
 import { installGlobalSfx } from './lib/fun';
 import Landing from './pages/Landing';
-import Host from './pages/Host';
-import TV from './pages/TV';
-import Join from './pages/Join';
-import Play from './pages/Play';
+const Host = lazy(() => import('./pages/Host'));
+const TV = lazy(() => import('./pages/TV'));
+const Join = lazy(() => import('./pages/Join'));
+const Play = lazy(() => import('./pages/Play'));
+const Practice = lazy(() => import('./pages/Practice'));
 
 export default function App() {
   const game = useGameProvider();
@@ -31,6 +31,7 @@ export default function App() {
         </div>
       )}
       <Toasts toasts={game.toasts} />
+      <Suspense fallback={<div className="flex h-dvh items-center justify-center bg-[#0b3a26] text-lg font-black uppercase tracking-widest text-[#ffd600]">Loading…</div>}>
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/host" element={<Host />} />
@@ -41,6 +42,7 @@ export default function App() {
         <Route path="/watch/:code" element={<TV spectator />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </GameContext.Provider>
   );
 }

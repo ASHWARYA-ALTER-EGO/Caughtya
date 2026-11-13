@@ -86,7 +86,7 @@ export function Recap({ game, players, records, roomName, code, compact = false,
     <div className={`flex min-h-0 flex-1 gap-5 ${compact ? 'flex-col' : 'lg:flex-row flex-col'}`}>
       <div className={`flex min-h-0 flex-col gap-3 ${compact ? 'h-[40vh] shrink-0' : 'lg:w-[58%] min-h-[50vh] lg:min-h-0'}`}>
         <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-line-dark">
-          <Board ref={boardRef} tokens={tokens} trail={frame.trail} highlight={step?.to ?? null} touch={compact} className="h-full w-full" />
+          <Board ref={boardRef} tokens={tokens} trail={frame.trail} highlight={step?.to ?? null} touch={compact} cover className="h-full w-full" />
           <div className="pointer-events-none absolute left-3 top-3 max-w-[85%]">
             <div className="panel-dark px-3 py-2">
               <div className="eyebrow">{i === 0 ? 'Starting positions' : i >= last ? 'Final position' : `Round ${roundOf}`}</div>

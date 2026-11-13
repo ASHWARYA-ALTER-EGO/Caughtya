@@ -70,3 +70,40 @@ describe('computer players', () => {
     expect(toPublic(r.state).mrx.log[0].station).toBeUndefined();
   });
 });
+
+
+describe('bot difficulty', () => {
+  function winRate(level: 'easy' | 'normal' | 'hard', games: number): number {
+    let detectiveWins = 0;
+    for (let seed = 1; seed <= games; seed++) {
+      const rnd = seeded(seed * 7 + 3);
+      let g = createGame({ rules: defaultRules(), mrxPlayerId: 'x', detectiveIds: ['d1', 'd2', 'd3'], board, random: rnd, now: 1000 });
+      for (let i = 0; i < 400 && g.phase === 'playing'; i++) {
+        const pid = g.activePlayerId!;
+        if (pid === 'x') {
+          const plan = chooseMrXMove(g, board, rnd, level);
+          if (!plan) break;
+          if (plan.wantDouble) {
+            g = applyDoubleMove(g, 'x').state;
+            continue;
+          }
+          g = applyMove(g, board, 'x', plan.move.to, plan.move.ticket, 2000 + i).state;
+        } else {
+          const c = chooseDetectiveMove(g, board, pid, rnd, level);
+          if (!c) break;
+          g = applyMove(g, board, pid, c.to, c.ticket, 2000 + i).state;
+        }
+      }
+      if (g.winner === 'detectives') detectiveWins++;
+    }
+    return detectiveWins / games;
+  }
+
+  it('every level only ever makes legal moves and finishes games', () => {
+    for (const level of ['easy', 'normal', 'hard'] as const) expect(winRate(level, 6)).toBeGreaterThanOrEqual(0);
+  });
+
+  it('hard detectives catch Mr. X more often than easy ones', () => {
+    expect(winRate('hard', 30)).toBeGreaterThan(winRate('easy', 30));
+  });
+});

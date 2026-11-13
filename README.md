@@ -169,3 +169,8 @@ The host picks the map in the lobby (Classic or Illustrated) and every screen fo
 - **Game night:** choose a season length on the setup screen. Mr. X rotates, points add up (Mr. X: 1 per four rounds survived plus 3 for escaping; detectives: 2 each for the arrest, 1 more for the one who makes it), and the best player is crowned champion.
 - **Detectives:** a shared notepad (Mr. X could be here / ruled out, shown on every detective's map) and a Clues view that rings every station Mr. X could be on.
 - **Mr. X:** a Trail panel with danger warnings, who is close, his route and tickets, danger badges on unsafe destinations, and a Double move button with confirmation.
+
+## Checks
+
+- `npm test` runs the rules, computer-player and server tests.
+- `npm run smoke` (after `npm run build`) starts a throwaway server and clicks through create room, join, start, pause and resume in a real browser.

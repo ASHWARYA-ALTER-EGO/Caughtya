@@ -69,6 +69,14 @@ export interface Rules {
   timer: TimerRules;
 }
 
+/** How hard the computer players try. */
+export type BotLevel = 'easy' | 'normal' | 'hard';
+export const BOT_LEVELS: Array<{ id: BotLevel; label: string; hint: string }> = [
+  { id: 'easy', label: 'Easy', hint: 'Makes mistakes. Good for learning.' },
+  { id: 'normal', label: 'Normal', hint: 'A fair opponent.' },
+  { id: 'hard', label: 'Hard', hint: 'Plays to win, tightly and cleverly.' },
+];
+
 export type TimerExpiry = 'end_turn' | 'grace' | 'pause';
 export interface TimerRules {
   enabled: boolean;

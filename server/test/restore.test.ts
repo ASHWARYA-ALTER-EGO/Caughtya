@@ -53,4 +53,50 @@ describe('saved games', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it('plays an idle Mr. X automatically and skips an idle detective when time runs out', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sy-'));
+    try {
+      const rm = new RoomManager(dir);
+      const made = rm.create('Idle', 'classic');
+      if (!made.ok) throw new Error(made.error);
+      const room = made.room;
+      expect(room.rules.timer.onExpire).toBe('end_turn');
+      expect(room.rules.timer.detectiveSeconds).toBe(45);
+      rm.hostAction(room, { type: 'fillBots' });
+      rm.hostAction(room, { type: 'start' });
+      const g0 = room.game!;
+      expect(g0.turn).toBe('mrx');
+      const start = g0.turnStartedAt!;
+      // Not yet expired: nothing happens.
+      expect(rm.tick(room, start + 10_000)).toBe(false);
+      // Past the 45 second limit: the server moves for Mr. X.
+      expect(rm.tick(room, start + 46_000)).toBe(true);
+      expect(room.game!.mrx.log.length).toBe(1);
+      expect(room.game!.turn).toBe('detectives');
+      // An idle detective is skipped.
+      const t1 = room.game!.turnStartedAt!;
+      const first = room.game!.activePlayerId;
+      expect(rm.tick(room, t1 + 46_000)).toBe(true);
+      expect(room.game!.movedThisRound).toContain(first);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('remembers the computer difficulty', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sy-'));
+    try {
+      const rm = new RoomManager(dir);
+      const made = rm.create('Level', 'classic');
+      if (!made.ok) throw new Error(made.error);
+      expect(made.room.botLevel).toBe('normal');
+      expect(rm.hostAction(made.room, { type: 'setBotLevel', level: 'hard' }).ok).toBe(true);
+      expect(rm.hostAction(made.room, { type: 'setBotLevel', level: 'impossible' as never }).ok).toBe(false);
+      rm.flushAll();
+      expect(new RoomManager(dir).rooms.get(made.room.code)!.botLevel).toBe('hard');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

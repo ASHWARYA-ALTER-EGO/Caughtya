@@ -81,10 +81,14 @@ export default function Host() {
     [...new Set(reveals.split(/[^0-9]+/).filter(Boolean).map(Number))].filter((n) => n >= 1 && n <= rules.rounds).sort((a, b) => a - b);
 
   const [joinUrl, setJoinUrl] = useState('');
+  const [net, setNet] = useState<{ joinBase: string; count: number } | null>(null);
   useEffect(() => {
     fetch('/api/info')
       .then((r) => r.json())
-      .then((j) => setJoinUrl(publicJoinUrl(`${String(j.joinBase).replace(/\/$/, '')}/join`)))
+      .then((j) => {
+        setJoinUrl(publicJoinUrl(`${String(j.joinBase).replace(/\/$/, '')}/join`));
+        setNet({ joinBase: String(j.joinBase), count: Array.isArray(j.interfaces) ? j.interfaces.length : 0 });
+      })
       .catch(() => setJoinUrl(`${window.location.origin}/join`));
   }, []);
   const [customTimer, setCustomTimer] = useState(false);
@@ -309,6 +313,20 @@ export default function Host() {
                   <li>3. Type the 4-letter room code from the TV.</li>
                 </ol>
               </div>
+              {net && (
+                <div className={`mt-4 border-[3px] border-[#11100f] px-3 py-2 text-sm font-bold ${net.count > 0 ? 'bg-[#d9f2e3]' : 'bg-[#ffd9d4]'}`}>
+                  {net.count > 0 ? <>Phones on the same Wi-Fi can open <span className="font-mono">{net.joinBase.replace(/^https?:\/\//, '')}</span></> : 'This laptop is not on a Wi-Fi or network. Connect it first, then reload this page.'}
+                </div>
+              )}
+              <details className="mt-2">
+                <summary className="cursor-pointer text-sm font-extrabold uppercase">Phone cannot open the page?</summary>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm font-semibold">
+                  <li>The phone and this laptop must be on the same Wi-Fi (not a guest network, and mobile data off).</li>
+                  <li>If Windows asks about Node.js or the firewall, choose Allow on private networks.</li>
+                  <li>Type the address by hand with http, not https.</li>
+                  <li>Switch off any VPN on the laptop.</li>
+                </ul>
+              </details>
               <div className="mt-5 flex flex-col items-stretch gap-2">
                 {!connected && <p className="text-xs font-bold">Connecting to the game server</p>}
                 <button className="pop-cta w-full" onClick={create} disabled={!connected || busy}>

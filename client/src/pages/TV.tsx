@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
-import { board as activeBoard, MAP_OPTIONS, nextMrx } from '@sy/shared';
+import { board as activeBoard, BOT_LEVELS, MAP_OPTIONS, nextMrx } from '@sy/shared';
 import { Champion, SeasonBoard } from '../components/Season';
 import type { ClientView, GameEvent, PlayerPublic, Role, Rules, Ticket, TimerRules, Transport } from '@sy/shared';
 import { Board, DEFAULT_DISPLAY, Legend, StationLegend, type BoardHandle, type DisplaySettings, type TokenSpec } from '../components/Board';
@@ -13,9 +13,10 @@ import { Avatar, Icon, type IconName } from '../components/icons';
 import { JoinHints, RulesGuide } from '../components/RulesGuide';
 import { ConnectionDot, Logo, Section, Spinner, TicketPills } from '../components/ui';
 import { Wheel } from '../components/Wheel';
-import { Recap } from '../components/Recap';
+const Recap = lazy(() => import('../components/Recap').then((m) => ({ default: m.Recap })));
 import { setSpeakEnabled, speak, speakEnabled, speechSupported } from '../lib/speech';
-import { Finale, nearMiss, RevealBanner } from '../components/CutScene';
+import { nearMiss, RevealBanner } from '../components/CutScene';
+const Finale = lazy(() => import('../components/CutScene').then((m) => ({ default: m.Finale })));
 import { ReactionLayer } from '../components/Reactions';
 import { PopBackdrop } from '../components/Pop';
 import { HatIcon } from '../components/Hat';
@@ -249,6 +250,17 @@ function Lobby({ view, isHost, act }: { view: ClientView; isHost: boolean; act: 
                   <Icon name="restart" size={14} /> Start a new season (clear the points)
                 </button>
               )}
+            </div>
+            <div>
+              <div className="eyebrow mb-1.5">Computer players: difficulty</div>
+              <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Computer difficulty">
+                {BOT_LEVELS.map((l) => (
+                  <button key={l.id} role="radio" aria-checked={room.botLevel === l.id} disabled={!isHost} onClick={() => act({ type: 'setBotLevel', level: l.id })} className={`btn !px-1 text-sm ${room.botLevel === l.id ? 'btn-primary' : 'btn-outline'}`} title={l.hint}>
+                    {l.label}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1 text-xs font-semibold">{BOT_LEVELS.find((l) => l.id === room.botLevel)?.hint}</p>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
               <button className="btn btn-outline" onClick={() => act({ type: 'addBot', role: 'detective' })}>
@@ -1080,7 +1092,7 @@ function GameOver({ view, isHost, act }: { view: ClientView; isHost: boolean; ac
   const seasonDone = seasonOn && view.room.records.length >= view.room.seasonGames;
   const next = nextMrx(view.room.players, view.room.records);
   if (!show) return null;
-  if (cinema) return <Finale game={game} players={view.room.players} onDone={endCinema} />;
+  if (cinema) return <Suspense fallback={null}><Finale game={game} players={view.room.players} onDone={endCinema} /></Suspense>;
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 z-30 flex flex-col overflow-y-auto bg-night p-5 scrollbar-thin lg:overflow-hidden">
       <div className="mx-auto mb-4 w-full max-w-7xl">
@@ -1090,6 +1102,7 @@ function GameOver({ view, isHost, act }: { view: ClientView; isHost: boolean; ac
       </div>
       <AnimatePresence>{champ && <Champion records={view.room.records} onNewSeason={isHost ? () => { setChamp(false); void act({ type: 'newSeason' }); } : undefined} onClose={() => setChamp(false)} />}</AnimatePresence>
       <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col">
+        <Suspense fallback={<div className="p-8 text-center font-black uppercase">Loading recap…</div>}>
         <Recap
           game={game}
           players={view.room.players}
@@ -1119,6 +1132,7 @@ function GameOver({ view, isHost, act }: { view: ClientView; isHost: boolean; ac
             </>
           }
         />
+        </Suspense>
       </div>
     </motion.div>
   );

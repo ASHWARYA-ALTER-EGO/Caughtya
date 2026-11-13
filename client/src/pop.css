@@ -354,5 +354,5 @@
   line-height: 1;
   color: var(--pop-ink);
 }
-.pop-phone { display: none; }
+
 @media (max-width: 640px) { .pop-shield { display: none; } }

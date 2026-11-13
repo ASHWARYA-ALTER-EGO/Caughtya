@@ -1,5 +1,5 @@
 import type { MapId } from './board';
-import type { GameRecord, MoveOption, MrXPrivateState, Phase, PlayerPublic, PublicGameState, Role, Rules, Ticket, TimerRules } from './types';
+import type { BotLevel, GameRecord, MoveOption, MrXPrivateState, Phase, PlayerPublic, PublicGameState, Role, Rules, Ticket, TimerRules } from './types';
 
 export interface RoomPublicView {
   code: string;
@@ -18,6 +18,7 @@ export interface RoomPublicView {
   mapId: MapId;
   /** Game night: how many games make a season (0 = single games, no season). */
   seasonGames: number;
+  botLevel: BotLevel;
 }
 
 export type Identity = { kind: 'host' } | { kind: 'player'; playerId: string } | { kind: 'spectator' };
@@ -43,6 +44,7 @@ export type HostAction =
   | { type: 'rename'; name: string }
   | { type: 'setMap'; mapId: MapId }
   | { type: 'setSeason'; games: number }
+  | { type: 'setBotLevel'; level: BotLevel }
   | { type: 'nextGame' }
   | { type: 'newSeason' }
   | { type: 'addBot'; role?: Role }

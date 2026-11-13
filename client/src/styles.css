@@ -359,7 +359,7 @@ html[data-theme='brutal'] .magic-text {
   color: #0a110f;
   filter: none;
   animation: none;
-  background-image: linear-gradient(transparent 62%, #d4b36f 62%, #d4b36f 92%, transparent 92%);
+  background-image: linear-gradient(transparent 62%, #ffd600 62%, #ffd600 92%, transparent 92%);
 }
 html[data-theme='brutal'] .scrollbar-thin::-webkit-scrollbar-thumb { background: #0a110f; border-radius: 0; }
 html[data-theme='brutal'] .sidebar { border-left: 3px solid #0a110f; }
@@ -374,13 +374,11 @@ html[data-theme='brutal'] :is(.rounded, .rounded-sm, .rounded-md, .rounded-lg, .
 
 /* Cinematic titles sit on top of the map in every theme, so they keep their own light gradient. */
 .cine-title {
-  background: linear-gradient(100deg, #ffe9a8 0%, #ffffff 30%, #7ff3e8 55%, #ffe9a8 80%, #ffffff 100%);
-  background-size: 250% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-  filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 2px rgba(0, 0, 0, 0.9));
+  color: #ffd600;
+  -webkit-text-fill-color: #ffd600;
+  -webkit-text-stroke: 3px #11100f;
+  paint-order: stroke fill;
+  filter: drop-shadow(8px 8px 0 #000);
 }
 
 /* Bare floating icon buttons: no box, a halo so they read on any map. */

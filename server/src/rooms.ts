@@ -33,6 +33,7 @@ import {
   type PlayerPublic,
   type Role,
   type RoomPublicView,
+  type BotLevel,
   type Rules,
   type Ticket,
   validateTimer,
@@ -70,6 +71,7 @@ export interface Room {
   mapId: MapId;
   /** Game night: games in a season (0 = single games). */
   seasonGames: number;
+  botLevel: BotLevel;
   createdAt: number;
   updatedAt: number;
 }
@@ -130,6 +132,7 @@ export class RoomManager {
           records: s.records ?? [],
           mapId: s.mapId === 'illustrated' ? 'illustrated' : 'classic',
           seasonGames: Number.isInteger(s.seasonGames) ? s.seasonGames : 0,
+          botLevel: s.botLevel === 'easy' || s.botLevel === 'hard' ? s.botLevel : 'normal',
           rules,
           game,
           hostSockets: new Set(),
@@ -185,6 +188,7 @@ export class RoomManager {
       records: room.records,
       mapId: room.mapId,
       seasonGames: room.seasonGames,
+      botLevel: room.botLevel,
       createdAt: room.createdAt,
       updatedAt: room.updatedAt,
       players: [...room.players.values()].map(({ sockets: _s, ...p }) => p),
@@ -234,6 +238,7 @@ export class RoomManager {
       records: [],
       mapId: mapId === 'illustrated' ? 'illustrated' : 'classic',
       seasonGames: Math.max(0, Math.min(20, Math.round(Number(seasonGames) || 0))),
+      botLevel: 'normal',
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
@@ -363,12 +368,12 @@ export class RoomManager {
     if (now - (g.turnStartedAt ?? 0) < delay) return false;
 
     if (pid === g.mrxPlayerId) {
-      const plan = chooseMrXMove(g, this.boardOf(room));
+      const plan = chooseMrXMove(g, this.boardOf(room), Math.random, room.botLevel);
       if (!plan) return this.hostAction(room, { type: 'skipTurn' }).ok;
       if (plan.wantDouble) return this.doubleMove(room, pid, g.version).ok;
       return this.move(room, pid, g.version, plan.move.to, plan.move.ticket).ok;
     }
-    const choice = chooseDetectiveMove(g, this.boardOf(room), pid);
+    const choice = chooseDetectiveMove(g, this.boardOf(room), pid, Math.random, room.botLevel);
     if (!choice) return this.hostAction(room, { type: 'skipTurn' }).ok;
     const res = this.move(room, pid, g.version, choice.to, choice.ticket);
     if (!res.ok) return this.hostAction(room, { type: 'skipTurn' }).ok;
@@ -446,6 +451,11 @@ export class RoomManager {
         const err = validateRules(merged);
         if (err) return { ok: false, error: err };
         room.rules = merged;
+        return { ok: true };
+      }
+      case 'setBotLevel': {
+        if (a.level !== 'easy' && a.level !== 'normal' && a.level !== 'hard') return { ok: false, error: 'Unknown difficulty' };
+        room.botLevel = a.level;
         return { ok: true };
       }
       case 'setSeason': {
@@ -671,6 +681,7 @@ export class RoomManager {
       records: room.records,
       mapId: room.mapId,
       seasonGames: room.seasonGames,
+      botLevel: room.botLevel,
     };
   }
 
