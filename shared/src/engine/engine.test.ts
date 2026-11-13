@@ -303,12 +303,13 @@ describe('turn timer', () => {
     expect(applyTimerExpiry(gr, board, 2000 + 40_000)).toBe(gr);
     expect(applyTimerExpiry(gr, board, 2000 + 46_000).phase).toBe('paused');
   });
-  it('pausing stops the clock and resuming shifts the deadline', () => {
+  it('pausing stops the clock and resuming starts the turn with a fresh clock', () => {
     const g = autoMove(timed({}));
     const p = setPaused(g, true, 2000 + 10_000);
     expect(toPublic(p).turnDeadline).toBeNull();
     const r = setPaused(p, false, 2000 + 20_000);
-    expect(toPublic(r).turnDeadline).toBe(2000 + 10_000 + 30_000);
+    // A full turn from the moment of resuming, so a turn that timed out can never resume straight into "time is up".
+    expect(toPublic(r).turnDeadline).toBe(2000 + 20_000 + 30_000);
   });
 });
 

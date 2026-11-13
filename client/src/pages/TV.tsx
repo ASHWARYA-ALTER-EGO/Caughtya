@@ -903,7 +903,7 @@ function TimerPanel({ timer, act }: { timer: TimerRules; act: Act }) {
           <div className="text-xs text-ivory/60">Presets (seconds per detective turn)</div>
           <div className="mt-1 flex flex-wrap gap-1.5">
             {presets.map((p) => (
-              <button key={p} className={`chip ${draft.detectiveSeconds === p ? '!bg-brass !text-forest-2' : '!bg-forest-3 !text-ivory'}`} onClick={() => setDraft({ ...draft, detectiveSeconds: p, mrxSeconds: Math.max(p, Math.round(p * 1.5)), doubleMoveSeconds: p * 2 })}>
+              <button key={p} className={`chip ${draft.detectiveSeconds === p ? '!bg-brass !text-forest-2' : '!bg-forest-3 !text-ivory'}`} onClick={() => setDraft({ ...draft, detectiveSeconds: p, mrxSeconds: p, doubleMoveSeconds: p })}>
                 {p}s
               </button>
             ))}

@@ -74,7 +74,7 @@ export function defaultRules(): Rules {
     showMrXTicketType: true,
     mrxStartStations: [...OFFICIAL_MRX_STARTS],
     detectiveStartStations: [...OFFICIAL_DETECTIVE_STARTS],
-    timer: { enabled: true, detectiveSeconds: 90, mrxSeconds: 120, doubleMoveSeconds: 150, warningSeconds: 15, onExpire: 'grace', graceSeconds: 15 },
+    timer: { enabled: true, detectiveSeconds: 45, mrxSeconds: 45, doubleMoveSeconds: 45, warningSeconds: 15, onExpire: 'grace', graceSeconds: 15 },
   };
 }
 
@@ -426,7 +426,9 @@ export function setPaused(input: EngineState, paused: boolean, now: number = Dat
   state.phase = paused ? 'paused' : 'playing';
   if (paused) state.pausedAt = now;
   else {
-    if (state.pausedAt && state.turnStartedAt) state.turnStartedAt += Math.max(0, now - state.pausedAt);
+    // Resuming always gives the player a fresh clock. Carrying the old one over could resume straight into "time is up" and pause again.
+    state.turnStartedAt = now;
+    state.graceUsed = false;
     state.pausedAt = null;
   }
   pushEvent(state, { type: paused ? 'paused' : 'resumed', at: now });

@@ -186,8 +186,7 @@ export default function Host() {
                         className={`btn !px-1 text-base ${!customTimer && rules.timer.detectiveSeconds === n ? 'btn-primary' : 'btn-outline'}`}
                         onClick={() => {
                           setCustomTimer(false);
-                          const five = (x: number) => Math.round(x / 5) * 5;
-                          setTimer({ detectiveSeconds: n, mrxSeconds: five(n * 1.33), doubleMoveSeconds: five(n * 1.67) });
+                          setTimer({ detectiveSeconds: n, mrxSeconds: n, doubleMoveSeconds: n });
                         }}
                       >
                         {n}s
@@ -197,7 +196,7 @@ export default function Host() {
                       Custom
                     </button>
                   </div>
-                  <p className="mt-1 text-xs font-semibold">Mr. X gets a third longer; a double move gets a bit more.</p>
+                  <p className="mt-1 text-xs font-semibold">Every turn gets the same time, for detectives and Mr. X. You can change it later in the lobby rules.</p>
                   {(customTimer || ![30, 45, 60, 90].includes(rules.timer.detectiveSeconds)) && (
                     <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
                       <Num label="Detective turn" value={rules.timer.detectiveSeconds} onChange={(n) => setTimer({ detectiveSeconds: n })} min={5} max={600} suffix="sec" />
