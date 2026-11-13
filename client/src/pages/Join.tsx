@@ -1,26 +1,29 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { AVATARS, type Role } from '@sy/shared';
+import { activeMap, AVATARS, PLAYER_COLORS, type MapId, type Role } from '@sy/shared';
 import { Avatar, Icon } from '../components/icons';
-import { Logo, Spinner } from '../components/ui';
+import { HatIcon } from '../components/Hat';
+import { Spinner } from '../components/ui';
+import { PopBackdrop } from '../components/Pop';
 import { emitAck, useGame } from '../socket';
+import { SoundAndVibration } from '../components/Comfort';
+import { forgetProfile, loadProfile, saveProfile } from '../lib/profile';
 
 export default function Join() {
   const { code: codeParam } = useParams();
   const nav = useNavigate();
   const { setSession, connected, toast, session } = useGame();
   const [code, setCode] = useState((codeParam ?? '').toUpperCase());
-  const [name, setName] = useState(() => {
-    try {
-      return localStorage.getItem('sy.name') ?? '';
-    } catch {
-      return '';
-    }
-  });
-  const [avatar, setAvatar] = useState<string>(AVATARS[Math.floor(Math.random() * AVATARS.length)]);
-  const [role, setRole] = useState<Role | undefined>(undefined);
+  const saved = useMemo(loadProfile, []);
+  const [name, setName] = useState(saved?.name ?? '');
+  const [avatar, setAvatar] = useState<string>(saved?.avatar ?? AVATARS[Math.floor(Math.random() * AVATARS.length)]);
+  const [color, setColor] = useState<string>(saved?.color ?? PLAYER_COLORS[Math.floor(Math.random() * PLAYER_COLORS.length)]);
+  const [role, setRole] = useState<Role | undefined>(saved?.role);
+  // A returning friend sees a single "Join as ..." button; "Not you?" opens the full form.
+  const [editing, setEditing] = useState(!saved);
   const [busy, setBusy] = useState(false);
-  const [roomInfo, setRoomInfo] = useState<{ name: string; players: number; phase: string } | null>(null);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [roomInfo, setRoomInfo] = useState<{ name: string; players: number; phase: string; mapId?: MapId } | null>(null);
 
   useEffect(() => {
     if (code.length !== 4) return setRoomInfo(null);
@@ -35,64 +38,135 @@ export default function Join() {
   const join = async () => {
     if (busy) return;
     setBusy(true);
-    try {
-      localStorage.setItem('sy.name', name);
-    } catch {
-      /* ignore */
-    }
-    const r = await emitAck('player:join', { code, name, avatar, requestedRole: role });
+    const r = await emitAck('player:join', { code, name, avatar, color, requestedRole: role });
     setBusy(false);
     if (!r.ok) return toast('error', r.error);
+    saveProfile({ name, avatar, color, role });
     setSession({ kind: 'player', code, playerId: String(r.playerId), token: String(r.token), name });
+    const wanted = roomInfo?.mapId;
+    if (wanted && wanted !== activeMap) {
+      try {
+        localStorage.setItem('sy.map', wanted);
+      } catch {
+        /* storage blocked */
+      }
+      window.location.assign('/play');
+      return;
+    }
     nav('/play', { replace: true });
   };
 
+  const returning = !!saved && !editing;
+  const canNext1 = code.length === 4 && name.trim().length > 0;
+  const titles = ['Who are you?', 'Pick your look', 'Last thing'];
   return (
-    <div className="flex min-h-full flex-col items-center px-5 py-8">
-      <div className="w-full max-w-sm">
-        <Logo />
-        <h1 className="display magic-text mt-6 text-3xl">Take a seat</h1>
+    <div className="pop pop-page">
+      <PopBackdrop />
+      <div className="pop-content mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 py-6">
+        <img src="/pop/logo.png" alt="Scotland Yard" className="h-20 w-auto self-start" draggable={false} />
         {roomInfo ? (
-          <p className="mt-1 text-sm text-ferry">
-            Joining <b>{roomInfo.name}</b>, {roomInfo.players} player{roomInfo.players === 1 ? '' : 's'} so far
+          <p className="mt-3 inline-block self-start border-[3px] border-[#11100f] bg-[#ffe500] px-3 py-1 text-sm font-extrabold uppercase shadow-[4px_4px_0_#11100f]">
+            {roomInfo.name} · {roomInfo.players} player{roomInfo.players === 1 ? '' : 's'}
           </p>
         ) : (
-          <p className="mt-1 text-sm text-slate">Enter the room code shown on the TV.</p>
+          <p className="mt-3 text-sm font-semibold text-white/85">Enter the room code shown on the TV.</p>
         )}
 
-        <label className="eyebrow mt-6 block">Room code</label>
-        <input className="input display mt-2 text-center text-3xl uppercase tracking-[0.4em]" value={code} maxLength={4} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} autoCapitalize="characters" autoCorrect="off" />
+        {returning ? (
+          <div className="panel mt-5 p-5">
+            <span className="pop-tag">Welcome back</span>
+            <div className="mt-3 flex items-center gap-3">
+              <span className="relative">
+                <Avatar id={saved!.avatar} size={56} tone="brass" />
+                <span className="absolute -bottom-2 -right-2"><HatIcon color={saved!.color} size={30} /></span>
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-2xl font-black">{saved!.name}</div>
+                <button type="button" className="text-sm font-bold underline" onClick={() => { forgetProfile(); setEditing(true); }}>Not you?</button>
+              </div>
+            </div>
+            <label className="eyebrow mt-4 block">Room code</label>
+            <input className="input display mt-1 text-center text-3xl uppercase tracking-[0.4em]" value={code} maxLength={4} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} autoCapitalize="characters" autoCorrect="off" />
+          </div>
+        ) : (
+          <div className="panel mt-5 p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <span className="pop-tag">{titles[step - 1]}</span>
+              <span className="font-mono text-xs font-bold">STEP {step} / 3</span>
+            </div>
+            <div className="mb-4 flex gap-1.5" aria-hidden>
+              {[1, 2, 3].map((n) => (
+                <span key={n} className="h-2 flex-1 border-2 border-[#11100f]" style={{ background: n <= step ? '#ffe500' : '#fffaf0' }} />
+              ))}
+            </div>
 
-        <label className="eyebrow mt-5 block">Your name</label>
-        <input className="input mt-2" value={name} maxLength={24} placeholder="Inspector" onChange={(e) => setName(e.target.value)} autoComplete="nickname" />
+            {step === 1 && (
+              <>
+                <label className="eyebrow block">Room code (on the TV)</label>
+                <input className="input display mt-1 text-center text-4xl uppercase tracking-[0.4em]" value={code} maxLength={4} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} autoCapitalize="characters" autoCorrect="off" />
+                <label className="eyebrow mt-4 block">Your name</label>
+                <input className="input mt-1 text-lg" value={name} maxLength={24} placeholder="Inspector" onChange={(e) => setName(e.target.value)} autoComplete="nickname" />
+              </>
+            )}
 
-        <label className="eyebrow mt-5 block">Badge</label>
-        <div className="mt-2 grid grid-cols-8 gap-1.5">
-          {AVATARS.map((a) => (
-            <button key={a} type="button" onClick={() => setAvatar(a)} aria-pressed={avatar === a} aria-label={a} className={`flex h-10 items-center justify-center rounded-md border transition ${avatar === a ? 'border-brass bg-brass text-[#1a1407]' : 'border-line bg-night-3 text-ivory'}`}>
-              <Icon name={a} size={20} />
+            {step === 2 && (
+              <>
+                <label className="eyebrow block">Badge</label>
+                <div className="mt-1 grid grid-cols-6 gap-1.5">
+                  {AVATARS.map((a) => (
+                    <button key={a} type="button" onClick={() => setAvatar(a)} aria-pressed={avatar === a} aria-label={a} className={`flex h-11 items-center justify-center border-[3px] border-[#11100f] ${avatar === a ? 'bg-[#ffe500] shadow-[3px_3px_0_#11100f]' : 'bg-[#fffaf0]'}`}>
+                      <Icon name={a} size={22} />
+                    </button>
+                  ))}
+                </div>
+                <label className="eyebrow mt-4 block">Your hat colour</label>
+                <div className="mt-1 flex flex-wrap gap-2" role="radiogroup" aria-label="Your colour">
+                  {PLAYER_COLORS.map((c) => (
+                    <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={`Colour ${c}`} onClick={() => setColor(c)} className={`flex h-12 w-12 items-center justify-center border-[3px] border-[#11100f] ${color === c ? 'bg-[#ffe500] shadow-[3px_3px_0_#11100f]' : 'bg-[#fffaf0]'}`}>
+                      <HatIcon color={c} size={36} />
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {step === 3 && (
+              <>
+                <label className="eyebrow block">Sound and vibration</label>
+                <div className="mt-1"><SoundAndVibration /></div>
+                <label className="eyebrow mt-4 block">Preferred role (the host decides)</label>
+                <div className="mt-1 grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      [undefined, 'Any', null],
+                      ['detective', 'Detective', 'detective'],
+                      ['mrx', 'Mr. X', 'mrx'],
+                    ] as Array<[Role | undefined, string, 'detective' | 'mrx' | null]>
+                  ).map(([r, label, icon]) => (
+                    <button key={label} type="button" onClick={() => setRole(r)} className={`btn ${role === r ? 'btn-primary' : 'btn-outline'} !px-2 text-sm`}>
+                      {icon && <Icon name={icon} size={16} />} {label}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        <div className="mt-6 flex items-center gap-3">
+          {!returning && step > 1 && (
+            <button className="btn btn-outline" onClick={() => setStep((s) => (s - 1) as 1 | 2 | 3)}>Back</button>
+          )}
+          {returning || step === 3 ? (
+            <button className="pop-cta yellow flex-1" disabled={!connected || busy || code.length !== 4 || name.trim().length < 1} onClick={join}>
+              {busy ? <Spinner /> : returning ? `Join as ${name}` : 'Join the chase'}
             </button>
-          ))}
-        </div>
-
-        <label className="eyebrow mt-5 block">Preferred role (host decides)</label>
-        <div className="mt-2 grid grid-cols-3 gap-2">
-          {(
-            [
-              [undefined, 'Any', null],
-              ['detective', 'Detective', 'detective'],
-              ['mrx', 'Mr. X', 'mrx'],
-            ] as Array<[Role | undefined, string, 'detective' | 'mrx' | null]>
-          ).map(([r, label, icon]) => (
-            <button key={label} type="button" onClick={() => setRole(r)} className={`btn ${role === r ? 'btn-primary' : 'btn-outline'} !px-2 text-sm`}>
-              {icon && <Icon name={icon} size={16} />} {label}
+          ) : (
+            <button className="pop-cta yellow flex-1" disabled={step === 1 && !canNext1} onClick={() => setStep((s) => (s + 1) as 1 | 2 | 3)}>
+              Next
             </button>
-          ))}
+          )}
         </div>
-
-        <button className="btn btn-primary mt-7 w-full text-base" disabled={!connected || busy || code.length !== 4 || name.trim().length < 1} onClick={join}>
-          {busy ? <Spinner /> : <><Avatar id={avatar} size={24} tone="brass" /> Join the chase</>}
-        </button>
         {session?.kind === 'player' && session.code === code && (
           <button className="btn btn-outline mt-3 w-full" onClick={() => nav('/play')}>
             Resume as {session.name}

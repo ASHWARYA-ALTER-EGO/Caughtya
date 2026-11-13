@@ -2,8 +2,10 @@
 REM Scotland Yard: build once, then run the game server on this laptop for phones on the same Wi-Fi.
 cd /d "%~dp0"
 if not exist node_modules ( echo Installing dependencies... && call npm install )
-if not exist client\dist ( echo Building... && call npm run build )
-if not exist server\dist\index.js ( echo Building... && call npm run build )
+REM Always rebuild so the game you open is the latest version of the code (takes a few seconds).
+echo Building the latest version...
+call npm run build
+if errorlevel 1 ( echo Build failed. Fix the error above, then run this again. && pause && exit /b 1 )
 set PORT=3001
 echo.
 echo Starting Scotland Yard on port %PORT%. Keep this window open while you play.

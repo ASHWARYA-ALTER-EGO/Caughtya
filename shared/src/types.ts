@@ -30,6 +30,10 @@ export interface BoardData {
   width: number;
   height: number;
   image?: string;
+  /** Dimmed version of the artwork for the dark theme. */
+  nightImage?: string;
+  /** The artwork already shows the routes, station discs and numbers, so the game only draws highlights and pins on top. */
+  printed?: boolean;
   stations: BoardStation[];
   links: BoardLink[];
 }
@@ -90,7 +94,12 @@ export interface GameRecord {
   headline: string;
   /** Mr. X's destination in each round. */
   route: number[];
+  /** Season points earned in this game, by player name. */
+  points: Record<string, number>;
 }
+
+/** Swatches a player can pick as their own colour. */
+export const PLAYER_COLORS = ['#e0402f', '#3b7be0', '#25a07a', '#e89a1c', '#8a52d0', '#14a3a3', '#d94f82', '#7a8a2a'];
 
 export interface MrXLogEntry {
   round: number;
@@ -110,6 +119,10 @@ export interface PlayerPublic {
   approved: boolean;
   connected: boolean;
   isHostPlayer?: boolean;
+  /** A computer player controlled by the server. */
+  bot?: boolean;
+  /** The player's own colour (a swatch from PLAYER_COLORS). */
+  color?: string;
 }
 
 export interface DetectivePublic {

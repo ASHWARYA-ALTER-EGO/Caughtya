@@ -7,6 +7,7 @@ import { detectiveColor, playerName, TICKET_COLOR, TICKET_ICON, TICKET_LABEL } f
 import { playTransport } from '../lib/sound';
 import { fun } from '../lib/fun';
 import { recapText, renderShareCard } from '../lib/shareCard';
+import { SeasonBoard } from './Season';
 
 type TabId = 'replay' | 'stats' | 'awards' | 'share' | 'history';
 const TABS: Array<[TabId, IconName, string]> = [
@@ -349,45 +350,10 @@ function ShareTab({ recap, game, roomName, code }: { recap: RecapData; game: Pub
 }
 
 function HistoryTab({ records, currentId }: { records: GameRecord[]; currentId: string }) {
-  const board = useMemo(() => {
-    const m = new Map<string, { games: number; wins: number; asX: number; xWins: number }>();
-    const bump = (n: string, win: boolean, x: boolean) => {
-      const e = m.get(n) ?? { games: 0, wins: 0, asX: 0, xWins: 0 };
-      e.games += 1;
-      if (win) e.wins += 1;
-      if (x) {
-        e.asX += 1;
-        if (win) e.xWins += 1;
-      }
-      m.set(n, e);
-    };
-    for (const r of records) {
-      bump(r.mrx, r.winner === 'mrx', true);
-      for (const d of r.detectives) bump(d, r.winner === 'detectives', false);
-    }
-    return [...m.entries()].sort((a, b) => b[1].wins - a[1].wins || a[1].games - b[1].games);
-  }, [records]);
   if (!records.length) return <p className="text-sm text-slate">Finished games in this room will be listed here.</p>;
   return (
     <div className="flex flex-col gap-3">
-      <div className="panel-dark p-3">
-        <div className="eyebrow">Room scoreboard</div>
-        <table className="mt-2 w-full text-sm">
-          <thead className="text-left text-xs text-slate">
-            <tr><th className="py-1">Player</th><th>Wins</th><th>Games</th><th>As Mr. X</th></tr>
-          </thead>
-          <tbody>
-            {board.map(([name, s], n) => (
-              <tr key={name} className="border-t border-line-dark">
-                <td className="py-1.5 font-semibold text-ivory">{name}{n === 0 && s.wins > 0 && board.length > 1 ? <span className="chip ml-2 !py-0 text-[10px]">leader</span> : null}</td>
-                <td className="text-brass-2">{s.wins}</td>
-                <td>{s.games}</td>
-                <td>{s.asX ? `${s.xWins}/${s.asX}` : '-'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <SeasonBoard records={records} seasonGames={0} title="Room scoreboard" />
       <div className="eyebrow">Past games</div>
       <ol className="flex flex-col gap-2">
         {[...records].reverse().map((r) => (

@@ -1,5 +1,6 @@
 import { board, type Transport } from '@sy/shared';
 import { Icon } from './icons';
+import { Stamp } from './Stamp';
 import { TRANSPORT_COLOR } from '../lib/format';
 
 const NAMES: Record<Transport, { title: string; hint: string }> = {
@@ -13,7 +14,7 @@ const NAMES: Record<Transport, { title: string; hint: string }> = {
  * "Plan ahead": shows every connection out of any station the player taps, in plain words.
  * Works for everyone, on every phone, whether or not it is their turn.
  */
-export function PlanPanel({ station, myStation, canGo, onPick, onGo, onPing, onClose }: { station: number | null; myStation: number | null; canGo: boolean; onPick: (s: number) => void; onGo?: () => void; onPing?: () => void; onClose: () => void }) {
+export function PlanPanel({ station, myStation, canGo, onPick, onGo, onPing, onMark, mark, onClose }: { station: number | null; myStation: number | null; canGo: boolean; onPick: (s: number) => void; onGo?: () => void; onPing?: () => void; onMark?: (m: 'maybe' | 'out' | null) => void; mark?: 'maybe' | 'out'; onClose: () => void }) {
   const groups: Array<[Transport, number[]]> = [];
   if (station !== null) {
     for (const t of ['taxi', 'bus', 'underground', 'ferry'] as Transport[]) {
@@ -43,9 +44,7 @@ export function PlanPanel({ station, myStation, canGo, onPick, onGo, onPing, onC
             {groups.map(([t, list]) => (
               <div key={t} className="rounded-lg border border-line-dark bg-night-3 p-2">
                 <div className="mb-1 flex items-center gap-2 text-xs font-bold">
-                  <span className="flex h-6 w-6 items-center justify-center rounded" style={{ background: TRANSPORT_COLOR[t], color: '#06100b' }}>
-                    <Icon name={t} size={14} strokeWidth={2.4} />
-                  </span>
+                  <Stamp kind={t} size={26} />
                   {NAMES[t].title}
                   <span className="font-medium text-slate">{NAMES[t].hint}</span>
                 </div>
@@ -64,6 +63,16 @@ export function PlanPanel({ station, myStation, canGo, onPick, onGo, onPing, onC
               <button className="btn btn-primary" onClick={onGo}>
                 <Icon name="confirm" /> Go to station {station}
               </button>
+            )}
+            {onMark && (
+              <>
+                <button className={`btn ${mark === 'maybe' ? 'btn-primary' : 'btn-outline'}`} onClick={() => onMark(mark === 'maybe' ? null : 'maybe')}>
+                  <Icon name="eye" /> Mr. X could be here
+                </button>
+                <button className={`btn ${mark === 'out' ? 'btn-primary' : 'btn-outline'}`} onClick={() => onMark(mark === 'out' ? null : 'out')}>
+                  <Icon name="cancel" /> Ruled out
+                </button>
+              </>
             )}
             {onPing && (
               <button className="btn btn-brass" onClick={onPing}>

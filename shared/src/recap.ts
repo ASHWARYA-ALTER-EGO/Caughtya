@@ -1,4 +1,4 @@
-import { board } from './board';
+import { board as defaultBoard, type Board } from './board';
 import type { GameRecord, PublicGameState, Ticket } from './types';
 
 /** One move in the order it happened, with Mr. X's hidden stations filled in (only valid after game over). */
@@ -46,7 +46,7 @@ export interface Recap {
 }
 
 /** Walking distance between stations without ferries (detectives can never use them). */
-function distancesFrom(src: number): Map<number, number> {
+function distancesFrom(board: Board, src: number): Map<number, number> {
   const d = new Map<number, number>([[src, 0]]);
   const q = [src];
   for (let i = 0; i < q.length; i++) {
@@ -60,7 +60,7 @@ function distancesFrom(src: number): Map<number, number> {
   return d;
 }
 
-export function buildRecap(game: PublicGameState, nameOf: (id: string) => string): Recap {
+export function buildRecap(game: PublicGameState, nameOf: (id: string) => string, board: Board = defaultBoard): Recap {
   const steps: ReplayStep[] = [];
   let mi = 0;
   let doubles = 0;
@@ -91,7 +91,7 @@ export function buildRecap(game: PublicGameState, nameOf: (id: string) => string
     else pos[s.playerId] = s.to;
     visited[s.playerId]?.add(s.to);
     if (s.kind === 'detective' || s.kind === 'mrx') {
-      const dx = distancesFrom(x);
+      const dx = distancesFrom(board, x);
       let min = Infinity;
       for (const id of game.detectiveOrder) {
         const dd = dx.get(pos[id]) ?? 99;
@@ -176,9 +176,16 @@ export function buildRecap(game: PublicGameState, nameOf: (id: string) => string
 }
 
 /** Compact summary the server stores for each finished game. */
-export function toRecord(game: PublicGameState, nameOf: (id: string) => string, finishedAt: number): GameRecord {
-  const r = buildRecap(game, nameOf);
+export function toRecord(game: PublicGameState, nameOf: (id: string) => string, finishedAt: number, board: Board = defaultBoard): GameRecord {
+  const r = buildRecap(game, nameOf, board);
+  // Season points. Mr. X earns one point per four rounds he survives, plus 3 for getting away. Detectives each earn 2 for
+  // the arrest, and the one who made it earns 1 more.
+  const points: Record<string, number> = {};
+  const mrxName = nameOf(game.mrxPlayerId);
+  points[mrxName] = Math.floor(r.totals.rounds / 4) + (game.winner === 'mrx' ? 3 : 0);
+  for (const id of game.detectiveOrder) points[nameOf(id)] = game.winner === 'detectives' ? 2 + (id === r.catcherId ? 1 : 0) : 0;
   return {
+    points,
     id: String(game.startedAt ?? finishedAt),
     finishedAt,
     winner: game.winner ?? 'detectives',
@@ -191,4 +198,15 @@ export function toRecord(game: PublicGameState, nameOf: (id: string) => string, 
     headline: r.headline,
     route: game.mrx.log.map((e) => e.station ?? 0),
   };
+}
+
+/** Mr. X rotates: the person who has been Mr. X the fewest times goes next, ties broken by seating order after the last one. */
+export function nextMrx<T extends { id: string; name: string; approved: boolean }>(players: T[], records: GameRecord[]): T | undefined {
+  const seated = players.filter((p) => p.approved);
+  if (!seated.length) return undefined;
+  const counts = new Map<string, number>(seated.map((p) => [p.name, 0]));
+  for (const r of records) counts.set(r.mrx, (counts.get(r.mrx) ?? 0) + 1);
+  const lastIdx = seated.findIndex((p) => p.name === records.at(-1)?.mrx);
+  const ordered = [...seated.slice(lastIdx + 1), ...seated.slice(0, lastIdx + 1)];
+  return ordered.sort((a, b) => (counts.get(a.name) ?? 0) - (counts.get(b.name) ?? 0))[0];
 }

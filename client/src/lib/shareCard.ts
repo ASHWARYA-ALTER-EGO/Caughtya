@@ -82,7 +82,7 @@ export async function renderShareCard(recap: Recap, game: PublicGameState, opts:
   ctx.clip();
   ctx.fillStyle = '#0a110f';
   ctx.fillRect(60, mapY, mapW, mapH);
-  const img = await loadImage('/board-night.webp');
+  const img = await loadImage(board.data.nightImage ?? '/board-night.webp');
   const bw = board.data.width;
   const bh = board.data.height;
   const sc = Math.max(mapW / bw, mapH / bh);

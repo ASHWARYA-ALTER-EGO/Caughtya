@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Icon } from './icons';
+import { Icon, type IconName } from './icons';
 import { usePref } from '../lib/prefs';
+import { haptic, hapticsEnabled, hapticsSupported, setHapticsEnabled } from '../lib/haptics';
+import { setSoundEnabled, soundEnabled } from '../lib/sound';
 
 function Seg({ value, options, onChange, label }: { value: string; options: Array<[string, string]>; onChange: (v: string) => void; label: string }) {
   return (
@@ -15,12 +17,88 @@ function Seg({ value, options, onChange, label }: { value: string; options: Arra
   );
 }
 
-/** Look and comfort: theme, text size and the newcomer-friendly map, in one small popover. */
-export function ComfortButton({ className = '', align = 'right' }: { className?: string; align?: 'left' | 'right' }) {
-  const [open, setOpen] = useState(false);
+/** Just the two things a newcomer needs: sound on or off, vibration on or off. */
+export function SoundAndVibration() {
+  const [sound, setSound] = useState(soundEnabled());
+  const [vib, setVib] = useState(hapticsEnabled());
+  const card = (on: boolean, label: string, hint: string, icon: IconName, set: () => void) => (
+    <button type="button" role="switch" aria-checked={on} onClick={set} className={`flex items-center gap-3 border-[3px] border-[#11100f] px-3 py-3 text-left ${on ? 'bg-[#ffe500] shadow-[4px_4px_0_#11100f]' : 'bg-[#fffaf0]'}`}>
+      <Icon name={icon} size={28} />
+      <span className="flex-1">
+        <span className="block text-lg font-black uppercase leading-tight">{label}</span>
+        <span className="block text-xs font-semibold">{hint}</span>
+      </span>
+      <span className="border-2 border-[#11100f] bg-[#fffaf0] px-2 py-0.5 text-sm font-black">{on ? 'ON' : 'OFF'}</span>
+    </button>
+  );
+  return (
+    <div className="grid gap-2">
+      {card(sound, 'Sound', 'Horns, ticks and fanfares', 'sound', () => {
+        setSoundEnabled(!sound);
+        setSound(!sound);
+      })}
+      {hapticsSupported() &&
+        card(vib, 'Vibration', 'Buzz when it is your turn', 'phone', () => {
+          setHapticsEnabled(!vib);
+          setVib(!vib);
+          if (!vib) haptic('success');
+        })}
+    </div>
+  );
+}
+
+/** The few settings a phone needs: look, text size, sound and vibration. */
+export function ComfortSettings() {
   const [theme, setTheme] = usePref('sy.theme');
   const [size, setSize] = usePref('sy.size');
-  const [easy, setEasy] = usePref('sy.easy');
+  const [contrast, setContrast] = usePref('sy.contrast');
+  return (
+    <div className="space-y-4">
+      <div>
+        <div className="eyebrow mb-1.5">Look</div>
+        <Seg
+          label="Look"
+          value={theme}
+          onChange={setTheme}
+          options={[
+            ['brutal', 'Brutalist'],
+            ['london', 'London'],
+          ]}
+        />
+      </div>
+      <div>
+        <div className="eyebrow mb-1.5">Text size</div>
+        <Seg
+          label="Text size"
+          value={size}
+          onChange={setSize}
+          options={[
+            ['normal', 'Normal'],
+            ['large', 'Large'],
+            ['xlarge', 'Extra'],
+          ]}
+        />
+      </div>
+      <div>
+        <div className="eyebrow mb-1.5">Contrast</div>
+        <Seg
+          label="Contrast"
+          value={contrast}
+          onChange={setContrast}
+          options={[
+            ['off', 'Normal'],
+            ['on', 'High'],
+          ]}
+        />
+      </div>
+      <SoundAndVibration />
+    </div>
+  );
+}
+
+/** Look and comfort: theme, text size and the newcomer-friendly map, in one small popover. */
+export function ComfortButton({ className = '', align = 'right', onHelp }: { className?: string; align?: 'left' | 'right'; onHelp?: () => void }) {
+  const [open, setOpen] = useState(false);
   return (
     <div className={`relative ${className}`}>
       <button className="btn-icon !h-9 !w-9" aria-label="Look and comfort" aria-expanded={open} onClick={() => setOpen((o) => !o)} title="Look and comfort">
@@ -30,45 +108,19 @@ export function ComfortButton({ className = '', align = 'right' }: { className?:
         {open && (
           <>
             <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-            <motion.div initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6 }} className={`panel absolute top-11 z-50 w-72 space-y-4 p-4 ${align === 'right' ? 'right-0' : 'left-0'}`}>
-              <div>
-                <div className="eyebrow mb-1.5">Look</div>
-                <Seg
-                  label="Look"
-                  value={theme}
-                  onChange={setTheme}
-                  options={[
-                    ['atlas', 'Night Atlas'],
-                    ['brutal', 'Brutalist'],
-                  ]}
-                />
-              </div>
-              <div>
-                <div className="eyebrow mb-1.5">Text size</div>
-                <Seg
-                  label="Text size"
-                  value={size}
-                  onChange={setSize}
-                  options={[
-                    ['normal', 'Normal'],
-                    ['large', 'Large'],
-                    ['xlarge', 'Extra'],
-                  ]}
-                />
-              </div>
-              <div>
-                <div className="eyebrow mb-1.5">Map</div>
-                <Seg
-                  label="Map style"
-                  value={easy}
-                  onChange={setEasy}
-                  options={[
-                    ['on', 'Easy'],
-                    ['off', 'Detailed'],
-                  ]}
-                />
-                <p className="mt-1.5 text-xs text-slate">Easy: bigger station numbers, labelled buttons, calmer lines and names on every pin.</p>
-              </div>
+            <motion.div initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6 }} className={`panel absolute top-11 z-50 max-h-[80vh] w-72 space-y-4 overflow-y-auto p-4 ${align === 'right' ? 'right-0' : 'left-0'}`}>
+              <ComfortSettings />
+              {onHelp && (
+                <button
+                  className="btn btn-outline w-full"
+                  onClick={() => {
+                    setOpen(false);
+                    onHelp();
+                  }}
+                >
+                  How to play
+                </button>
+              )}
             </motion.div>
           </>
         )}

@@ -3,7 +3,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { board, type PlayerPublic, type PublicGameState } from '@sy/shared';
 import { Board, type BoardHandle, type TokenSpec } from './Board';
 import { Icon } from './icons';
-import { burstCentre } from './Magic';
 import { detectiveColor, playerName } from '../lib/format';
 import { fun, reactionSfx } from '../lib/fun';
 
@@ -32,36 +31,77 @@ export function nearMiss(game: PublicGameState, players: PlayerPublic[], station
   return best;
 }
 
+const GOLD = '#f2d58a';
 const bars = 'pointer-events-none fixed inset-x-0 z-[45] bg-black';
+// Colours are fixed on purpose: these scenes sit on top of the map and must read the same in every theme.
+const plateBg = 'linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(4,8,7,0.92) 14%, rgba(4,8,7,0.96) 50%, rgba(4,8,7,0.92) 86%, rgba(0,0,0,0) 100%)';
 
-/** Cinematic reveal: letterbox bars, big title, and a close-call line when a detective is right there. */
+/** A full-width dark band with gold rules: the readable stage for every title. */
+function Plate({ children, delay = 0.2 }: { children: React.ReactNode; delay?: number }) {
+  return (
+    <motion.div initial={{ scaleY: 0, opacity: 0 }} animate={{ scaleY: 1, opacity: 1 }} exit={{ scaleY: 0, opacity: 0 }} transition={{ delay, duration: 0.45, ease: [0.2, 0.9, 0.2, 1] }} className="relative w-full overflow-hidden py-5 text-center" style={{ background: plateBg }}>
+      <motion.div initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: delay + 0.15, duration: 0.6 }} className="absolute inset-x-[6%] top-0 h-[3px]" style={{ background: `linear-gradient(90deg, transparent, ${GOLD}, transparent)` }} />
+      <motion.div initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: delay + 0.15, duration: 0.6 }} className="absolute inset-x-[6%] bottom-0 h-[3px]" style={{ background: `linear-gradient(90deg, transparent, ${GOLD}, transparent)` }} />
+      {/* one slow shine across the plate */}
+      <motion.div initial={{ x: '-120%' }} animate={{ x: '120%' }} transition={{ delay: delay + 0.5, duration: 1.4, ease: 'easeInOut' }} className="pointer-events-none absolute inset-y-0 w-1/3" style={{ background: 'linear-gradient(100deg, transparent, rgba(255,255,255,0.16), transparent)' }} />
+      <div className="relative">{children}</div>
+    </motion.div>
+  );
+}
+
+/** Cinematic reveal: spotlight dim, letterbox, a solid title plate, a huge station badge and a close-call line. */
 export function RevealBanner({ reveal, near }: { reveal: { station: number; round: number } | null; near: { name: string; steps: number } | null }) {
   return (
     <AnimatePresence>
       {reveal && (
         <>
-          <motion.div key="top" className={`${bars} top-0`} initial={{ height: 0 }} animate={{ height: '9vh' }} exit={{ height: 0 }} transition={{ duration: 0.45, ease: 'easeOut' }} />
-          <motion.div key="bot" className={`${bars} bottom-0`} initial={{ height: 0 }} animate={{ height: '9vh' }} exit={{ height: 0 }} transition={{ duration: 0.45, ease: 'easeOut' }} />
-          <motion.div key="txt" initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.04 }} transition={{ delay: 0.25, duration: 0.5 }} className="pointer-events-none fixed inset-x-0 top-[11vh] z-[46] flex flex-col items-center text-center">
-            <div className="eyebrow !text-white">Round {reveal.round} · reveal</div>
-            <div className="display cine-title text-6xl md:text-7xl">Mr. X was at {reveal.station}</div>
-            {near ? (
-              <div className="mt-2 rounded-md border-2 border-bus bg-night/85 px-4 py-1.5 text-lg font-bold text-ivory">
-                Close call: {near.name} {near.steps === 0 ? 'is standing right where he was' : 'is one step away'}
+          <motion.div key="dim" className="pointer-events-none fixed inset-0 z-[44]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} style={{ background: 'radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.72) 62%, rgba(0,0,0,0.9) 100%)' }} />
+          <motion.div key="top" className={`${bars} top-0`} initial={{ height: 0 }} animate={{ height: '11vh' }} exit={{ height: 0 }} transition={{ duration: 0.45, ease: 'easeOut' }} />
+          <motion.div key="bot" className={`${bars} bottom-0`} initial={{ height: 0 }} animate={{ height: '11vh' }} exit={{ height: 0 }} transition={{ duration: 0.45, ease: 'easeOut' }} />
+          <div key="stage" className="pointer-events-none fixed inset-x-0 top-1/2 z-[46] flex -translate-y-1/2 justify-center">
+            <Plate>
+              <motion.div initial={{ opacity: 0, letterSpacing: '0.6em' }} animate={{ opacity: 1, letterSpacing: '0.32em' }} transition={{ delay: 0.5, duration: 0.7 }} className="text-sm font-extrabold uppercase" style={{ color: GOLD }}>
+                Round {reveal.round} · Reveal
+              </motion.div>
+              <div className="mt-1 flex items-center justify-center gap-6 md:gap-10">
+                <motion.div initial={{ opacity: 0, x: -40 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.6, type: 'spring', stiffness: 160, damping: 16 }} className="display text-5xl text-white md:text-7xl" style={{ textShadow: '0 4px 24px rgba(0,0,0,0.9)' }}>
+                  Mr. X was at
+                </motion.div>
+                <motion.div initial={{ scale: 3, opacity: 0, rotate: -8 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ delay: 0.85, type: 'spring', stiffness: 220, damping: 14 }} className="relative flex h-32 w-32 items-center justify-center rounded-full md:h-44 md:w-44" style={{ background: 'radial-gradient(circle at 35% 30%, #fff4cf, #e2b955 70%)', border: '6px solid #3a2a06', boxShadow: '0 0 0 4px rgba(242,213,138,0.9), 0 0 60px 10px rgba(242,213,138,0.45)' }}>
+                  <span className="display text-6xl text-[#1a1407] md:text-8xl">{reveal.station}</span>
+                  <motion.span initial={{ scale: 1, opacity: 0.8 }} animate={{ scale: 1.9, opacity: 0 }} transition={{ delay: 1.1, duration: 1.4, repeat: 2 }} className="absolute inset-0 rounded-full" style={{ border: `4px solid ${GOLD}` }} />
+                </motion.div>
               </div>
-            ) : (
-              <div className="mt-2 text-sm text-ivory/80">He has already moved on. His new station stays hidden.</div>
-            )}
-          </motion.div>
+              {near ? (
+                <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.2 }} className="mx-auto mt-3 inline-block rounded-md px-5 py-2 text-xl font-extrabold text-white" style={{ background: '#b3281c', border: '2px solid #ff8a7f', boxShadow: '0 0 30px rgba(255,85,71,0.55)' }}>
+                  Close call: {near.name} {near.steps === 0 ? 'is standing right where he was' : 'is one step away'}
+                </motion.div>
+              ) : (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.2 }} className="mt-2 text-base font-semibold text-white/85">
+                  He has already moved on. His new station stays hidden.
+                </motion.div>
+              )}
+            </Plate>
+          </div>
         </>
       )}
     </AnimatePresence>
   );
 }
 
+/** Flashing blue and red edge lights, for the arrest. */
+function PoliceLights() {
+  return (
+    <>
+      <motion.div className="pointer-events-none absolute inset-y-0 left-0 w-[40%]" animate={{ opacity: [0.65, 0, 0.65] }} transition={{ duration: 0.9, repeat: Infinity }} style={{ background: 'linear-gradient(90deg, rgba(40,110,255,0.7), transparent)' }} />
+      <motion.div className="pointer-events-none absolute inset-y-0 right-0 w-[40%]" animate={{ opacity: [0, 0.65, 0] }} transition={{ duration: 0.9, repeat: Infinity }} style={{ background: 'linear-gradient(270deg, rgba(255,60,50,0.7), transparent)' }} />
+    </>
+  );
+}
+
 /**
  * Full-screen finale before the recap: the camera goes to the last station, the final move plays in slow motion,
- * and the result lands with a sound. Skippable.
+ * and the result lands on a solid plate with a sound. Skippable.
  */
 export function Finale({ game, players, onDone }: { game: PublicGameState; players: PlayerPublic[]; onDone: () => void }) {
   const ref = useRef<BoardHandle>(null);
@@ -77,19 +117,16 @@ export function Finale({ game, players, onDone }: { game: PublicGameState; playe
     t.push(window.setTimeout(() => ref.current?.focus(final, 0.95), 350));
     t.push(window.setTimeout(() => setMoved(true), 1700));
     t.push(
-      window.setTimeout(() => {
-        setTitle(true);
-        if (caught) {
-          reactionSfx('gotcha');
-          burstCentre(80);
-        } else {
-          reactionSfx('taunt');
-          burstCentre(50);
-        }
-        fun.fanfare();
-      }, caught ? 4200 : 2200),
+      window.setTimeout(
+        () => {
+          setTitle(true);
+          reactionSfx(caught ? 'gotcha' : 'taunt');
+          fun.fanfare();
+        },
+        caught ? 4200 : 2200,
+      ),
     );
-    t.push(window.setTimeout(onDone, caught ? 9500 : 7000));
+    t.push(window.setTimeout(onDone, caught ? 10500 : 8000));
     return () => t.forEach(clearTimeout);
   }, [final, caught, onDone]);
 
@@ -107,25 +144,38 @@ export function Finale({ game, players, onDone }: { game: PublicGameState; playe
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[46] bg-black">
       <Board ref={ref} tokens={tokens} trail={trail} highlight={final} moveDuration={caught ? 2.4 : 0.6} cover className="h-full w-full" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,transparent_35%,rgba(0,0,0,0.75)_100%)]" />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[9vh] bg-black" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[9vh] bg-black" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-[11vh] flex flex-col items-center text-center">
-        <AnimatePresence>
-          {!title && caught && (
-            <motion.div key="c" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="eyebrow !text-white">
+      {/* spotlight: the map stays visible in the middle and falls away to black at the edges */}
+      <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(ellipse at 50% 50%, rgba(0,0,0,${title ? 0.35 : 0.05}) 0%, rgba(0,0,0,${title ? 0.78 : 0.7}) 62%, rgba(0,0,0,0.95) 100%)`, transition: 'background 0.8s' }} />
+      {title && caught && <PoliceLights />}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[11vh] bg-black" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[11vh] bg-black" />
+
+      <AnimatePresence>
+        {!title && caught && (
+          <motion.div key="c" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="pointer-events-none absolute inset-x-0 bottom-[13vh] flex justify-center">
+            <div className="rounded-md px-6 py-2 text-lg font-extrabold uppercase tracking-[0.3em]" style={{ background: 'rgba(4,8,7,0.9)', color: GOLD, border: `2px solid ${GOLD}` }}>
               The final move, in slow motion
-            </motion.div>
-          )}
-          {title && (
-            <motion.div key="t" initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 18 }}>
-              <div className="display cine-title text-7xl md:text-8xl">{caught ? 'Arrested' : 'Escaped'}</div>
-              <div className="mt-1 text-xl font-semibold text-white">{caught ? `${playerName(players, caught.playerId)} caught ${mrxName} at station ${final}` : `${mrxName} slipped through all ${game.mrx.log.length} round${game.mrx.log.length === 1 ? "" : "s"}`}</div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-      <button className="btn btn-outline absolute right-4 top-[11vh] !bg-black/60 !text-white" onClick={onDone} data-sfx="none">
+            </div>
+          </motion.div>
+        )}
+        {title && (
+          <div key="t" className="pointer-events-none absolute inset-x-0 top-1/2 z-10 flex -translate-y-1/2 justify-center">
+            <Plate delay={0}>
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="text-sm font-extrabold uppercase tracking-[0.35em]" style={{ color: GOLD }}>
+                {caught ? 'Case closed' : 'The trail goes cold'}
+              </motion.div>
+              <motion.div initial={{ scale: 2.2, opacity: 0, filter: 'blur(14px)' }} animate={{ scale: 1, opacity: 1, filter: 'blur(0px)' }} transition={{ delay: 0.15, type: 'spring', stiffness: 170, damping: 15 }} className="display cine-title text-7xl leading-none md:text-9xl">
+                {caught ? 'Arrested' : 'Escaped'}
+              </motion.div>
+              <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7 }} className="mt-2 text-2xl font-bold text-white md:text-3xl" style={{ textShadow: '0 2px 14px rgba(0,0,0,0.9)' }}>
+                {caught ? `${playerName(players, caught.playerId)} caught ${mrxName} at station ${final}` : `${mrxName} slipped through all ${game.mrx.log.length} round${game.mrx.log.length === 1 ? '' : 's'}`}
+              </motion.div>
+            </Plate>
+          </div>
+        )}
+      </AnimatePresence>
+
+      <button className="btn btn-outline absolute right-4 top-[13vh] !border-white/70 !bg-black/70 !text-white" onClick={onDone} data-sfx="none">
         <Icon name="skip" /> Skip
       </button>
     </motion.div>

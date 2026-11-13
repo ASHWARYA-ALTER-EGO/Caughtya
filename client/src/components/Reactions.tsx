@@ -6,6 +6,7 @@ import { burst } from './Magic';
 import { reactionSfx } from '../lib/fun';
 import { REACTION_STYLE } from '../lib/format';
 import { useGame } from '../socket';
+import { haptic } from '../lib/haptics';
 
 function Sticker({ kind, size = 40 }: { kind: string; size?: number }) {
   const st = REACTION_STYLE[kind] ?? REACTION_STYLE.cheer;
@@ -23,7 +24,7 @@ export function ReactionTray({ isX, onClose }: { isX: boolean; onClose: () => vo
   const fire = async (kind: ReactionKind) => {
     if (cool) return;
     setCool(true);
-    reactionSfx(kind);
+    haptic('tap');
     const r = await react(kind);
     if (!r.ok) toast('error', r.error);
     setTimeout(() => setCool(false), 900);

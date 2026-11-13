@@ -1,10 +1,12 @@
 import { fun } from '../lib/fun';
+import { haptic } from '../lib/haptics';
 import { usePref } from '../lib/prefs';
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { board, hubType, type MoveOption, type Transport } from '@sy/shared';
 import { TRANSPORT_COLOR } from '../lib/format';
 import { Glyph, Icon } from './icons';
+import { Stamp } from './Stamp';
 
 export interface TokenSpec {
   id: string;
@@ -33,8 +35,18 @@ export interface BoardHandle {
   zoomOut: () => void;
   fit: () => void;
   focus: (station: number, scale?: number) => void;
+  /** Glide to a station keeping the current zoom level. */
+  centerOn: (station: number) => void;
+  /** Re-frame only if one of these stations is off screen; otherwise leave the view exactly as it is. */
+  ensureVisible: (ids: number[], padding?: number) => void;
   /** Frame several stations at once (e.g. origin and destination of a move). */
   fitStations: (ids: number[], padding?: number) => void;
+  /**
+   * Cinematic camera: glide to a station (or the map centre, or the whole map when target is null) over `ms`.
+   * `mult` is the zoom relative to the whole-map view. Resolves when the move ends or is cancelled.
+   */
+  cameraTo: (target: number | 'center' | null, mult: number, ms: number, overshoot?: boolean) => Promise<void>;
+  cancelCamera: () => void;
 }
 
 export interface DisplaySettings {
@@ -74,6 +86,12 @@ export interface BoardProps {
   /** Fill the whole stage: the map can never be zoomed out or panned far enough to show empty space. */
   cover?: boolean;
   pings?: PingSpec[];
+  /** The detectives' notepad: 'maybe' (Mr. X could be here) or 'out' (ruled out), by station number. */
+  marks?: Record<string, 'maybe' | 'out'>;
+  /** Stations Mr. X could be on, worked out from what everyone has seen. */
+  possible?: Set<number>;
+  /** Controls drawn as bare floating icons with no box (phones). */
+  bare?: boolean;
   /** Seconds a pin takes to slide to a new station (slower for cinematic replays). */
   moveDuration?: number;
 }
@@ -81,7 +99,8 @@ export interface BoardProps {
 const W = board.data.width;
 const H = board.data.height;
 const IMG_DAY = board.data.image ?? '/board.webp';
-const IMG_NIGHT = '/board-night.webp';
+const PRINTED = !!board.data.printed;
+const IMG_NIGHT = board.data.nightImage ?? (PRINTED ? board.data.image ?? '/board.webp' : '/board-night.webp');
 const R = 30;
 const MIN_SCALE_FACTOR = 0.9;
 const MAX_SCALE = 3.2;
@@ -116,7 +135,7 @@ function linkPath(a: number, b: number, t: Transport): string {
   return `M ${p.x} ${p.y} Q ${mx} ${my} ${q.x} ${q.y}`;
 }
 
-const RouteLayer = memo(function RouteLayer({ illumination, visible, subdued, easy }: { illumination: boolean; visible: Record<Transport, boolean>; subdued: boolean; easy: boolean }) {
+const RouteLayer = memo(function RouteLayer({ illumination, visible, subdued, easy, lite }: { illumination: boolean; visible: Record<Transport, boolean>; subdued: boolean; easy: boolean; lite: boolean }) {
   const paths = useMemo(() => {
     const by: Record<Transport, string> = { taxi: '', bus: '', underground: '', ferry: '' };
     for (const l of board.data.links) by[l.transport] += linkPath(l.a, l.b, l.transport) + ' ';
@@ -126,7 +145,7 @@ const RouteLayer = memo(function RouteLayer({ illumination, visible, subdued, ea
     <g fill="none" strokeLinejoin="round" opacity={subdued ? (easy ? 0.28 : 0.4) : easy ? 0.82 : 1} style={{ transition: 'opacity 200ms' }}>
       {ORDER.filter((t) => visible[t]).map((t) => (
         <g key={t} strokeLinecap={CAP[t]} strokeDasharray={DASH[t]}>
-          {illumination && BLOOM[t].map(([w, o]) => <path key={w} d={paths[t]} stroke={TRANSPORT_COLOR[t]} strokeWidth={WIDTH[t] + w} opacity={o} />)}
+          {illumination && (lite ? BLOOM[t].slice(1) : BLOOM[t]).map(([w, o]) => <path key={w} d={paths[t]} stroke={TRANSPORT_COLOR[t]} strokeWidth={WIDTH[t] + w} opacity={o} />)}
           <path d={paths[t]} stroke="#03100b" strokeWidth={WIDTH[t] + 4} opacity={0.7} />
           <path d={paths[t]} stroke={TRANSPORT_COLOR[t]} strokeWidth={WIDTH[t]} />
           <path d={paths[t]} stroke="#ffffff" strokeWidth={Math.max(2, WIDTH[t] * 0.34)} opacity={0.9} />
@@ -163,6 +182,53 @@ function ActiveRoutes({ from, options, selected }: { from: number; options: Move
 
 // ------------------------------------------------------------------ markers
 const MarkerLayer = memo(function MarkerLayer({ reachable, selected, highlight, hubs, subdued, explore, easy }: { reachable: Map<number, Transport[]>; selected: number | null | undefined; highlight: number | null | undefined; hubs: boolean; subdued: boolean; explore: boolean; easy: boolean }) {
+  if (PRINTED) {
+    // The artwork already prints every station and number. Draw only what changes: reachable halos, the selection,
+    // a transparent tap target per station, and nothing else (far fewer shapes, so it stays smooth).
+    return (
+      <g fontFamily="Inter, system-ui, sans-serif" fontWeight={600}>
+        {board.data.stations.map((s) => {
+          const reach = reachable.get(s.id);
+          const isSel = selected === s.id;
+          const isHi = highlight === s.id;
+          const active = !!reach || isSel || isHi;
+          const ringColor = reach ? (reach.length > 1 ? '#d4b36f' : TRANSPORT_COLOR[reach[0]]) : '#d4b36f';
+          return (
+            <g key={s.id} transform={`translate(${s.x} ${s.y})`} data-station={s.id} style={{ cursor: reach || explore ? 'pointer' : 'default' }}>
+              <circle r={R + 4} fill="transparent" />
+              {active && (
+                <>
+                  {reach && <circle r={R + 18} fill={ringColor} opacity={0.22} />}
+                  {reach && <circle r={R + 7} fill="none" stroke={ringColor} strokeWidth={8} />}
+                  {isSel && <circle r={R + 4} fill="#d4b36f" opacity={0.45} />}
+                  {isSel && <circle r={R + 8} fill="none" stroke="#ffffff" strokeWidth={5} />}
+                  {isHi && <circle r={R + 20} fill="none" stroke="#d4b36f" strokeWidth={7} />}
+                </>
+              )}
+              {(reach || isSel) && (
+                <>
+                  <circle r={R - 1} fill={isSel ? '#d4b36f' : '#f3eedc'} stroke="#060d0a" strokeWidth={3} />
+                  <text y={10} textAnchor="middle" fontSize={s.id > 99 ? 24 : 27} fill="#0a1410">
+                    {s.id}
+                  </text>
+                </>
+              )}
+              {reach && (
+                <g transform={`translate(0 ${R + 24})`}>
+                  {reach.map((t, i, arr) => (
+                    <g key={t} transform={`translate(${(i - (arr.length - 1) / 2) * 31} 0)`}>
+                      <circle r={13.5} fill={TRANSPORT_COLOR[t]} stroke="#060d0a" strokeWidth={2.5} />
+                      <Glyph name={t} x={0} y={0} size={16} color="#06100b" strokeWidth={2.4} />
+                    </g>
+                  ))}
+                </g>
+              )}
+            </g>
+          );
+        })}
+      </g>
+    );
+  }
   return (
     <g fontFamily="Inter, system-ui, sans-serif" fontWeight={600}>
       {board.data.stations.map((s) => {
@@ -180,7 +246,7 @@ const MarkerLayer = memo(function MarkerLayer({ reachable, selected, highlight, 
             {isHi && <circle r={r + 14} fill="none" stroke="#d4b36f" strokeWidth={7} />}
             {isReach && (
               <>
-                <circle r={r + 30} fill={ringColor} className="halo-breathe" opacity={0.12} />
+                <circle r={r + 30} fill={ringColor} opacity={0.14} />
                 <circle r={r + 20} fill={ringColor} opacity={0.2} />
                 <circle r={r + 12} fill="none" stroke={ringColor} strokeWidth={9} opacity={0.35} />
                 <circle r={r + 9} fill="none" stroke={ringColor} strokeWidth={6} />
@@ -210,6 +276,38 @@ const MarkerLayer = memo(function MarkerLayer({ reachable, selected, highlight, 
                 ))}
               </g>
             )}
+          </g>
+        );
+      })}
+    </g>
+  );
+});
+
+// ------------------------------------------------------------------ detective notepad
+const ClueLayer = memo(function ClueLayer({ marks, possible }: { marks?: Record<string, 'maybe' | 'out'>; possible?: Set<number> }) {
+  const list = Object.entries(marks ?? {});
+  if (!list.length && !possible?.size) return null;
+  return (
+    <g pointerEvents="none">
+      {possible && [...possible].map((id) => {
+        const s = board.stations.get(id);
+        return s ? <circle key={`p${id}`} cx={s.x} cy={s.y} r={R + 12} fill="#ffb81c" fillOpacity={0.2} stroke="#ffb81c" strokeWidth={5} strokeOpacity={0.85} /> : null;
+      })}
+      {list.map(([id, mark]) => {
+        const s = board.stations.get(Number(id));
+        if (!s) return null;
+        return mark === 'out' ? (
+          <g key={`m${id}`} transform={`translate(${s.x} ${s.y})`}>
+            <path d={`M ${-R * 0.8} ${-R * 0.8} L ${R * 0.8} ${R * 0.8} M ${R * 0.8} ${-R * 0.8} L ${-R * 0.8} ${R * 0.8}`} stroke="#0a0a0a" strokeWidth={13} strokeLinecap="round" opacity={0.85} />
+            <path d={`M ${-R * 0.8} ${-R * 0.8} L ${R * 0.8} ${R * 0.8} M ${R * 0.8} ${-R * 0.8} L ${-R * 0.8} ${R * 0.8}`} stroke="#c7ccc9" strokeWidth={7} strokeLinecap="round" />
+          </g>
+        ) : (
+          <g key={`m${id}`} transform={`translate(${s.x} ${s.y})`}>
+            <circle r={R + 8} fill="none" stroke="#ff5547" strokeWidth={8} strokeDasharray="12 8" />
+            <g transform={`translate(${R * 0.9} ${-R * 0.9})`}>
+              <circle r={15} fill="#ff5547" stroke="#0a0a0a" strokeWidth={3} />
+              <text y={8} textAnchor="middle" fontSize={22} fontWeight={800} fill="#fff" fontFamily="Inter, system-ui, sans-serif">?</text>
+            </g>
           </g>
         );
       })}
@@ -255,7 +353,7 @@ function Pin({ t, index, count, showName, selected, duration }: { t: TokenSpec; 
 
 // ------------------------------------------------------------------ board
 export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
-  { tokens, options, from, selected, onSelect, explore = false, highlight, trail, locateStation, className = '', extraControls, touch = false, display, cover = false, pings, moveDuration = 0.6 },
+  { tokens, options, from, selected, onSelect, explore = false, highlight, trail, locateStation, className = '', extraControls, touch = false, display, cover = false, pings, marks, possible, moveDuration = 0.6, bare = false },
   ref,
 ) {
   const disp: DisplaySettings = { ...DEFAULT_DISPLAY, ...display, transports: { ...DEFAULT_DISPLAY.transports, ...(display?.transports ?? {}) } };
@@ -274,6 +372,9 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
   const gesture = useRef<{ start: Transform; dist: number; mid: { x: number; y: number }; moved: boolean } | null>(null);
   const lastTap = useRef(0);
   const lastZoomSfx = useRef(0);
+  const settle = useRef(0);
+  const intentAt = useRef(0);
+  const reapplying = useRef(false);
   const interacted = useRef(false);
   /** Last programmatic framing request; re-applied when the stage resizes so a sheet opening never cancels it. */
   const intent = useRef<null | { kind: 'focus'; station: number; scale: number } | { kind: 'stations'; ids: number[]; padding: number }>(null);
@@ -310,6 +411,14 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
     if (!el) return;
     const { tx, ty, s } = cur.current;
     el.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${s})`;
+    el.dataset.zoom = s > 0.85 ? 'in' : 'out';
+    // Promote the layer only while it moves (cheap compositing), then drop it so the map re-renders crisp.
+    if (!settle.current) el.style.willChange = 'transform';
+    if (settle.current) window.clearTimeout(settle.current);
+    settle.current = window.setTimeout(() => {
+      el.style.willChange = '';
+      settle.current = 0;
+    }, 180);
     if (zoomLabel.current) zoomLabel.current.textContent = `${Math.round((s / baseScale()) * 100)}%`;
   }, [minScale]);
 
@@ -402,16 +511,119 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
     },
     [zoomAt],
   );
+  const camRaf = useRef<number | null>(null);
+  const camDone = useRef<(() => void) | null>(null);
+  const cancelCamera = useCallback(() => {
+    if (camRaf.current !== null) {
+      cancelAnimationFrame(camRaf.current);
+      camRaf.current = null;
+    }
+    camDone.current?.();
+    camDone.current = null;
+  }, []);
+  const cameraTo = useCallback(
+    (target: number | 'center' | null, mult: number, ms: number, overshoot = true) =>
+      new Promise<void>((resolve) => {
+        cancelCamera();
+        const el = stageRef.current;
+        if (!el) return resolve();
+        goal.current = null;
+        interacted.current = true;
+        intent.current = null;
+        const from = { ...cur.current };
+        const w = el.clientWidth;
+        const h = el.clientHeight;
+        const fitT = target === null ? fitGoal() : null;
+        if (target === null && !fitT) return resolve();
+        const st = typeof target === 'number' ? board.stations.get(target) : null;
+        if (typeof target === 'number' && !st) return resolve();
+        const wx1 = st ? st.x : W / 2;
+        const wy1 = st ? st.y : H / 2;
+        const s1 = target === null ? fitT!.s : Math.min(MAX_SCALE, Math.max(minScale(), baseScale() * mult));
+        // The point of the map in the middle of the screen moves from where it is now to the target, so the target stays centred even while the zoom overshoots.
+        const wx0 = (w / 2 - from.tx) / from.s;
+        const wy0 = (h / 2 - from.ty) / from.s;
+        const easeCubic = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+        const c1 = 0.7;
+        const c2 = c1 * 1.525;
+        const easeBack = (p: number) => (p < 0.5 ? (Math.pow(2 * p, 2) * ((c2 + 1) * 2 * p - c2)) / 2 : (Math.pow(2 * p - 2, 2) * ((c2 + 1) * (p * 2 - 2) + c2) + 2) / 2);
+        const finish = () => {
+          const end = target === null ? fitT! : { s: s1, tx: w / 2 - wx1 * s1, ty: h / 2 - wy1 * s1 };
+          cur.current = clampT(end);
+          paint();
+        };
+        if (ms <= 0) {
+          finish();
+          return resolve();
+        }
+        camDone.current = resolve;
+        const t0 = performance.now();
+        const step = (now: number) => {
+          const p = Math.min(1, (now - t0) / ms);
+          const pe = easeCubic(p);
+          const ze = overshoot ? easeBack(p) : pe;
+          const s = from.s * Math.pow(s1 / from.s, ze);
+          if (target === null) {
+            cur.current = clampT({ s, tx: from.tx + (fitT!.tx - from.tx) * pe, ty: from.ty + (fitT!.ty - from.ty) * pe });
+          } else {
+            const wx = wx0 + (wx1 - wx0) * pe;
+            const wy = wy0 + (wy1 - wy0) * pe;
+            cur.current = clampT({ s, tx: w / 2 - wx * s, ty: h / 2 - wy * s });
+          }
+          paint();
+          if (p < 1) camRaf.current = requestAnimationFrame(step);
+          else {
+            camRaf.current = null;
+            camDone.current = null;
+            finish();
+            resolve();
+          }
+        };
+        camRaf.current = requestAnimationFrame(step);
+      }),
+    [baseScale, cancelCamera, clampT, fitGoal, minScale, paint],
+  );
   const focus = useCallback(
     (station: number, scale = 1.0) => {
       const el = stageRef.current;
       const st = board.stations.get(station);
       if (!el || !st) return;
       interacted.current = true;
+      if (!reapplying.current) intentAt.current = performance.now();
       intent.current = { kind: 'focus', station, scale };
       animateTo({ s: scale, tx: el.clientWidth / 2 - st.x * scale, ty: el.clientHeight / 2 - st.y * scale });
     },
     [animateTo],
+  );
+  const centerOn = useCallback(
+    (station: number) => {
+      const el = stageRef.current;
+      const st = board.stations.get(station);
+      if (!el || !st) return;
+      interacted.current = true;
+      intent.current = null;
+      const s = cur.current.s;
+      animateTo({ s, tx: el.clientWidth / 2 - st.x * s, ty: el.clientHeight / 2 - st.y * s });
+    },
+    [animateTo],
+  );
+  const ensureVisible = useCallback(
+    (ids: number[], padding = 150) => {
+      const el = stageRef.current;
+      if (!el) return;
+      const { tx, ty, s } = cur.current;
+      const m = 56;
+      const inside = ids.every((i) => {
+        const st = board.stations.get(i);
+        if (!st) return true;
+        const x = tx + st.x * s;
+        const y = ty + st.y * s;
+        return x > m && x < el.clientWidth - m && y > m + 40 && y < el.clientHeight - m;
+      });
+      if (!inside) fitStations(ids, padding);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
   );
   const fitStations = useCallback(
     (ids: number[], padding = 150) => {
@@ -424,24 +636,29 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
       const maxY = Math.max(...pts.map((p) => p.y)) + 60;
       const s = Math.min(1.5, (el.clientWidth - padding) / Math.max(1, maxX - minX), (el.clientHeight - padding) / Math.max(1, maxY - minY));
       interacted.current = true;
+      if (!reapplying.current) intentAt.current = performance.now();
       intent.current = { kind: 'stations', ids, padding };
       animateTo({ s, tx: el.clientWidth / 2 - ((minX + maxX) / 2) * s, ty: el.clientHeight / 2 - ((minY + maxY) / 2) * s });
     },
     [animateTo],
   );
 
-  useImperativeHandle(ref, () => ({ zoomIn: () => zoomCenter(1.45), zoomOut: () => zoomCenter(1 / 1.45), fit: () => { interacted.current = false; intent.current = null; fit(true); }, focus, fitStations }), [zoomCenter, fit, focus, fitStations]);
+  useImperativeHandle(ref, () => ({ zoomIn: () => zoomCenter(1.45), zoomOut: () => zoomCenter(1 / 1.45), fit: () => { interacted.current = false; intent.current = null; fit(true); }, focus, centerOn, ensureVisible, fitStations, cameraTo, cancelCamera }), [zoomCenter, fit, focus, centerOn, ensureVisible, fitStations, cameraTo, cancelCamera]);
 
   useEffect(() => {
     fit(false);
     const el = stageRef.current;
     if (!el) return;
     const ro = new ResizeObserver(() => {
-      const it = intent.current;
+      // Re-apply a framing request only while the layout around the map is still settling (a sheet sliding in).
+      // Later resizes, such as a sheet closing after a move, must never re-zoom the map by themselves.
+      const it = performance.now() - intentAt.current < 900 ? intent.current : null;
+      reapplying.current = true;
       if (it?.kind === 'focus') focus(it.station, it.scale);
       else if (it?.kind === 'stations') fitStations(it.ids, it.padding);
       else if (!interacted.current) fit(false);
       else setNow(cur.current);
+      reapplying.current = false;
     });
     ro.observe(el);
     return () => {
@@ -457,6 +674,7 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
     const el = stageRef.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
+      cancelCamera();
       e.preventDefault();
       interacted.current = true;
       intent.current = null;
@@ -491,6 +709,8 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
   }, [effectiveOptions]);
 
   const onPointerDown = (e: React.PointerEvent) => {
+    cancelCamera();
+    setLegendOpen(false);
     try {
       stageRef.current!.setPointerCapture(e.pointerId);
     } catch {
@@ -545,7 +765,8 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
           setTokenSel((c) => (c === tid ? null : tid));
         } else if (onSelect && (reachable.has(id) || (explore && Number.isInteger(id)))) {
           setTokenSel(null);
-          fun.pluck();
+          fun.select();
+          haptic('select');
           onSelect(id);
         } else if (now - lastTap.current < 320) {
           const r = stageRef.current!.getBoundingClientRect();
@@ -569,15 +790,15 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
   const selToken = tokens.find((t) => t.id === tokenSel) ?? null;
   const trailPts = (trail ?? []).map((id) => board.stations.get(id)!).filter(Boolean);
   const subdued = effectiveOptions.length > 0;
-  const btn = `btn-icon ${easy ? '!h-auto !w-[3.1rem] flex-col gap-0 !px-0 !py-1' : touch ? '!h-12 !w-12' : ''}`;
-  const cap = (t: string) => (easy ? <span className="text-[9px] font-extrabold uppercase leading-none tracking-wide">{t}</span> : null);
+  const btn = bare ? 'btn-bare' : `btn-icon ${easy ? '!h-auto !w-[3.1rem] flex-col gap-0 !px-0 !py-1' : touch ? '!h-12 !w-12' : ''}`;
+  const cap = (t: string) => (easy || bare ? <span className="text-[9px] font-extrabold uppercase leading-none tracking-wide">{t}</span> : null);
 
   return (
     <div ref={stageRef} className={`map-stage relative overflow-hidden ${className}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} role="application" aria-label="Scotland Yard board">
       <div ref={layerRef} className="map-layer" style={{ width: W, height: H }}>
-        <img src={night ? IMG_NIGHT : IMG_DAY} width={W} height={H} alt="" draggable={false} />
+        <img src={night ? IMG_NIGHT : IMG_DAY} width={W} height={H} alt="" draggable={false} decoding="async" />
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
-          <RouteLayer illumination={disp.illumination} visible={disp.transports} subdued={subdued} easy={easy} />
+          {!PRINTED && <RouteLayer illumination={disp.illumination} visible={disp.transports} subdued={subdued} easy={easy} lite />}
           {trailPts.length > 1 && <path d={trailPts.map((p, i) => `${i ? 'L' : 'M'} ${p.x} ${p.y}`).join(' ')} fill="none" stroke="#eee9d7" strokeWidth={6} strokeDasharray="14 14" opacity={0.8} />}
           {trailPts.map((p, i) => (
             <g key={i} transform={`translate(${p.x + R + 8} ${p.y - R - 4})`}>
@@ -589,6 +810,7 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
           ))}
           {routeFrom && effectiveOptions.length > 0 && <ActiveRoutes from={routeFrom} options={effectiveOptions} selected={explore ? null : selected} />}
           <MarkerLayer reachable={reachable} selected={selected} highlight={highlight} hubs={disp.hubs} subdued={subdued} explore={explore} easy={easy} />
+          <ClueLayer marks={marks} possible={possible} />
           {grouped.map((list) => list.map((t, i) => <Pin key={t.id} t={t} index={i} count={list.length} showName={disp.names || easy} selected={tokenSel === t.id} duration={moveDuration} />))}
           {(pings ?? []).map((p) => {
             const s = board.stations.get(p.station);
@@ -610,14 +832,14 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
       </div>
 
       <div className="absolute right-2 top-2 flex flex-col gap-1.5" onPointerDown={(e) => e.stopPropagation()}>
-        <button className={btn} onClick={() => zoomCenter(1.45)} aria-label="Zoom in" title="Zoom in"><Icon name="zoomIn" />{cap('Zoom in')}</button>
-        <button className={btn} onClick={() => zoomCenter(1 / 1.45)} aria-label="Zoom out" title="Zoom out"><Icon name="zoomOut" />{cap('Zoom out')}</button>
-        <button className={btn} onClick={() => { interacted.current = false; intent.current = null; fit(true); }} aria-label="Fit map to screen" title="Fit to screen"><Icon name="fit" />{cap('Whole map')}</button>
+        <button className={btn} onClick={() => { haptic('zoom'); zoomCenter(1.45); }} aria-label="Zoom in" title="Zoom in"><Icon name="zoomIn" />{cap('Zoom in')}</button>
+        <button className={btn} onClick={() => { haptic('zoom'); zoomCenter(1 / 1.45); }} aria-label="Zoom out" title="Zoom out"><Icon name="zoomOut" />{cap('Zoom out')}</button>
+        {!bare && <button className={btn} onClick={() => { interacted.current = false; intent.current = null; fit(true); }} aria-label="Fit map to screen" title="Fit to screen"><Icon name="fit" />{cap('Whole map')}</button>}
         {locateStation && <button className={btn} onClick={() => focus(locateStation, 1.0)} aria-label="Centre on my station" title="My station"><Icon name="locate" />{cap('Find me')}</button>}
         <button className={btn} onClick={() => setLegendOpen((v) => !v)} aria-pressed={legendOpen} aria-label="Legend" title="Legend"><Icon name="legend" />{cap('Key')}</button>
         {extraControls}
       </div>
-      <div ref={zoomLabel} className="pointer-events-none absolute left-2 top-2 rounded-md border border-line-dark bg-night/80 px-2 py-1 text-[11px] font-semibold text-brass-2">100%</div>
+      {!bare && <div ref={zoomLabel} className="pointer-events-none absolute left-2 top-2 rounded-md border border-line-dark bg-night/80 px-2 py-1 text-[11px] font-semibold text-brass-2">100%</div>}
 
       {selToken && (
         <div className="panel-dark absolute bottom-2 left-2 flex items-center gap-3 p-3 text-sm" onPointerDown={(e) => e.stopPropagation()}>
@@ -636,8 +858,11 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
       )}
 
       {legendOpen && (
-        <div className="panel-dark absolute bottom-2 right-2 w-64 p-3 text-xs" onPointerDown={(e) => e.stopPropagation()}>
-          <div className="eyebrow mb-2">Transport</div>
+        <div className="panel-dark absolute bottom-2 right-2 z-20 w-64 p-3 text-xs" onPointerDown={(e) => e.stopPropagation()}>
+          <div className="mb-2 flex items-center justify-between">
+            <div className="eyebrow">Transport</div>
+            <button className="btn-icon !h-8 !w-8" onClick={() => setLegendOpen(false)} aria-label="Close key"><Icon name="cancel" size={14} /></button>
+          </div>
           <Legend />
           <div className="eyebrow mb-2 mt-3">Stations</div>
           <StationLegend />
@@ -663,7 +888,7 @@ export function Legend({ dark }: { dark?: boolean }) {
             <line x1="2" y1="6" x2="34" y2="6" stroke={TRANSPORT_COLOR[t]} strokeWidth={4} strokeDasharray={t === 'bus' ? '9 4' : t === 'ferry' ? '1 7' : undefined} strokeLinecap={t === 'bus' ? 'butt' : 'round'} />
             <line x1="2" y1="6" x2="34" y2="6" stroke="#fff" strokeWidth={1.5} strokeDasharray={t === 'bus' ? '9 4' : t === 'ferry' ? '1 7' : undefined} strokeLinecap={t === 'bus' ? 'butt' : 'round'} />
           </svg>
-          <Icon name={t} size={14} />
+          <Stamp kind={t} size={20} />
           <span>{l}</span>
         </li>
       ))}

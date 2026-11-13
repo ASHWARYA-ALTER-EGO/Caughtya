@@ -1,6 +1,8 @@
 import { io, type Socket } from 'socket.io-client';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import type { Ack, ClientToServerEvents, ClientView, FxReaction, HostAction, ReactionKind, ServerToClientEvents, TeamMessage, Ticket } from '@sy/shared';
+import { activeMap } from '@sy/shared';
+import type { Ack, ClientToServerEvents, ClientView, FxReaction, HostAction, ReactionKind, ServerToClientEvents, TeamMark, TeamMessage, Ticket } from '@sy/shared';
+import { setPlayerColors } from './lib/format';
 
 export type SySocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -106,6 +108,11 @@ export interface GameContextValue {
   team: TeamMessage[];
   react: (kind: ReactionKind) => Promise<AckResult<Record<string, unknown>>>;
   say: (text: string, ping?: number) => Promise<AckResult<Record<string, unknown>>>;
+  /** The detectives' shared notepad: station number to mark. */
+  /** Tell the server the opening role card and draw are done. */
+  ready: () => Promise<AckResult<Record<string, unknown>>>;
+  marks: Record<string, TeamMark>;
+  mark: (station: number, mark: TeamMark | null) => Promise<AckResult<Record<string, unknown>>>;
 }
 
 export const GameContext = createContext<GameContextValue | null>(null);
@@ -125,6 +132,7 @@ export function useGameProvider(): GameContextValue {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [fx, setFx] = useState<FxReaction[]>([]);
   const [team, setTeam] = useState<TeamMessage[]>([]);
+  const [marks, setMarks] = useState<Record<string, TeamMark>>({});
   const sessionRef = useRef(session);
   sessionRef.current = session;
 
@@ -166,7 +174,41 @@ export function useGameProvider(): GameContextValue {
       void auth();
     };
     const onDisconnect = () => setConnected(false);
-    const onView = (v: ClientView) => setView(v);
+    let lastCode = '';
+    let lastStart: number | null | undefined;
+    const onView = (v: ClientView) => {
+      // A different room means a different game: never carry chat or reactions across.
+      if (v.room.mapId !== activeMap && !/^\/(host|join)/.test(window.location.pathname)) {
+        // This screen was drawn with the other board. Remember the room's map and reload once (the seat is kept).
+        try {
+          const tried = sessionStorage.getItem('sy.mapReload');
+          if (tried !== v.room.mapId) {
+            sessionStorage.setItem('sy.mapReload', v.room.mapId);
+            localStorage.setItem('sy.map', v.room.mapId);
+            window.location.reload();
+            return;
+          }
+        } catch {
+          /* storage blocked: carry on with the board we have */
+        }
+      } else {
+        try {
+          sessionStorage.removeItem('sy.mapReload');
+        } catch {
+          /* ignore */
+        }
+      }
+      const started = v.room.game?.startedAt ?? null;
+      if (v.room.code !== lastCode || (lastStart !== undefined && started !== lastStart)) {
+        lastCode = v.room.code;
+        setTeam([]);
+        setFx([]);
+        setMarks({});
+      }
+      lastStart = started;
+      setPlayerColors(v.room.players);
+      setView(v);
+    };
     const onToast = (t: { kind: Toast['kind']; message: string }) => toast(t.kind, t.message);
     const onKicked = () => {
       toast('error', 'The host removed you from the room');
@@ -178,6 +220,8 @@ export function useGameProvider(): GameContextValue {
     };
     const onTeam = (m: TeamMessage) => setTeam((l) => (l.some((x) => x.id === m.id) ? l : [...l.slice(-59), m]));
     const onTeamHistory = (m: TeamMessage[]) => setTeam(m);
+    const onMarks = (m: Record<string, TeamMark>) => setMarks(m);
+    s.on('team:marks', onMarks);
     s.on('fx:reaction', onFx);
     s.on('team:message', onTeam);
     s.on('team:history', onTeamHistory);
@@ -186,11 +230,21 @@ export function useGameProvider(): GameContextValue {
     s.on('view', onView);
     s.on('toast', onToast);
     s.on('kicked', onKicked);
+    const wake = () => {
+      if (!document.hidden && !s.connected) s.connect();
+    };
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('online', wake);
+    window.addEventListener('focus', wake);
     if (s.connected) onConnect();
     return () => {
+      s.off('team:marks', onMarks);
       s.off('fx:reaction', onFx);
       s.off('team:message', onTeam);
       s.off('team:history', onTeamHistory);
+      document.removeEventListener('visibilitychange', wake);
+      window.removeEventListener('online', wake);
+      window.removeEventListener('focus', wake);
       s.off('connect', onConnect);
       s.off('disconnect', onDisconnect);
       s.off('view', onView);
@@ -216,12 +270,15 @@ export function useGameProvider(): GameContextValue {
       team,
       react: (kind) => emitAuthed('player:react', { kind }),
       say: (text, ping) => emitAuthed('team:say', { text, ...(ping !== undefined ? { ping } : {}) }),
+      ready: () => emitAuthed('player:ready', undefined),
+      marks,
+      mark: (station, mark) => emitAuthed('team:mark', { station, mark }),
       leave: async () => {
         await emitAck('player:leave', undefined);
         setSession(null);
       },
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [view, connected, session, authState, toasts, fx, team],
+    [view, connected, session, authState, toasts, fx, team, marks],
   );
 }

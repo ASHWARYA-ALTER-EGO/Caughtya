@@ -3,13 +3,18 @@ import { AnimatePresence, motion } from 'framer-motion';
 import type { Ticket, TicketSet } from '@sy/shared';
 import { TICKET_ICON, TICKET_LABEL } from '../lib/format';
 import type { Toast } from '../socket';
+import { Stamp } from './Stamp';
 import { Icon } from './icons';
 
 export function Logo({ size = 'md', tone = 'light' }: { size?: 'sm' | 'md' | 'lg'; tone?: 'light' | 'dark' }) {
   const cls = size === 'lg' ? 'text-5xl md:text-6xl' : size === 'sm' ? 'text-xl' : 'text-3xl';
+  const h = size === 'lg' ? 96 : size === 'sm' ? 38 : 58;
   return (
-    <div className={`display leading-none ${cls} ${tone === 'dark' ? 'text-ivory' : 'text-ivory'}`}>
-      Scotland <span className="text-brass">Yard</span>
+    <div className={`leading-none ${tone === 'dark' ? 'text-ivory' : 'text-ivory'}`}>
+      <img className="logo-img" src="/pop/logo.png" alt="Scotland Yard" style={{ height: h, width: 'auto' }} draggable={false} />
+      <div className={`logo-text display ${cls}`}>
+        Scotland <span className="text-brass">Yard</span>
+      </div>
     </div>
   );
 }
@@ -38,7 +43,7 @@ export function TicketCard({ ticket, count, selected, disabled, onClick, compact
   const inner = (
     <>
       <div className="flex items-center justify-between">
-        <Icon name={TICKET_ICON[ticket]} size={compact ? 18 : 22} />
+        <Stamp kind={ticket} size={compact ? 26 : 34} />
         <span className={`display leading-none ${compact ? 'text-2xl' : 'text-3xl'}`}>{count}</span>
       </div>
       <div className={`font-semibold uppercase tracking-wider ${compact ? 'text-[10px]' : 'text-[11px]'}`}>{TICKET_LABEL[ticket]}</div>

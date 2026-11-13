@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
+import { board as activeBoard, MAP_OPTIONS, nextMrx } from '@sy/shared';
+import { Champion, SeasonBoard } from '../components/Season';
 import type { ClientView, GameEvent, PlayerPublic, Role, Rules, Ticket, TimerRules, Transport } from '@sy/shared';
 import { Board, DEFAULT_DISPLAY, Legend, StationLegend, type BoardHandle, type DisplaySettings, type TokenSpec } from '../components/Board';
 import { ClockRing, turnTotal } from '../components/Timer';
@@ -12,9 +14,13 @@ import { JoinHints, RulesGuide } from '../components/RulesGuide';
 import { ConnectionDot, Logo, Section, Spinner, TicketPills } from '../components/ui';
 import { Wheel } from '../components/Wheel';
 import { Recap } from '../components/Recap';
+import { setSpeakEnabled, speak, speakEnabled, speechSupported } from '../lib/speech';
 import { Finale, nearMiss, RevealBanner } from '../components/CutScene';
 import { ReactionLayer } from '../components/Reactions';
+import { PopBackdrop } from '../components/Pop';
+import { HatIcon } from '../components/Hat';
 import { ComfortButton } from '../components/Comfort';
+import { ChaseOverlay, useChaseCamera } from '../components/ChaseCamera';
 import { describeEvent, detectiveColor, playerName, publicJoinUrl, TRANSPORT_COLOR, TICKET_ICON, TICKET_LABEL, timeAgo } from '../lib/format';
 import { playTransport, setSoundEnabled, sfx, soundEnabled } from '../lib/sound';
 import { useGame } from '../socket';
@@ -114,25 +120,32 @@ function Lobby({ view, isHost, act }: { view: ClientView; isHost: boolean; act: 
   }, [room.players.length]);
 
   return (
-    <div className="mx-auto grid min-h-full max-w-7xl gap-6 px-6 py-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+    <div className="pop pop-page">
+      <PopBackdrop />
+      <div className="pop-content mx-auto grid min-h-full max-w-[1500px] gap-6 px-6 py-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       <div className="flex flex-col gap-5">
         <div className="flex items-center justify-between">
-          <Logo />
-          <div className="flex items-center gap-2 text-sm text-slate">
-            <ConnectionDot on={room.hostConnected} /> {isHost ? 'Hosting' : 'Watching'} · {room.name}
+          <img src="/pop/logo.png" alt="Scotland Yard" className="h-24 w-auto" draggable={false} />
+          <div className="flex items-center gap-2 border-[3px] border-[#11100f] bg-[#fffaf0] px-3 py-1.5 text-sm font-extrabold uppercase tracking-wide shadow-[4px_4px_0_#11100f]">
+            <ConnectionDot on={room.hostConnected} /> {isHost ? 'Hosting' : 'Watching'} : {room.name}
           </div>
         </div>
-        <div className="panel-dark flex flex-col items-center gap-6 p-6 text-center 2xl:flex-row 2xl:text-left">
-          <div className="rounded-md bg-ivory p-3">
-            <QRCodeSVG value={joinUrl} size={220} bgColor="#f3eedc" fgColor="#263c32" level="M" />
+        <div className="panel-dark flex flex-col items-center gap-6 p-6 text-center 2xl:flex-row 2xl:items-start 2xl:text-left">
+          <div className="qr-frame shrink-0">
+            <QRCodeSVG value={joinUrl} size={210} bgColor="#ffffff" fgColor="#11100f" level="M" />
+            <div className="mt-1 text-center text-lg font-black uppercase">Scan to join</div>
           </div>
-          <div className="flex-1">
-            <div className="eyebrow">Room code</div>
-            <div className="display mt-1 text-brass-2" style={{ fontSize: 'clamp(2.75rem, 7vw, 5.5rem)', letterSpacing: '0.18em' }}>
-              {room.code}
+          <div className="min-w-0 flex-1">
+            <span className="pop-tag">Room code</span>
+            <div className="mt-2 flex flex-nowrap justify-center gap-2 2xl:justify-start" aria-label={`Room code ${room.code}`}>
+              {room.code.split('').map((c, i) => (
+                <span key={i} className="keycap">
+                  {c}
+                </span>
+              ))}
             </div>
-            <div className="mt-2 text-sm text-ivory/70">Scan the code or open</div>
-            <div className="mt-1 break-all font-mono text-base">{joinUrl.replace(/^https?:\/\//, '')}</div>
+            <div className="mt-2 text-sm font-semibold">Scan the code or open</div>
+            <div className="link-pill mt-1 text-base">{joinUrl.replace(/^https?:\/\//, '')}</div>
             <div className="mt-4">
               <JoinHints dark />
             </div>
@@ -154,7 +167,12 @@ function Lobby({ view, isHost, act }: { view: ClientView; isHost: boolean; act: 
             )
           }
         >
-          {room.players.length === 0 && <p className="py-8 text-center text-slate">Waiting for phones to join</p>}
+          {room.players.length === 0 && (
+            <div className="flex flex-col items-center gap-2 border-2 border-dashed border-[#11100f] py-8 text-center">
+              <Icon name="users" size={46} />
+              <b className="text-xl font-extrabold">Waiting for phones to join</b>
+            </div>
+          )}
           <ul className="grid gap-2">
             {room.players.map((p) => (
               <PlayerRow key={p.id} p={p} isHost={isHost} act={act} order={detectives.map((d) => d.id)} />
@@ -166,6 +184,8 @@ function Lobby({ view, isHost, act }: { view: ClientView; isHost: boolean; act: 
             </button>
           )}
         </Section>
+
+        {room.seasonGames > 0 && room.records.length > 0 && <SeasonBoard records={room.records} seasonGames={room.seasonGames} />}
 
         <AnimatePresence>{showRules && isHost && <RulesPanel rules={room.rules} act={act} onClose={() => setShowRules(false)} />}</AnimatePresence>
         <AnimatePresence>
@@ -191,19 +211,70 @@ function Lobby({ view, isHost, act }: { view: ClientView; isHost: boolean; act: 
                 <Icon name="detective" size={16} /> {detectives.length} detective{detectives.length === 1 ? '' : 's'}
               </span>
             </div>
-            <div className="flex gap-2">
+            <div>
+              <div className="eyebrow mb-1.5">Map</div>
+              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Map">
+                {MAP_OPTIONS.map((m) => (
+                  <button key={m.id} role="radio" aria-checked={room.mapId === m.id} disabled={!isHost} onClick={() => act({ type: 'setMap', mapId: m.id })} className="map-card">
+                    <img src={m.id === 'illustrated' ? '/pop/prev-illustrated.png' : '/pop/prev-classic.png'} alt="" className="h-24 w-full object-cover" draggable={false} />
+                    {room.mapId === m.id && (
+                      <span className="tick">
+                        <Icon name="check" size={18} strokeWidth={3} />
+                      </span>
+                    )}
+                    <span className="block px-2 pb-2 pt-1.5">
+                      <span className="block text-lg font-black uppercase italic leading-none">{m.label}</span>
+                      <span className="block text-[11px] font-semibold leading-tight">{m.hint}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className="eyebrow mb-1.5">Game night</div>
+              <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Season length">
+                {[
+                  [0, 'Single'],
+                  [3, '3 games'],
+                  [5, '5 games'],
+                  [8, '8 games'],
+                ].map(([n, label]) => (
+                  <button key={n} role="radio" aria-checked={room.seasonGames === n} onClick={() => act({ type: 'setSeason', games: n as number })} className={`btn !px-1 text-xs ${room.seasonGames === n ? 'btn-primary' : 'btn-outline'}`}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {room.records.length > 0 && (
+                <button className="btn btn-outline mt-2 w-full !min-h-0 !py-1.5 text-xs" onClick={() => act({ type: 'newSeason' })}>
+                  <Icon name="restart" size={14} /> Start a new season (clear the points)
+                </button>
+              )}
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <button className="btn btn-outline" onClick={() => act({ type: 'addBot', role: 'detective' })}>
+                <Icon name="detective" /> Add detective bot
+              </button>
+              <button className="btn btn-outline" disabled={!!mrx} onClick={() => act({ type: 'addBot', role: 'mrx' })}>
+                <Icon name="mrx" /> Add Mr. X bot
+              </button>
+              <button className="btn btn-brass sm:col-span-2" onClick={() => act({ type: 'fillBots' })}>
+                <Icon name="users" /> Fill the table with computer players
+              </button>
+            </div>
+            <div className="flex flex-col gap-3">
               {approved.length > 1 && (
                 <button className="btn btn-brass flex-1" onClick={() => setShowWheel(true)}>
                   <Icon name="wheel" /> Spin the wheel for Mr. X
                 </button>
               )}
-              <button className="btn btn-primary flex-1 text-base" disabled={!mrx || detectives.length < 1} onClick={() => act({ type: 'start' })}>
-                <Icon name="play" /> Start the chase
+              <button className="pop-cta w-full whitespace-nowrap" disabled={!mrx || detectives.length < 1} onClick={() => act({ type: 'start' })}>
+                <Icon name="play" size={36} strokeWidth={2.4} /> Start the chase
               </button>
             </div>
             {detectives.length > 0 && detectives.length < 3 && <p className="text-xs text-slate">With fewer than 3 detectives, give them more tickets in the rules so they can keep up.</p>}
           </div>
         )}
+      </div>
       </div>
     </div>
   );
@@ -214,11 +285,16 @@ function PlayerRow({ p, isHost, act, order }: { p: PlayerPublic; isHost: boolean
     <motion.li layout initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} className="flex items-center gap-3 rounded border border-line bg-night-3/70 px-3 py-2">
       <span className="relative">
         <Avatar id={p.avatar} size={40} tone={p.role === 'mrx' ? 'dark' : 'light'} />
-        {p.role === 'detective' && <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-ivory" style={{ background: detectiveColor(order, p.id) }} />}
+        {p.role === 'detective' && (
+          <span className="absolute -bottom-2 -right-2">
+            <HatIcon color={detectiveColor(order, p.id)} size={24} />
+          </span>
+        )}
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 font-semibold">
           <span className="truncate">{p.name}</span>
+          {p.bot && <span className="chip !py-0 text-[10px]">Bot</span>}
           <ConnectionDot on={p.connected} />
         </div>
         <div className="text-xs text-slate">{!p.approved ? 'Waiting for approval' : p.role === 'mrx' ? 'Mr. X' : p.role === 'detective' ? 'Detective' : 'No role yet'}</div>
@@ -346,8 +422,18 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
   const game = room.game!;
   const boardRef = useRef<BoardHandle>(null);
   const [sound, setSound] = useState(soundEnabled());
-  const [open, setOpen] = useState<Tab | null>('status');
+  const [speaking, setSpeaking] = useState(speakEnabled());
+  const [open, setOpen] = useState<Tab | null>(null);
   const [focusMode, setFocusMode] = useState(false);
+  const [cineOn, setCineOn] = useState(() => {
+    try {
+      return localStorage.getItem('sy.cine') !== '0';
+    } catch {
+      return true;
+    }
+  });
+  const cineRef = useRef(cineOn);
+  cineRef.current = cineOn;
   const [fs, setFs] = useState(!!document.fullscreenElement);
   const [reveal, setReveal] = useState<{ station: number; round: number } | null>(null);
   const [near, setNear] = useState<{ name: string; steps: number } | null>(null);
@@ -366,6 +452,8 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
   const showDraw = !drawn && game.phase === 'playing' && game.round === 1 && game.mrx.log.length === 0 && game.movedThisRound.length === 0;
   const finishDraw = () => {
     setDrawn(true);
+    setTimeout(() => boardRef.current?.fit(), 300);
+    setTimeout(() => boardRef.current?.fit(), 1500);
     try {
       localStorage.setItem(drawKey, '1');
     } catch {
@@ -393,6 +481,7 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
   }, []);
 
   useEffect(() => {
+    if (game.events.length < lastEventCount.current) lastEventCount.current = game.events.length;
     const fresh = game.events.slice(lastEventCount.current);
     lastEventCount.current = game.events.length;
     for (const e of fresh) {
@@ -400,11 +489,11 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
         setReveal({ station: e.station, round: e.round });
         setNear(nearMiss(game, room.players, e.station));
         sfx.reveal();
-        setTimeout(() => boardRef.current?.focus(e.station, 0.75), 450);
+        if (!cineRef.current) setTimeout(() => boardRef.current?.focus(e.station, 0.75), 450);
         setTimeout(() => {
           setReveal(null);
-          boardRef.current?.fit();
-        }, 5200);
+          if (!cineRef.current) boardRef.current?.fit();
+        }, 7000);
       } else if (e.type === 'mrx_moved' && !e.revealed) sfx.hidden();
       else if (e.type === 'timer_grace') fun.warn();
       else if (e.type === 'paused') fun.bloop();
@@ -430,6 +519,59 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
     return () => window.removeEventListener('keydown', onKey);
   }, [focusMode]);
 
+  const chase = useChaseCamera({ boardRef, game, players: room.players, enabled: cineOn, blocked: explore || focusMode || showDraw || game.phase !== 'playing' });
+
+  // How close is the nearest detective to where Mr. X was last seen? (walking steps, no ferries)
+  const gap = useMemo(() => {
+    const last = game.mrx.lastRevealed?.station;
+    if (typeof last !== 'number') return null;
+    const dist = new Map<number, number>([[last, 0]]);
+    const q = [last];
+    for (let i = 0; i < q.length; i++) {
+      for (const n of activeBoard.neighbours(q[i])) {
+        if (n.transport === 'ferry' || dist.has(n.to)) continue;
+        dist.set(n.to, dist.get(q[i])! + 1);
+        q.push(n.to);
+      }
+    }
+    const ds = game.detectiveOrder.map((id) => dist.get(game.detectives[id].station)).filter((d): d is number => typeof d === 'number');
+    return ds.length ? Math.min(...ds) : null;
+  }, [game.version]);
+  // A gentle glow when a turn is taking long. No hard timer for casual players.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    setSlow(false);
+    if (game.phase !== 'playing') return;
+    const t = setTimeout(() => setSlow(true), 30000);
+    return () => clearTimeout(t);
+  }, [game.version, game.phase]);
+
+  // Frame the whole map once the screen has settled, so the TV never opens on an empty patch.
+  useEffect(() => {
+    const t1 = setTimeout(() => boardRef.current?.fit(), 700);
+    const t2 = setTimeout(() => boardRef.current?.fit(), 2500);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const spoken = useRef(game.events.length);
+  useEffect(() => {
+    if (game.events.length < spoken.current) spoken.current = game.events.length;
+    const fresh = game.events.slice(spoken.current);
+    spoken.current = game.events.length;
+    for (const e of fresh) {
+      const how = (t: string) => (t === 'underground' ? 'by underground' : t === 'black' ? 'using a hidden ticket' : `by ${t}`);
+      if (e.type === 'detective_moved') speak(`${playerName(room.players, e.playerId)} moved ${how(e.ticket)}`);
+      else if (e.type === 'mrx_moved') speak(`Mr. X moved ${how(e.ticket)}`);
+      else if (e.type === 'mrx_revealed') speak(`Mr. X was seen at station ${e.station}`);
+      else if (e.type === 'game_over') speak(e.winner === 'mrx' ? 'Mr. X escapes' : 'The detectives win');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game.events.length]);
+
   const tokens: TokenSpec[] = game.detectiveOrder.map((id, i) => ({
     id,
     station: game.detectives[id].station,
@@ -446,7 +588,7 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
   const active = game.activePlayerId ? room.players.find((p) => p.id === game.activePlayerId) : null;
   const nextReveal = game.revealRounds.filter((r) => r >= game.round)[0];
   const railItems: Array<[Tab, IconName, string]> = [
-    ['status', 'eye', 'Status'],
+    ['status', 'eye', 'Info'],
     ['players', 'users', 'Players'],
     ['log', 'history', 'Moves'],
     ['display', 'map', 'Display'],
@@ -456,6 +598,19 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
   return (
     <div className="flex h-dvh flex-col bg-forest-2 text-ivory">
       <RevealBanner reveal={reveal} near={near} />
+      {game.phase === 'paused' && (
+        <div className="pointer-events-none fixed inset-x-0 top-24 z-40 flex justify-center px-4">
+          <div className="panel-dark pointer-events-auto border-2 !border-brass px-6 py-4 text-center">
+            <div className="display text-2xl">Game paused</div>
+            <p className="mt-1 max-w-sm text-sm text-slate">{isHost ? 'Everyone is back? Press resume and the turn clock starts fresh.' : 'Waiting for the host to resume.'}</p>
+            {isHost && (
+              <button className="btn btn-primary mt-3" onClick={() => act({ type: 'resume' })}>
+                <Icon name="play" /> Resume the game
+              </button>
+            )}
+          </div>
+        </div>
+      )}
       <AnimatePresence>
         {showDraw && (
           <StartDraw
@@ -471,15 +626,23 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
         )}
       </AnimatePresence>
       {!focusMode && (
-        <header className="flex h-12 items-center gap-4 border-b border-forest-3 bg-forest px-4">
+        <header className="relative z-20 flex h-[68px] items-center gap-4 border-b-[3px] border-brass bg-gradient-to-b from-forest to-forest-2 px-5 shadow-[0_6px_18px_rgba(0,0,0,0.35)]">
           <Logo size="sm" tone="dark" />
-          <div className="hidden text-sm text-ivory/60 md:block">{room.name}</div>
-          <div className="ml-auto flex items-center gap-3">
-            <RoundStrip game={game} />
+          <div className="hidden whitespace-nowrap rounded-full border-2 border-ivory/40 px-3 py-1 text-xs font-bold uppercase tracking-widest md:block">{room.name}</div>
+          <RoundStrip game={game} />
+          <div className="ml-auto flex items-center gap-2">
             <ComfortButton />
             <button className="btn-icon !h-9 !w-9 !border-forest-3 !bg-forest-3 !text-ivory" onClick={() => { setSound((s) => { setSoundEnabled(!s); return !s; }); }} aria-label="Toggle sound" title="Sound">
               <Icon name={sound ? 'sound' : 'soundOff'} size={18} />
             </button>
+            <button className="btn-icon !h-9 !w-9 !border-forest-3 !bg-forest-3 !text-ivory" aria-pressed={cineOn} onClick={() => { const v = !cineOn; setCineOn(v); try { localStorage.setItem('sy.cine', v ? '1' : '0'); } catch { /* ignore */ } if (!v) chase.stop(); }} aria-label="Cinematic camera" title={cineOn ? 'Cinematic camera: on' : 'Cinematic camera: off'}>
+              <Icon name="camera" size={18} />
+            </button>
+            {speechSupported() && (
+              <button className="btn-icon !h-9 !w-9 !border-forest-3 !bg-forest-3 !text-ivory" aria-pressed={speaking} onClick={() => { setSpeakEnabled(!speaking); setSpeaking(!speaking); if (!speaking) speak('Announcements on'); }} aria-label="Spoken announcements" title="Spoken announcements">
+                <Icon name="eye" size={18} />
+              </button>
+            )}
             <button className="btn-icon !h-9 !w-9 !border-forest-3 !bg-forest-3 !text-ivory" onClick={enterMapFocus} aria-label="Full-screen map" title="Full-screen map">
               <Icon name="fullscreen" size={18} />
             </button>
@@ -488,12 +651,13 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
       )}
 
       <div className="flex min-h-0 flex-1">
-        <div className="relative min-w-0 flex-1">
+        <div className={`min-w-0 flex-1 ${chase.cine ? 'fixed inset-0 z-30 bg-black' : 'relative'}`}>
           <Board
             ref={boardRef}
             tokens={tokens}
             trail={trail}
-            highlight={reveal?.station ?? null}
+            highlight={chase.shot?.station ?? reveal?.station ?? null}
+            moveDuration={cineOn ? 1 : 0.6}
             display={disp}
             explore={explore}
             selected={explore ? exploreStation : null}
@@ -506,30 +670,37 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
               </button>
             }
           />
-          <div className="pointer-events-none absolute left-14 top-2 flex max-w-[60%] flex-col gap-2">
-            <div className="panel-dark px-4 py-2.5">
+          <ChaseOverlay shot={chase.shot} cine={chase.cine} wipe={chase.wipe} onSkip={chase.stop} />
+          <div className={`pointer-events-none absolute left-14 top-2 flex max-w-[60%] flex-col items-start gap-2 ${chase.cine ? 'opacity-0' : ''}`}>
+            <div className={`panel-dark px-4 py-2.5 ${slow ? 'turn-pulse !border-brass' : ''}`}>
               {game.phase === 'paused' ? (
                 <div className="display flex items-center gap-2 text-2xl text-brass-2"><Icon name="pause" /> Paused</div>
               ) : game.turn === 'mrx' ? (
                 <div>
-                  <div className="eyebrow">Round {game.round} of {game.rounds}</div>
-                  <div className="display flex items-center gap-2 text-2xl">
-                    <Icon name="mrx" className="text-brass" /> Mr. X is moving{game.mrx.doubleMoveInProgress ? ' (double move)' : ''}
+                  <div className="eyebrow !text-base">Round {game.round} of {game.rounds}</div>
+                  <div className="display flex items-center gap-3 text-4xl">
+                    <Icon name="mrx" size={36} className="text-brass" /> Mr. X is moving{game.mrx.doubleMoveInProgress ? ' (double move)' : ''}
                   </div>
                 </div>
               ) : (
                 <div>
-                  <div className="eyebrow">Round {game.round} of {game.rounds} · detectives</div>
-                  <div className="display flex items-center gap-2 text-2xl">
-                    <span className="inline-block h-4 w-4 rounded-full border-2 border-ivory" style={{ background: active ? detectiveColor(game.detectiveOrder, active.id) : '#888' }} />
+                  <div className="eyebrow !text-base">Round {game.round} of {game.rounds} · detectives</div>
+                  <div className="display flex items-center gap-3 text-4xl">
+                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border-2 border-ivory text-lg font-black text-white" style={{ background: active ? detectiveColor(game.detectiveOrder, active.id) : '#888', textShadow: '0 0 3px #000' }}>{active ? game.detectiveOrder.indexOf(active.id) + 1 : ''}</span>
                     {active?.name ?? ''} to move
                   </div>
                 </div>
               )}
             </div>
+            {gap !== null && game.phase === 'playing' && (
+              <div className="panel-dark flex items-center gap-3 px-4 py-2">
+                <span className="display text-5xl leading-none text-brass-2">{gap}</span>
+                <span className="text-lg font-bold leading-tight">{gap === 0 ? 'A detective is on his last seen station' : `step${gap === 1 ? '' : 's'} from the nearest detective to where Mr. X was last seen`}</span>
+              </div>
+            )}
             {game.turnDeadline !== null && (
               <div className="panel-dark flex items-center gap-3 px-4 py-2">
-                <ClockRing deadline={game.turnDeadline} serverTime={view.serverTime} pausedAt={game.pausedAt} warning={room.rules.timer.warningSeconds} total={turnTotal(room.rules.timer, game.turn, game.mrx.doubleMoveInProgress, false)} label="turn clock" size={104} sound />
+                <ClockRing deadline={game.turnDeadline} serverTime={view.serverTime} pausedAt={game.pausedAt} warning={room.rules.timer.warningSeconds} total={turnTotal(room.rules.timer, game.turn, game.mrx.doubleMoveInProgress, false)} label="turn clock" size={84} sound />
               </div>
             )}
             {explore && (
@@ -538,18 +709,6 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
               </div>
             )}
           </div>
-          {!focusMode && (
-            <div className="pointer-events-none absolute bottom-3 left-3 flex max-w-[calc(100%-6rem)] flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-line-dark bg-night-2/90 px-3 py-2 text-xs font-semibold text-ivory">
-              {(['taxi', 'bus', 'underground', 'ferry'] as Transport[]).map((t) => (
-                <span key={t} className="flex items-center gap-1.5">
-                  <svg width="30" height="10" aria-hidden>
-                    <line x1="2" y1="5" x2="28" y2="5" stroke={TRANSPORT_COLOR[t]} strokeWidth={5} strokeLinecap={t === 'bus' ? 'butt' : 'round'} strokeDasharray={t === 'bus' ? '8 4' : t === 'ferry' ? '1 7' : undefined} />
-                  </svg>
-                  {t === 'taxi' ? 'Taxi' : t === 'bus' ? 'Bus' : t === 'underground' ? 'Underground' : 'Ferry (Mr. X)'}
-                </span>
-              ))}
-            </div>
-          )}
           {focusMode && (
             <button className="btn btn-outline absolute bottom-3 left-3 !bg-forest/90 !text-ivory" onClick={exitMapFocus}>
               <Icon name="exitFullscreen" /> Exit full-screen map
@@ -746,19 +905,23 @@ function TimerPanel({ timer, act }: { timer: TimerRules; act: Act }) {
 }
 
 function RoundStrip({ game }: { game: NonNullable<ClientView['room']['game']> }) {
-  const slots = Array.from({ length: game.rounds }, (_, i) => i + 1);
+  const total = game.rounds;
+  const pct = Math.min(100, Math.max(0, ((game.round - 1 + (game.turn === 'mrx' ? 0 : 0.5)) / total) * 100));
+  const next = game.revealRounds.find((r) => r >= game.round);
   return (
-    <div className="hidden items-center gap-0.5 lg:flex" aria-label="Rounds">
-      {slots.map((r) => {
-        const done = game.mrx.log.find((e) => e.round === r);
-        const isReveal = game.revealRounds.includes(r);
-        const current = r === game.round && game.phase !== 'finished';
-        return (
-          <div key={r} className={`flex h-6 w-6 items-center justify-center rounded-sm text-[10px] font-semibold ${current ? 'bg-brass text-forest-2' : done ? (isReveal ? 'bg-bus text-ivory' : 'bg-ivory/25') : isReveal ? 'border border-bus/80 text-ivory/80' : 'bg-ivory/8 text-ivory/50'}`} title={`Round ${r}${isReveal ? ' (reveal)' : ''}`}>
-            {r}
-          </div>
-        );
-      })}
+    <div className="mx-4 hidden min-w-0 flex-1 items-center gap-5 lg:flex" aria-label="Round progress">
+      <div className="display flex items-baseline gap-1 whitespace-nowrap leading-none">
+        <span className="text-sm font-bold uppercase tracking-widest opacity-70">Round</span>
+        <span className="text-4xl text-brass">{game.round}</span>
+        <span className="text-lg opacity-60">/ {total}</span>
+      </div>
+      <div className="relative h-4 min-w-0 flex-1 rounded-full border-2 border-ivory/40 bg-black/35 shadow-[inset_0_2px_4px_rgba(0,0,0,0.5)]">
+        <div className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-brass to-brass-2 shadow-[0_0_14px_var(--color-brass)] transition-[width] duration-700" style={{ width: `${pct}%` }} />
+        {game.revealRounds.map((r) => (
+          <span key={r} title={`Mr. X is shown on round ${r}`} className={`absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rotate-45 border-2 ${r < game.round ? 'border-ivory bg-ivory' : 'border-ivory bg-night'}`} style={{ left: `${((r - 0.5) / total) * 100}%` }} />
+        ))}
+      </div>
+      <div className="whitespace-nowrap text-xs font-bold uppercase tracking-widest opacity-80">{next ? `Mr. X shown on round ${next}` : 'No more reveals'}</div>
     </div>
   );
 }
@@ -871,8 +1034,12 @@ function GameOver({ view, isHost, act }: { view: ClientView; isHost: boolean; ac
   }, [game.winner]);
   const mrxName = playerName(view.room.players, game.mrxPlayerId);
   const [show, setShow] = useState(true);
+  const [champ, setChamp] = useState(false);
   const [cinema, setCinema] = useState(!!game.mrx.finalStation && game.events.some((e) => e.type === 'detective_moved' || e.type === 'mrx_moved'));
   const endCinema = useCallback(() => setCinema(false), []);
+  const seasonOn = view.room.seasonGames > 0;
+  const seasonDone = seasonOn && view.room.records.length >= view.room.seasonGames;
+  const next = nextMrx(view.room.players, view.room.records);
   if (!show) return null;
   if (cinema) return <Finale game={game} players={view.room.players} onDone={endCinema} />;
   return (
@@ -882,6 +1049,7 @@ function GameOver({ view, isHost, act }: { view: ClientView; isHost: boolean; ac
         <h1 className="display magic-text mt-1 text-4xl md:text-5xl">{game.winner === 'mrx' ? `${mrxName} escapes` : 'The detectives win'}</h1>
         <p className="mt-1 text-slate">{game.winReason}</p>
       </div>
+      <AnimatePresence>{champ && <Champion records={view.room.records} onNewSeason={isHost ? () => { setChamp(false); void act({ type: 'newSeason' }); } : undefined} onClose={() => setChamp(false)} />}</AnimatePresence>
       <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col">
         <Recap
           game={game}
@@ -891,12 +1059,22 @@ function GameOver({ view, isHost, act }: { view: ClientView; isHost: boolean; ac
           code={view.room.code}
           actions={
             <>
-              {isHost && (
+              {isHost && seasonOn && !seasonDone && next && (
+                <button className="btn btn-primary text-base" onClick={() => act({ type: 'nextGame' })}>
+                  <Icon name="play" /> Next game: {next.name} is Mr. X
+                </button>
+              )}
+              {isHost && seasonOn && seasonDone && (
+                <button className="btn btn-primary text-base" onClick={() => setChamp(true)}>
+                  <Icon name="badge" /> Crown the champion
+                </button>
+              )}
+              {isHost && !seasonOn && (
                 <button className="btn btn-primary text-base" onClick={() => act({ type: 'restart' })}>
                   <Icon name="restart" /> Play again with these players
                 </button>
               )}
-              <button className="btn btn-outline" onClick={() => setShow(false)}>
+              <button className="btn btn-outline" onClick={() => (isHost ? void act({ type: 'restart' }) : setShow(false))}>
                 Back to lobby
               </button>
             </>

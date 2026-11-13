@@ -56,3 +56,29 @@ describe('recap', () => {
     expect(entry.from).toBeUndefined();
   });
 });
+
+describe('game night', () => {
+  it('scores a game and rotates Mr. X fairly', async () => {
+    const { nextMrx } = await import('./recap');
+    const players = [
+      { id: 'a', name: 'Ann', approved: true },
+      { id: 'b', name: 'Ben', approved: true },
+      { id: 'c', name: 'Cat', approved: true },
+    ];
+    const rec = (mrx: string) => ({ id: mrx, finishedAt: 0, winner: 'mrx' as const, reason: '', rounds: 24, durationMs: 0, mrx, detectives: players.map((p) => p.name).filter((n) => n !== mrx), catcher: null, headline: '', route: [], points: {} });
+    expect(nextMrx(players, [])?.name).toBe('Ann');
+    expect(nextMrx(players, [rec('Ann')])?.name).toBe('Ben');
+    expect(nextMrx(players, [rec('Ann'), rec('Ben')])?.name).toBe('Cat');
+    expect(nextMrx(players, [rec('Ann'), rec('Ben'), rec('Cat')])?.name).toBe('Ann');
+  });
+
+  it('gives Mr. X points for surviving and escaping, detectives for the arrest', () => {
+    const g = playOut(3);
+    if (g.phase !== 'finished') return;
+    const pub = toPublic(g);
+    const rec = toRecord(pub, (id) => id, 9000, board);
+    expect(Object.keys(rec.points).sort()).toEqual(['d1', 'd2', 'd3', 'x']);
+    if (g.winner === 'mrx') expect(rec.points.x).toBeGreaterThanOrEqual(3);
+    else expect(['d1', 'd2', 'd3'].filter((k) => rec.points[k] >= 2).length).toBe(3);
+  });
+});

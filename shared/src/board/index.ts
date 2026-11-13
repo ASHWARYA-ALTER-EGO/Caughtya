@@ -1,5 +1,6 @@
 import type { BoardData, BoardLink, BoardStation, Transport } from '../types';
 import londonJson from './london.json';
+import illustratedJson from './illustrated.json';
 
 export const LONDON: BoardData = londonJson as BoardData;
 
@@ -60,4 +61,47 @@ export function hubType(s: BoardStation): HubType {
   return null;
 }
 
-export const board = new Board();
+export type MapId = 'classic' | 'illustrated';
+export const MAP_OPTIONS: Array<{ id: MapId; label: string; hint: string }> = [
+  { id: 'classic', label: 'Classic', hint: 'The original board artwork' },
+  { id: 'illustrated', label: 'Illustrated', hint: 'The wider illustrated board with its own station numbers and named areas' },
+];
+
+/**
+ * The illustrated board numbers five stations differently from the classic one (its numbers skip 108 and run to 200).
+ * Every route drawn on it matches the classic connections once these five are renamed, so the game graph is the
+ * same official graph with the numbers exactly as printed on the illustrated map.
+ */
+const ILLUSTRATED_RENAMES: Record<number, number> = { 108: 118, 118: 128, 128: 159, 159: 171, 171: 200 };
+
+/** Station number on a given map for a station identified by its classic number. */
+export function stationOn(map: MapId, classicId: number): number {
+  return map === 'illustrated' ? ILLUSTRATED_RENAMES[classicId] ?? classicId : classicId;
+}
+
+function buildIllustrated(): BoardData {
+  const d = illustratedJson as unknown as { width: number; height: number; stations: Record<string, [number, number]> };
+  const stations: BoardStation[] = londonJson.stations
+    .map((st) => {
+      const p = d.stations[String(st.id)] ?? [st.x, st.y];
+      return { ...st, id: stationOn('illustrated', st.id), x: p[0], y: p[1], nx: +(p[0] / d.width).toFixed(4), ny: +(p[1] / d.height).toFixed(4), snapped: true } as BoardStation;
+    })
+    .sort((x, y) => x.id - y.id);
+  const links: BoardLink[] = (londonJson.links as BoardLink[]).map((l) => ({ ...l, a: stationOn('illustrated', l.a), b: stationOn('illustrated', l.b) }));
+  return { ...(londonJson as BoardData), name: 'London (illustrated)', width: d.width, height: d.height, image: '/board-illustrated.webp', nightImage: undefined, printed: true, stations, links };
+}
+
+/** One board per map. The server picks by room; the browser uses the room's map for drawing. */
+export const BOARDS: Record<MapId, Board> = { classic: new Board(), illustrated: new Board(buildIllustrated()) };
+
+function storedMap(): MapId {
+  try {
+    const ls = (globalThis as { localStorage?: { getItem(k: string): string | null } }).localStorage;
+    return ls?.getItem('sy.map') === 'illustrated' ? 'illustrated' : 'classic';
+  } catch {
+    return 'classic';
+  }
+}
+/** The map this browser is showing (always classic on the server, which uses BOARDS[room.mapId] instead). */
+export const activeMap: MapId = storedMap();
+export const board: Board = BOARDS[activeMap];

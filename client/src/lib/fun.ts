@@ -1,4 +1,5 @@
-import { noise, soundEnabled, sweep, tone } from './sound';
+import { audioReady, noise, playClip, soundEnabled, sweep, tone, unlockAudio } from './sound';
+import { haptic } from './haptics';
 
 const PENTA = [523.25, 587.33, 659.25, 784, 880, 1046.5, 1174.66, 1318.5];
 const pickNote = () => PENTA[Math.floor(Math.random() * PENTA.length)];
@@ -33,9 +34,20 @@ export const fun = {
     tone(660, 0.07, 'triangle', 0.045);
     tone(440, 0.1, 'triangle', 0.045, 0.06);
   },
-  confirm: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'triangle', 0.06, i * 0.06)),
-  tick: () => tone(1800, 0.025, 'square', 0.03),
+  confirm: () => {
+    if (!playClip('confirm')) [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'triangle', 0.06, i * 0.06));
+  },
+  select: () => {
+    if (!playClip('select')) fun.pluck();
+  },
+  error: () => {
+    if (!playClip('error')) sweep(300, 120, 0.25, 'sawtooth', 0.05);
+  },
+  tick: () => {
+    if (!playClip('tick')) tone(1800, 0.025, 'square', 0.03);
+  },
   warn: () => {
+    if (playClip('warn')) return;
     tone(880, 0.09, 'square', 0.05);
     tone(880, 0.09, 'square', 0.05, 0.16);
   },
@@ -63,6 +75,15 @@ export function installGlobalSfx() {
   const w = window as unknown as { __sfx?: boolean };
   if (w.__sfx) return;
   w.__sfx = true;
+  const unlock = () => {
+    soundEnabled();
+    unlockAudio();
+    if (audioReady()) ['pointerdown', 'touchend', 'keydown'].forEach((t) => document.removeEventListener(t, unlock, true));
+  };
+  ['pointerdown', 'touchend', 'keydown'].forEach((t) => document.addEventListener(t, unlock, true));
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) unlockAudio();
+  });
   const sel = 'button, a, [role="button"], [role="switch"], [role="tab"], select, input[type="checkbox"], label';
   document.addEventListener(
     'click',
@@ -70,6 +91,8 @@ export function installGlobalSfx() {
       soundEnabled();
       const t = (e.target as Element | null)?.closest?.(sel) as HTMLElement | null;
       if (!t || (t as HTMLButtonElement).disabled || t.dataset.sfx === 'none') return;
+      if (t.hasAttribute('aria-pressed') || t.getAttribute('role') === 'switch' || t.getAttribute('role') === 'radio') haptic('toggle');
+      else haptic(t.classList.contains('btn-primary') ? 'success' : 'tap');
       if (t.classList.contains('btn-primary')) return fun.confirm();
       if (t.hasAttribute('aria-pressed') || t.getAttribute('role') === 'switch') {
         // State is read after the click handler flips it on the next frame.

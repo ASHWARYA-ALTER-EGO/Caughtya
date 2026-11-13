@@ -4,9 +4,11 @@ import { useSyncExternalStore } from 'react';
 const listeners = new Set<() => void>();
 
 const DEFAULTS = {
-  'sy.theme': 'atlas',
+  'sy.theme': 'brutal',
   'sy.size': 'normal',
+  'sy.contrast': 'off',
   'sy.easy': 'on',
+  'sy.map': 'classic',
 } as const;
 
 export type PrefKey = keyof typeof DEFAULTS;
@@ -38,8 +40,10 @@ function get(key: PrefKey): string {
 /** Puts the theme and text size on <html> so CSS can react. Called at startup and on every change. */
 export function applyPrefs() {
   const root = document.documentElement;
-  root.dataset.theme = get('sy.theme');
+  const t = get('sy.theme');
+  root.dataset.theme = t === 'london' ? 'london' : 'brutal';
   root.dataset.size = get('sy.size');
+  root.dataset.contrast = get('sy.contrast');
 }
 
 if (typeof window !== 'undefined') {

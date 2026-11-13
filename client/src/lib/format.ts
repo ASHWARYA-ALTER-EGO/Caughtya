@@ -16,23 +16,32 @@ export const TICKET_ICON: Record<Ticket, IconName> = {
   double: 'double',
 };
 export const TRANSPORT_COLOR: Record<Transport, string> = {
-  taxi: '#ffcc33',
-  bus: '#ff5547',
-  underground: '#3f8cff',
-  ferry: '#1be7d6',
+  taxi: '#ffd600',
+  bus: '#0f6b3e',
+  underground: '#2f7ff0',
+  ferry: '#f3e9d6',
 };
 export const TICKET_COLOR: Record<Ticket, string> = {
-  taxi: '#ffcc33',
-  bus: '#ff5547',
-  underground: '#3f8cff',
-  black: '#b9bdbb',
-  double: '#d4b36f',
+  taxi: '#ffd600',
+  bus: '#0f6b3e',
+  underground: '#2f7ff0',
+  black: '#cfc6b2',
+  double: '#ffd600',
 };
 
 /** Distinct, print-like token colours that read against the painted board. */
 export const DETECTIVE_COLORS = ['#e0402f', '#3b7be0', '#25a07a', '#e89a1c', '#8a52d0', '#14a3a3', '#d94f82', '#6f8590', '#b58a1a', '#2a8fb5', '#c4463a', '#5f9a43'];
 
+const personalColors = new Map<string, string>();
+/** Remembers each friend's chosen colour so every screen draws their pin the same way. */
+export function setPlayerColors(players: PlayerPublic[]) {
+  personalColors.clear();
+  for (const p of players) if (p.color) personalColors.set(p.id, p.color);
+}
+
 export function detectiveColor(order: string[], playerId: string): string {
+  const own = personalColors.get(playerId);
+  if (own) return own;
   const i = Math.max(0, order.indexOf(playerId));
   return DETECTIVE_COLORS[i % DETECTIVE_COLORS.length];
 }

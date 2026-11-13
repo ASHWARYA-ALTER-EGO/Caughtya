@@ -148,3 +148,24 @@ Sound effects, the illustrated backdrop and full-screen mode are toggles in the 
 - **Reactions**: phones send stickers to the TV with sound. Mr. X also has a taunt.
 - **Team channel**: detectives get a private chat and map pings. The server only sends these to detective sockets, never to Mr. X, the TV or spectators.
 - **Cut-scenes** on the TV: a cinematic reveal with a close-call line when a detective is near the revealed station, and a finale that replays the last move in slow motion before the recap.
+
+## Sound effects
+
+Taxi, bus, underground and ferry sounds are built in (generated in the browser), so nothing needs downloading. The first tap on each device unlocks audio. Settings has a Sound section with buttons to test each vehicle.
+
+Want recorded sounds instead? Drop taxi, bus, underground and ferry files (mp3, ogg, wav or m4a) into client/public/sfx and they are used automatically.
+
+## Maps
+
+The host picks the map in the lobby (Classic or Illustrated) and every screen follows. The Illustrated map uses the numbers printed on it (1 to 200, no 108) and its own station positions. Its routes match the official connections once five stations are renumbered, so the rules are identical.
+
+## Haptics, intro, saved games, profiles and game night
+
+- **Haptics:** phones vibrate on every tap and for key moments (your turn, reveals, clock warnings, danger, moves sent, win and lose). Android uses vibration patterns. iPhones give a light tap through a hidden switch control. Settings has a Vibration switch with a test button for each pattern.
+- **Sounds:** every moment above has a recorded clip in `client/public/sfx`. Replace any file with your own of the same name.
+- **Intro:** an animated title screen (tap or Skip), a private "Who is Mr. X?" card on each phone (hold to reveal), and a practice game against the computer at `/learn`, skippable at every step.
+- **Saved games:** rooms are saved to disk. After a restart or crash the game comes back paused with the host's Resume button. Phones reconnect when they wake. The landing page offers "Continue where you left off".
+- **Profiles:** each phone remembers name, badge, colour and preferred role, so joining is one tap. Your colour is your pin colour everywhere.
+- **Game night:** choose a season length on the setup screen. Mr. X rotates, points add up (Mr. X: 1 per four rounds survived plus 3 for escaping; detectives: 2 each for the arrest, 1 more for the one who makes it), and the best player is crowned champion.
+- **Detectives:** a shared notepad (Mr. X could be here / ruled out, shown on every detective's map) and a Clues view that rings every station Mr. X could be on.
+- **Mr. X:** a Trail panel with danger warnings, who is close, his route and tickets, danger badges on unsafe destinations, and a Double move button with confirmation.

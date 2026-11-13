@@ -2,9 +2,9 @@ import express from 'express';
 import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { existsSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { Server, type Socket } from 'socket.io';
-import { REACTIONS, TAUNTS, board, type ClientToServerEvents, type FxReaction, type Identity, type ReactionKind, type ServerToClientEvents, type TeamMessage } from '@sy/shared';
+import { REACTIONS, TAUNTS, type ClientToServerEvents, type FxReaction, type Identity, type ReactionKind, type ServerToClientEvents, type TeamMark, TeamMessage } from '@sy/shared';
 import { RoomManager, dataDirDefault, type Room } from './rooms.js';
 
 interface SocketData {
@@ -64,11 +64,20 @@ export function createApp(dataDir = dataDirDefault()) {
   app.get('/api/rooms/:code', (req, res) => {
     const room = rooms.get(req.params.code);
     if (!room) return res.status(404).json({ ok: false, error: 'Room not found' });
-    res.json({ ok: true, name: room.name, phase: room.game?.phase ?? 'lobby', players: room.players.size });
+    res.json({ ok: true, name: room.name, phase: room.game?.phase ?? 'lobby', players: room.players.size, mapId: room.mapId });
   });
 
   if (existsSync(CLIENT_DIST)) {
-    app.use(express.static(CLIENT_DIST, { maxAge: '1h', index: false }));
+    // Hashed build files never change, so they cache for good. Everything else (map art, sounds, the page itself)
+    // is revalidated every time, so an updated game never shows a stale map or plays an old sound.
+    app.use(
+      express.static(CLIENT_DIST, {
+        index: false,
+        setHeaders: (res, file) => {
+          res.setHeader('Cache-Control', file.includes(`${sep}assets${sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache');
+        },
+      }),
+    );
     app.get('*', (_req, res) => res.sendFile(join(CLIENT_DIST, 'index.html')));
   } else {
     app.get('/', (_req, res) => res.type('text').send('Scotland Yard server is running. Start the client (npm run dev -w client) or build it.'));
@@ -124,12 +133,14 @@ export function createApp(dataDir = dataDirDefault()) {
   }
 
   const teamLogs = new Map<string, TeamMessage[]>();
+  const teamMarks = new Map<string, Record<string, TeamMark>>();
   const fail = (error: string) => ({ ok: false as const, error });
 
   // Server-authoritative turn timer: one sweep per second over live rooms.
   setInterval(() => {
     for (const room of rooms.rooms.values()) {
-      if (rooms.tick(room)) void broadcast(room);
+      const changed = rooms.tick(room);
+      if (rooms.botStep(room) || changed) void broadcast(room);
     }
   }, 1000).unref();
 
@@ -143,7 +154,10 @@ export function createApp(dataDir = dataDirDefault()) {
     };
     const sendHistory = (room: Room, s: IoSocket) => {
       const id = s.data.identity;
-      if (id?.kind === 'player' && room.game?.detectives[id.playerId]) s.emit('team:history', teamLog(room.code).slice(-40));
+      if (id?.kind === 'player' && room.game?.detectives[id.playerId]) {
+        s.emit('team:history', teamLog(room.code).slice(-40));
+        s.emit('team:marks', teamMarks.get(room.code) ?? {});
+      }
     };
 
     const guarded =
@@ -161,8 +175,10 @@ export function createApp(dataDir = dataDirDefault()) {
 
     socket.on(
       'host:create',
-      guarded(async (p: { roomName?: string }) => {
-        const room = rooms.create(p?.roomName);
+      guarded(async (p: { roomName?: string; mapId?: unknown; rules?: unknown; seasonGames?: unknown }) => {
+        const made = rooms.create(p?.roomName, p?.mapId, p?.rules, p?.seasonGames);
+        if (!made.ok) return fail(made.error);
+        const room = made.room;
         attach(socket, room, { kind: 'host' });
         await broadcast(room);
         return { ok: true as const, code: room.code, hostToken: room.hostToken };
@@ -199,6 +215,11 @@ export function createApp(dataDir = dataDirDefault()) {
               }
             }
           }
+          // A new game starts with a clean private channel: no chat from the last one.
+          if (action.type === 'start' || action.type === 'restart' || action.type === 'nextGame' || action.type === 'newSeason') {
+            teamLogs.delete(room.code);
+            teamMarks.delete(room.code);
+          }
           await broadcast(room);
         }
         return res;
@@ -210,7 +231,7 @@ export function createApp(dataDir = dataDirDefault()) {
       guarded(async (p) => {
         const room = rooms.get(p.code);
         if (!room) return fail('No room with that code');
-        const r = rooms.join(room, p.name, p.avatar, p.requestedRole);
+        const r = rooms.join(room, p.name, p.avatar, p.requestedRole, p.color);
         if (!r.ok) return r;
         attach(socket, room, { kind: 'player', playerId: r.player.id });
         await broadcast(room);
@@ -289,7 +310,7 @@ export function createApp(dataDir = dataDirDefault()) {
         if (!room || id?.kind !== 'player') return fail('Join the room first');
         if (!room.game || !room.game.detectives[id.playerId]) return fail('Only detectives can use the team channel');
         const text = String(p?.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 140);
-        const ping = Number.isInteger(p?.ping) && board.has(p.ping!) ? p.ping : undefined;
+        const ping = Number.isInteger(p?.ping) && rooms.boardOf(room).has(p.ping!) ? p.ping : undefined;
         if (!text && ping === undefined) return fail('Say something first');
         const now = Date.now();
         if (now - (lastFx.get('team') ?? 0) < 400) return fail('Slow down a little');
@@ -303,6 +324,40 @@ export function createApp(dataDir = dataDirDefault()) {
         for (const other of room.players.values()) {
           if (!room.game.detectives[other.id]) continue;
           for (const sid of other.sockets) io.to(sid).emit('team:message', msg);
+        }
+        return { ok: true as const };
+      }),
+    );
+
+    socket.on(
+      'player:ready',
+      guarded(async () => {
+        const code = socket.data.code;
+        const room = code ? rooms.get(code) : undefined;
+        const id = socket.data.identity;
+        if (!room || id?.kind !== 'player') return fail('Join the room first');
+        rooms.markReady(room, id.playerId);
+        return { ok: true as const };
+      }),
+    );
+
+    socket.on(
+      'team:mark',
+      guarded(async (p: { station: number; mark: TeamMark | null }) => {
+        const code = socket.data.code;
+        const room = code ? rooms.get(code) : undefined;
+        const id = socket.data.identity;
+        if (!room || id?.kind !== 'player') return fail('Join the room first');
+        if (!room.game || !room.game.detectives[id.playerId]) return fail('Only detectives share the notepad');
+        if (!Number.isInteger(p?.station) || !rooms.boardOf(room).has(p.station)) return fail('Unknown station');
+        const marks = teamMarks.get(room.code) ?? {};
+        if (p.mark === 'maybe' || p.mark === 'out') marks[String(p.station)] = p.mark;
+        else delete marks[String(p.station)];
+        teamMarks.set(room.code, marks);
+        // Detectives only: Mr. X and the TV never see the notepad.
+        for (const other of room.players.values()) {
+          if (!room.game.detectives[other.id]) continue;
+          for (const sid of other.sockets) io.to(sid).emit('team:marks', marks);
         }
         return { ok: true as const };
       }),
@@ -335,7 +390,18 @@ export function createApp(dataDir = dataDirDefault()) {
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 if (isMain || process.env.SY_START === '1') {
-  const { http } = createApp(process.env.DATA_DIR ?? dataDirDefault());
+  const { http, rooms } = createApp(process.env.DATA_DIR ?? dataDirDefault());
+  // Save everything before the process ends, so a restart or Ctrl+C never loses a game.
+  const flush = () => {
+    try {
+      rooms.flushAll();
+    } catch (e) {
+      console.warn('Could not flush rooms', e);
+    }
+  };
+  process.on('SIGINT', () => (flush(), process.exit(0)));
+  process.on('SIGTERM', () => (flush(), process.exit(0)));
+  process.on('exit', flush);
   http.listen(PORT, '0.0.0.0', () => {
     console.log(`Scotland Yard server listening on http://localhost:${PORT}`);
     console.log(`Phones on this network can reach it at ${joinBase()}`);

@@ -1,3 +1,4 @@
+import type { MapId } from './board';
 import type { GameRecord, MoveOption, MrXPrivateState, Phase, PlayerPublic, PublicGameState, Role, Rules, Ticket, TimerRules } from './types';
 
 export interface RoomPublicView {
@@ -13,6 +14,10 @@ export interface RoomPublicView {
   canUndo: boolean;
   /** Finished games in this room, oldest first. */
   records: GameRecord[];
+  /** Which board this room plays on. Every screen draws the same one. */
+  mapId: MapId;
+  /** Game night: how many games make a season (0 = single games, no season). */
+  seasonGames: number;
 }
 
 export type Identity = { kind: 'host' } | { kind: 'player'; playerId: string } | { kind: 'spectator' };
@@ -36,6 +41,12 @@ export type HostAction =
   | { type: 'updateRules'; rules: Partial<Rules> }
   | { type: 'updateTimer'; timer: Partial<TimerRules> }
   | { type: 'rename'; name: string }
+  | { type: 'setMap'; mapId: MapId }
+  | { type: 'setSeason'; games: number }
+  | { type: 'nextGame' }
+  | { type: 'newSeason' }
+  | { type: 'addBot'; role?: Role }
+  | { type: 'fillBots' }
   | { type: 'start' }
   | { type: 'pause' }
   | { type: 'resume' }
@@ -68,6 +79,8 @@ export interface FxReaction {
   at: number;
 }
 
+export type TeamMark = 'maybe' | 'out';
+
 /** Private to the detectives: never sent to Mr. X, the TV or spectators. */
 export interface TeamMessage {
   id: string;
@@ -82,11 +95,11 @@ export interface TeamMessage {
 export type Ack<T = {}> = (res: ({ ok: true } & T) | { ok: false; error: string }) => void;
 
 export interface ClientToServerEvents {
-  'host:create': (p: { roomName?: string }, ack: Ack<{ code: string; hostToken: string }>) => void;
+  'host:create': (p: { roomName?: string; mapId?: MapId; rules?: Partial<Rules>; seasonGames?: number }, ack: Ack<{ code: string; hostToken: string }>) => void;
   'host:auth': (p: { code: string; hostToken: string }, ack: Ack) => void;
   'host:action': (p: HostAction, ack: Ack) => void;
   'player:join': (
-    p: { code: string; name: string; avatar?: string; requestedRole?: Role },
+    p: { code: string; name: string; avatar?: string; color?: string; requestedRole?: Role },
     ack: Ack<{ playerId: string; token: string }>,
   ) => void;
   'player:auth': (p: { code: string; playerId: string; token: string }, ack: Ack) => void;
@@ -95,6 +108,9 @@ export interface ClientToServerEvents {
   'player:leave': (ack: Ack) => void;
   'player:react': (p: { kind: ReactionKind }, ack: Ack) => void;
   'team:say': (p: { text: string; ping?: number }, ack: Ack) => void;
+  /** The player has finished the role card and starting-station draw. Computer players wait for everyone. */
+  'player:ready': (ack: Ack) => void;
+  'team:mark': (p: { station: number; mark: TeamMark | null }, ack: Ack) => void;
   spectate: (p: { code: string }, ack: Ack) => void;
 }
 
@@ -105,6 +121,8 @@ export interface ServerToClientEvents {
   'fx:reaction': (r: FxReaction) => void;
   'team:message': (m: TeamMessage) => void;
   'team:history': (m: TeamMessage[]) => void;
+  /** The detectives' shared notepad: station number to mark. */
+  'team:marks': (m: Record<string, TeamMark>) => void;
 }
 
 export const AVATARS = ['hat', 'magnifier', 'badge', 'pipe', 'umbrella', 'key', 'compass', 'lantern', 'mask', 'cab', 'bus', 'tube', 'fox', 'owl', 'cat', 'violin'] as const;
