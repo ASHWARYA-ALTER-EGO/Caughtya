@@ -832,14 +832,13 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
       </div>
 
       <div className="absolute right-2 top-2 flex flex-col gap-1.5" onPointerDown={(e) => e.stopPropagation()}>
-        <button className={btn} onClick={() => { haptic('zoom'); zoomCenter(1.45); }} aria-label="Zoom in" title="Zoom in"><Icon name="zoomIn" />{cap('Zoom in')}</button>
-        <button className={btn} onClick={() => { haptic('zoom'); zoomCenter(1 / 1.45); }} aria-label="Zoom out" title="Zoom out"><Icon name="zoomOut" />{cap('Zoom out')}</button>
+        {!bare && <button className={btn} onClick={() => { haptic('zoom'); zoomCenter(1.45); }} aria-label="Zoom in" title="Zoom in"><Icon name="zoomIn" />{cap('Zoom in')}</button>}
+        {!bare && <button className={btn} onClick={() => { haptic('zoom'); zoomCenter(1 / 1.45); }} aria-label="Zoom out" title="Zoom out"><Icon name="zoomOut" />{cap('Zoom out')}</button>}
         {!bare && <button className={btn} onClick={() => { interacted.current = false; intent.current = null; fit(true); }} aria-label="Fit map to screen" title="Fit to screen"><Icon name="fit" />{cap('Whole map')}</button>}
         {locateStation && <button className={btn} onClick={() => focus(locateStation, 1.0)} aria-label="Centre on my station" title="My station"><Icon name="locate" />{cap('Find me')}</button>}
         <button className={btn} onClick={() => setLegendOpen((v) => !v)} aria-pressed={legendOpen} aria-label="Legend" title="Legend"><Icon name="legend" />{cap('Key')}</button>
         {extraControls}
       </div>
-      {!bare && <div ref={zoomLabel} className="pointer-events-none absolute left-2 top-2 rounded-md border border-line-dark bg-night/80 px-2 py-1 text-xs font-semibold text-brass-2">100%</div>}
 
       {selToken && (
         <div className="panel-dark absolute bottom-2 left-2 flex items-center gap-3 p-3 text-sm" onPointerDown={(e) => e.stopPropagation()}>

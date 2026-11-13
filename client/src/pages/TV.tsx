@@ -520,6 +520,32 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
   }, [focusMode]);
 
   const chase = useChaseCamera({ boardRef, game, players: room.players, enabled: cineOn, blocked: explore || focusMode || showDraw || game.phase !== 'playing' });
+  // Press Escape three times quickly to switch the cinematic camera on or off.
+  const [cineNote, setCineNote] = useState('');
+  const escTimes = useRef<number[]>([]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const now = Date.now();
+      escTimes.current = [...escTimes.current.filter((t) => now - t < 1500), now];
+      if (escTimes.current.length < 3) return;
+      escTimes.current = [];
+      const v = !cineRef.current;
+      setCineOn(v);
+      try {
+        localStorage.setItem('sy.cine', v ? '1' : '0');
+      } catch {
+        /* ignore */
+      }
+      if (!v) chaseStopRef.current();
+      setCineNote(v ? 'Cinematic camera ON' : 'Cinematic camera OFF');
+      window.setTimeout(() => setCineNote(''), 2200);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  const chaseStopRef = useRef<() => void>(() => {});
+  chaseStopRef.current = chase.stop;
 
   // How close is the nearest detective to where Mr. X was last seen? (walking steps, no ferries)
   const gap = useMemo(() => {
@@ -670,6 +696,9 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
               </button>
             }
           />
+          {cineNote && (
+            <div className="pointer-events-none absolute left-1/2 top-4 z-[60] -translate-x-1/2 border-[3px] border-[#11100f] bg-[#ffd600] px-5 py-2 text-lg font-black uppercase text-[#11100f] shadow-[5px_5px_0_#11100f]">{cineNote}</div>
+          )}
           <ChaseOverlay shot={chase.shot} cine={chase.cine} wipe={chase.wipe} onSkip={chase.stop} />
           <div className={`pointer-events-none absolute left-14 top-2 flex max-w-[60%] flex-col items-start gap-2 ${chase.cine ? 'opacity-0' : ''}`}>
             <div className={`panel-dark px-4 py-2.5 ${slow ? 'turn-pulse !border-brass' : ''}`}>

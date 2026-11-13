@@ -506,6 +506,11 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                 trail={trail}
                 className="h-full w-full"
                 display={{ names: true }}
+                extraControls={
+                  <button className="btn-bare" aria-pressed={plan} onClick={() => { setPlan((p) => !p); setPlanStation(null); setDest(null); setTicket(null); }} aria-label="Station explorer">
+                    <Icon name="compass" size={24} />Explore
+                  </button>
+                }
               />
               <AnimatePresence>{reactOpen && <ReactionTray isX={isX} onClose={() => setReactOpen(false)} />}</AnimatePresence>
               <div className="pointer-events-none absolute left-2 top-2 flex max-w-[70%] flex-col gap-1.5">

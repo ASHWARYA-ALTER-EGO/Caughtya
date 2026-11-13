@@ -22,13 +22,13 @@ export function SoundAndVibration() {
   const [sound, setSound] = useState(soundEnabled());
   const [vib, setVib] = useState(hapticsEnabled());
   const card = (on: boolean, label: string, hint: string, icon: IconName, set: () => void) => (
-    <button type="button" role="switch" aria-checked={on} onClick={set} className={`flex items-center gap-3 border-[3px] border-[#11100f] px-3 py-3 text-left ${on ? 'bg-[#ffe500] shadow-[4px_4px_0_#11100f]' : 'bg-[#fffaf0]'}`}>
+    <button type="button" role="switch" aria-checked={on} onClick={set} className={`flex items-center gap-3 border-[3px] border-[#11100f] px-3 py-3 text-left text-[#11100f] ${on ? 'bg-[#ffe500] shadow-[4px_4px_0_#11100f]' : 'bg-[#fffaf0]'}`}>
       <Icon name={icon} size={28} />
       <span className="flex-1">
         <span className="block text-lg font-black uppercase leading-tight">{label}</span>
         <span className="block text-xs font-semibold">{hint}</span>
       </span>
-      <span className="border-2 border-[#11100f] bg-[#fffaf0] px-2 py-0.5 text-sm font-black">{on ? 'ON' : 'OFF'}</span>
+      <span className="border-2 border-[#11100f] bg-[#fffaf0] px-2 py-0.5 text-sm font-black text-[#11100f]">{on ? 'ON' : 'OFF'}</span>
     </button>
   );
   return (
