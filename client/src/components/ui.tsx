@@ -46,7 +46,7 @@ export function TicketCard({ ticket, count, selected, disabled, onClick, compact
         <Stamp kind={ticket} size={compact ? 26 : 34} />
         <span className={`display leading-none ${compact ? 'text-2xl' : 'text-3xl'}`}>{count}</span>
       </div>
-      <div className={`font-semibold uppercase tracking-wider ${compact ? 'text-[10px]' : 'text-[11px]'}`}>{TICKET_LABEL[ticket]}</div>
+      <div className={`font-semibold uppercase tracking-wider ${compact ? 'text-xs' : 'text-xs'}`}>{TICKET_LABEL[ticket]}</div>
     </>
   );
   const cls = `ticket ticket-${ticket} text-left ${compact ? 'min-h-[60px] p-2' : 'min-h-[84px] p-3'} ${disabled ? 'opacity-40' : ''}`;

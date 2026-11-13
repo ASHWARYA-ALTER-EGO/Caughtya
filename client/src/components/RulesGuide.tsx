@@ -40,7 +40,7 @@ export function JoinHints({ dark }: { dark?: boolean }) {
     <ol className="grid gap-2 text-sm">
       {steps.map(([icon, text], i) => (
         <li key={text} className={`flex items-center gap-3 ${dark ? 'text-ivory/85' : 'text-charcoal'}`}>
-          <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${dark ? 'bg-brass text-forest-2' : 'bg-forest text-ivory'}`}>{i + 1}</span>
+          <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${dark ? 'bg-brass text-forest-2' : 'bg-forest text-ivory'}`}>{i + 1}</span>
           <Icon name={icon} size={16} className={dark ? 'text-brass-2' : 'text-slate'} />
           <span>{text}</span>
         </li>

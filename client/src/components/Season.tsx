@@ -70,7 +70,7 @@ export function SeasonBoard({ records, seasonGames, title = 'Game night standing
           ))}
         </tbody>
       </table>
-      <p className="mt-2 text-[11px] leading-snug text-slate">Points: Mr. X earns 1 per four rounds survived and 3 for escaping. Detectives earn 2 for the arrest and the one who makes it earns 1 more.</p>
+      <p className="mt-2 text-xs leading-snug text-slate">Points: Mr. X earns 1 per four rounds survived and 3 for escaping. Detectives earn 2 for the arrest and the one who makes it earns 1 more.</p>
     </div>
   );
 }

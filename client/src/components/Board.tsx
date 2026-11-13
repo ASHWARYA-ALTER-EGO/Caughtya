@@ -791,7 +791,7 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
   const trailPts = (trail ?? []).map((id) => board.stations.get(id)!).filter(Boolean);
   const subdued = effectiveOptions.length > 0;
   const btn = bare ? 'btn-bare' : `btn-icon ${easy ? '!h-auto !w-[3.1rem] flex-col gap-0 !px-0 !py-1' : touch ? '!h-12 !w-12' : ''}`;
-  const cap = (t: string) => (easy || bare ? <span className="text-[9px] font-extrabold uppercase leading-none tracking-wide">{t}</span> : null);
+  const cap = (t: string) => (easy || bare ? <span className="text-xs font-extrabold uppercase leading-none tracking-wide">{t}</span> : null);
 
   return (
     <div ref={stageRef} className={`map-stage relative overflow-hidden ${className}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} role="application" aria-label="Scotland Yard board">
@@ -839,7 +839,7 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
         <button className={btn} onClick={() => setLegendOpen((v) => !v)} aria-pressed={legendOpen} aria-label="Legend" title="Legend"><Icon name="legend" />{cap('Key')}</button>
         {extraControls}
       </div>
-      {!bare && <div ref={zoomLabel} className="pointer-events-none absolute left-2 top-2 rounded-md border border-line-dark bg-night/80 px-2 py-1 text-[11px] font-semibold text-brass-2">100%</div>}
+      {!bare && <div ref={zoomLabel} className="pointer-events-none absolute left-2 top-2 rounded-md border border-line-dark bg-night/80 px-2 py-1 text-xs font-semibold text-brass-2">100%</div>}
 
       {selToken && (
         <div className="panel-dark absolute bottom-2 left-2 flex items-center gap-3 p-3 text-sm" onPointerDown={(e) => e.stopPropagation()}>

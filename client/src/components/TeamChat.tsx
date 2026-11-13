@@ -48,7 +48,7 @@ export function TeamChat({ team, meId, players, order, onSend, onLook }: { team:
           return (
             <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
               <div className={`max-w-[85%] rounded-xl border px-3 py-2 text-sm ${mine ? 'border-brass bg-brass/15' : 'border-line-dark bg-night-3'}`}>
-                <div className="text-[11px] font-bold" style={{ color: detectiveColor(order, m.playerId) }}>
+                <div className="text-xs font-bold" style={{ color: detectiveColor(order, m.playerId) }}>
                   {mine ? 'You' : m.name}
                 </div>
                 <div className="text-ivory">{m.text}</div>

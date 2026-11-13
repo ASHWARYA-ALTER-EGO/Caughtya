@@ -21,7 +21,7 @@ import { PopBackdrop } from '../components/Pop';
 import { HatIcon } from '../components/Hat';
 import { ComfortButton } from '../components/Comfort';
 import { ChaseOverlay, useChaseCamera } from '../components/ChaseCamera';
-import { describeEvent, detectiveColor, playerName, publicJoinUrl, TRANSPORT_COLOR, TICKET_ICON, TICKET_LABEL, timeAgo } from '../lib/format';
+import { describeEvent, detectiveColor, playerName, publicJoinUrl, TICKET_ICON, TICKET_LABEL, timeAgo } from '../lib/format';
 import { playTransport, setSoundEnabled, sfx, soundEnabled } from '../lib/sound';
 import { useGame } from '../socket';
 
@@ -224,7 +224,7 @@ function Lobby({ view, isHost, act }: { view: ClientView; isHost: boolean; act: 
                     )}
                     <span className="block px-2 pb-2 pt-1.5">
                       <span className="block text-lg font-black uppercase italic leading-none">{m.label}</span>
-                      <span className="block text-[11px] font-semibold leading-tight">{m.hint}</span>
+                      <span className="block text-xs font-semibold leading-tight">{m.hint}</span>
                     </span>
                   </button>
                 ))}
@@ -294,7 +294,7 @@ function PlayerRow({ p, isHost, act, order }: { p: PlayerPublic; isHost: boolean
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 font-semibold">
           <span className="truncate">{p.name}</span>
-          {p.bot && <span className="chip !py-0 text-[10px]">Bot</span>}
+          {p.bot && <span className="chip !py-0 text-xs">Bot</span>}
           <ConnectionDot on={p.connected} />
         </div>
         <div className="text-xs text-slate">{!p.approved ? 'Waiting for approval' : p.role === 'mrx' ? 'Mr. X' : p.role === 'detective' ? 'Detective' : 'No role yet'}</div>
@@ -374,7 +374,7 @@ function RulesPanel({ rules, act, onClose }: { rules: Rules; act: Act; onClose: 
             <div className="text-slate">Mr. X tickets</div>
             <div className="mt-1 grid grid-cols-5 gap-1.5">
               {(['taxi', 'bus', 'underground', 'black', 'double'] as Ticket[]).map((t) => (
-                <label key={t} className="text-[11px]">
+                <label key={t} className="text-xs">
                   <Icon name={TICKET_ICON[t]} size={14} />
                   <input className="input mt-1 !px-1.5 text-center" type="number" value={draft.mrxTickets[t]} onChange={(e) => setDraft({ ...draft, mrxTickets: { ...draft.mrxTickets, [t]: num(e.target.value) } })} />
                 </label>
@@ -774,7 +774,7 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
                             <div className="flex items-center gap-2 text-sm font-semibold">
                               <span className="truncate">{p?.name ?? '?'}</span>
                               <ConnectionDot on={!!p?.connected} />
-                              {d.stuck && <span className="chip !bg-bus/30 !text-ivory text-[10px]">stuck</span>}
+                              {d.stuck && <span className="chip !bg-bus/30 !text-ivory text-xs">stuck</span>}
                             </div>
                             <div className="text-xs text-ivory/60">Station {d.station}</div>
                             {d.tickets && (

@@ -183,7 +183,7 @@ function ReplayList({ recap, i, onJump, nameOf, mrxName }: { recap: RecapData; i
                   <span className="min-w-0 flex-1 truncate">
                     <b>{s.kind === 'mrx' ? mrxName : nameOf(s.playerId)}</b> {s.from} to {s.to}
                   </span>
-                  {s.revealed && <span className="chip !py-0 text-[10px]">revealed</span>}
+                  {s.revealed && <span className="chip !py-0 text-xs">revealed</span>}
                 </button>
               );
             })}
@@ -238,7 +238,7 @@ function StatsTab({ recap, game, players }: { recap: RecapData; game: PublicGame
             return <div key={p.round} title={`Round ${p.round}: ${p.dist} steps`} className="flex-1 rounded-t-sm" style={{ height: `${Math.max(6, h)}%`, background: p.dist <= 1 ? '#ff5547' : p.dist <= 2 ? '#ffcc33' : '#1be7d6', opacity: 0.9 }} />;
           })}
         </div>
-        <div className="mt-1 flex justify-between text-[10px] text-slate">
+        <div className="mt-1 flex justify-between text-xs text-slate">
           <span>Round {recap.pressure[0]?.round ?? 1}</span>
           <span>Round {recap.pressure.at(-1)?.round ?? ''}</span>
         </div>
@@ -360,7 +360,7 @@ function HistoryTab({ records, currentId }: { records: GameRecord[]; currentId: 
           <li key={r.id} className={`panel-dark p-3 ${r.id === currentId ? 'ring-1 ring-brass/60' : ''}`}>
             <div className="flex items-start justify-between gap-2">
               <div className="font-semibold text-ivory">{r.headline}</div>
-              <span className="chip shrink-0 text-[10px]">{r.winner === 'mrx' ? 'Mr. X won' : 'Detectives won'}</span>
+              <span className="chip shrink-0 text-xs">{r.winner === 'mrx' ? 'Mr. X won' : 'Detectives won'}</span>
             </div>
             <div className="mt-1 text-xs text-slate">
               {new Date(r.finishedAt).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · {r.rounds} rounds · {Math.max(1, Math.round(r.durationMs / 60000))} min · Mr. X {r.mrx}

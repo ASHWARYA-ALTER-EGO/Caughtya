@@ -203,7 +203,7 @@ export default function Practice() {
             ['Catch Mr. X', g.phase === 'finished' && g.winner === 'detectives'],
           ] as Array<[string, boolean]>
         ).map(([l, done]) => (
-          <span key={l} className={`flex flex-1 items-center justify-center gap-1 border-2 border-ivory/70 px-1 py-1 text-[11px] font-black uppercase ${done ? 'bg-brass text-[#1a1407]' : 'text-ivory/80'}`}>
+          <span key={l} className={`flex flex-1 items-center justify-center gap-1 border-2 border-ivory/70 px-1 py-1 text-xs font-black uppercase ${done ? 'bg-brass text-[#1a1407]' : 'text-ivory/80'}`}>
             {done && <Icon name="check" size={12} strokeWidth={3} />} {l}
           </span>
         ))}
@@ -263,7 +263,7 @@ export default function Practice() {
                   {destTickets.map((t) => (
                     <div key={t}>
                       <TicketCard ticket={t} count={tickets[t]} selected={ticket === t} onClick={() => setTicket(t)} compact />
-                      <div className="mt-1 text-center text-[10px] font-semibold text-slate">{TICKET_HELP[t].short}</div>
+                      <div className="mt-1 text-center text-xs font-semibold text-slate">{TICKET_HELP[t].short}</div>
                     </div>
                   ))}
                 </div>

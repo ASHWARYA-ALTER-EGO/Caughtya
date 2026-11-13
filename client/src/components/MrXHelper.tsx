@@ -87,7 +87,7 @@ export function MrXHelper({ view }: { view: ClientView }) {
           <div key={t} className="rounded-lg border border-line-dark bg-night-3 py-2">
             <Icon name={TICKET_ICON[t]} size={18} />
             <div className="display text-xl leading-none">{tickets[t]}</div>
-            <div className="text-[9px] font-bold uppercase text-slate">{TICKET_LABEL[t]}</div>
+            <div className="text-xs font-bold uppercase text-slate">{TICKET_LABEL[t]}</div>
           </div>
         ))}
       </div>

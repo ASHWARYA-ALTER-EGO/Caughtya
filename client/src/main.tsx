@@ -28,3 +28,15 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     </BrowserRouter>
   </React.StrictMode>,
 );
+
+// Decode the board picture before the game screens need it, so the TV and phones never open on a blank map.
+(function preloadMap() {
+  try {
+    const src = localStorage.getItem('sy.map') === 'illustrated' ? '/board-illustrated.webp' : '/board.webp';
+    const im = new Image();
+    im.src = src;
+    void im.decode?.().catch(() => {});
+  } catch {
+    /* ignore */
+  }
+})();

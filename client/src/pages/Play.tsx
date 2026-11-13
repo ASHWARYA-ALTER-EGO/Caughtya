@@ -14,13 +14,13 @@ import { MrXHelper, threatsTo } from '../components/MrXHelper';
 import { haptic } from '../lib/haptics';
 import { board, possibleFromPublic, stationOn } from '@sy/shared';
 import { fun } from '../lib/fun';
-import type { ClientView, MoveOption, Ticket, TicketSet } from '@sy/shared';
+import type { ClientView, MoveOption, Ticket } from '@sy/shared';
 import { Board, Legend, type BoardHandle, type TokenSpec } from '../components/Board';
 import { Avatar, Icon, type IconName } from '../components/icons';
 import { RulesGuide } from '../components/RulesGuide';
 import { ClockRing, turnTotal } from '../components/Timer';
 import { ConnectionDot, Logo, Spinner, TicketCard } from '../components/ui';
-import { detectiveColor, playerName, TICKET_COLOR, TICKET_HELP, TICKET_ICON, TICKET_LABEL, TRANSPORT_COLOR } from '../lib/format';
+import { detectiveColor, playerName, TICKET_HELP, TICKET_ICON, TICKET_LABEL } from '../lib/format';
 import { playTransport, sfx, transportSfx } from '../lib/sound';
 import { useGame } from '../socket';
 import { EventLog } from './TV';
@@ -141,8 +141,6 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
 // ----------------------------------------------------------------------------------------------
 // DASHBOARD
 // ----------------------------------------------------------------------------------------------
-const TICKET_TEXT: Record<Ticket, string> = { taxi: '#1a1407', bus: '#ffffff', underground: '#ffffff', black: '#eee9d7', double: '#1a1407' };
-const TICKET_BG: Record<Ticket, string> = { taxi: TICKET_COLOR.taxi, bus: '#1e9a55', underground: '#2f7ff0', black: '#0a0a0a', double: TICKET_COLOR.double };
 
 function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
   const { move, doubleMove, toast, team, say, marks, mark, ready } = useGame();
@@ -462,7 +460,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
             <Avatar id={myAvatar} size={36} tone={isX ? 'dark' : 'brass'} />
             <div>
               <div className="text-sm font-semibold leading-tight">{playerName(room.players, meId)}</div>
-              <div className="text-[11px] text-slate">{isX ? 'Mr. X, the fugitive' : `Detective ${game.detectiveOrder.indexOf(meId) + 1}`}</div>
+              <div className="text-xs text-slate">{isX ? 'Mr. X, the fugitive' : `Detective ${game.detectiveOrder.indexOf(meId) + 1}`}</div>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -541,7 +539,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                       {groupOptions(options).map((g) => (
                         <button key={g.to} className={`flex min-h-[64px] shrink-0 flex-col items-center gap-1.5 rounded-lg border-2 bg-night-3 px-4 py-2 active:bg-night-4 ${unsafe.has(g.to) ? 'border-bus' : 'border-line-dark'}`} onClick={() => chooseDestination(g.to)}>
                           <span className="display text-2xl leading-none">{g.to}</span>
-                          {unsafe.has(g.to) && <span className="text-[10px] font-extrabold uppercase text-bus">Danger</span>}
+                          {unsafe.has(g.to) && <span className="text-xs font-extrabold uppercase text-bus">Danger</span>}
                           <span className="flex gap-1">
                             {g.tickets.map((t) => (
                               <Stamp key={t} kind={t} size={20} />
@@ -584,7 +582,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                       {destTickets.map((t) => (
                         <div key={t}>
                           <TicketCard ticket={t} count={myTickets?.[t] ?? 0} selected={ticket === t} onClick={() => { haptic('select'); setTicket(t); }} compact />
-                          <div className="mt-1 text-center text-[11px] font-semibold text-slate">{TICKET_HELP[t].short}</div>
+                          <div className="mt-1 text-center text-xs font-semibold text-slate">{TICKET_HELP[t].short}</div>
                         </div>
                       ))}
                     </div>
@@ -721,7 +719,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
             <Icon name={icon} size={24} />
             {label}
             {(danger || unread > 0) && (
-              <span className="absolute right-[22%] top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-night bg-bus px-1 text-[11px] font-black text-white">{unread > 0 ? unread : '!'}</span>
+              <span className="absolute right-[22%] top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-night bg-bus px-1 text-xs font-black text-white">{unread > 0 ? unread : '!'}</span>
             )}
           </button>
         ))}
