@@ -204,19 +204,30 @@ export default function Host() {
                       <Num label="Double move" value={rules.timer.doubleMoveSeconds} onChange={(n) => setTimer({ doubleMoveSeconds: n })} min={5} max={900} suffix="sec" />
                     </div>
                   )}
-                  <details className="mt-4">
-                    <summary className="cursor-pointer text-sm font-extrabold uppercase">More timer options</summary>
-                    <div className="mt-3 grid grid-cols-2 gap-3">
+                  <div className="eyebrow mt-4">If a player does not move in time</div>
+                  <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    {(
+                      [
+                        ['end_turn', 'Skip their turn', 'Mr. X gets an automatic move'],
+                        ['grace', 'Give extra time', `${rules.timer.graceSeconds}s more, then skip`],
+                        ['pause', 'Pause the game', 'The host decides'],
+                      ] as Array<[TimerExpiry, string, string]>
+                    ).map(([v, label, hint]) => (
+                      <button key={v} type="button" onClick={() => setTimer({ onExpire: v })} className={`border-[3px] border-[#11100f] px-2 py-2 text-left ${rules.timer.onExpire === v ? 'bg-[#ffe500] shadow-[3px_3px_0_#11100f]' : 'bg-[#fffaf0]'}`}>
+                        <span className="block text-sm font-black uppercase leading-tight">{label}</span>
+                        <span className="block text-[12px] font-semibold leading-tight">{hint}</span>
+                      </button>
+                    ))}
+                  </div>
+                  {rules.timer.onExpire === 'grace' && (
+                    <div className="mt-3 max-w-[10rem]">
+                      <Num label="Extra time" value={rules.timer.graceSeconds} onChange={(n) => setTimer({ graceSeconds: n })} min={1} max={120} suffix="sec" />
+                    </div>
+                  )}
+                  <details className="mt-3">
+                    <summary className="cursor-pointer text-sm font-extrabold uppercase">Warning time</summary>
+                    <div className="mt-3 max-w-[10rem]">
                       <Num label="Warning at" value={rules.timer.warningSeconds} onChange={(n) => setTimer({ warningSeconds: n })} min={0} max={120} suffix="sec left" />
-                      <label className="block">
-                        <span className="eyebrow">When time runs out</span>
-                        <select className="input mt-1" value={rules.timer.onExpire} onChange={(e) => setTimer({ onExpire: e.target.value as TimerExpiry })}>
-                          <option value="grace">Give extra time</option>
-                          <option value="pause">Pause the game</option>
-                          <option value="end_turn">Skip the turn</option>
-                        </select>
-                      </label>
-                      {rules.timer.onExpire === 'grace' && <Num label="Extra time" value={rules.timer.graceSeconds} onChange={(n) => setTimer({ graceSeconds: n })} min={1} max={120} suffix="sec" />}
                     </div>
                   </details>
                 </>

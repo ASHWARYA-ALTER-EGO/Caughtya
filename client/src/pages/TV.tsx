@@ -721,6 +721,16 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
                 </div>
               )}
             </div>
+            {isHost && game.phase === 'playing' && (
+              <div className="pointer-events-auto flex gap-2">
+                <button className="btn btn-outline !min-h-[44px] !px-3 text-sm" onClick={() => act({ type: 'skipTurn' })}>
+                  <Icon name="skip" size={16} /> {game.turn === 'mrx' ? 'Auto-play Mr. X' : `Skip ${active?.name ?? 'turn'}`}
+                </button>
+                <button className="btn btn-outline !min-h-[44px] !px-3 text-sm" onClick={() => act({ type: 'pause' })}>
+                  <Icon name="pause" size={16} /> Pause
+                </button>
+              </div>
+            )}
             {gap !== null && game.phase === 'playing' && (
               <div className="panel-dark flex items-center gap-3 px-4 py-2">
                 <span className="display text-5xl leading-none text-brass-2">{gap}</span>
@@ -1013,8 +1023,8 @@ function HostControls({ view, act, onFit }: { view: ClientView; act: Act; onFit:
         <button className="btn btn-outline justify-start" disabled={!view.room.canUndo} onClick={() => act({ type: 'undo' })}>
           <Icon name="undo" /> Undo last move
         </button>
-        <button className="btn btn-outline justify-start" disabled={game.turn !== 'detectives'} onClick={() => act({ type: 'skipTurn' })} title="Skip the active detective (e.g. disconnected)">
-          <Icon name="skip" /> Skip {active && game.turn === 'detectives' ? active.name : 'turn'}
+        <button className="btn btn-outline justify-start" onClick={() => act({ type: 'skipTurn' })} title="Skip the active player (e.g. disconnected). Mr. X gets an automatic move.">
+          <Icon name="skip" /> {game.turn === 'mrx' ? 'Auto-play Mr. X' : `Skip ${active ? active.name : 'turn'}`}
         </button>
         <button className="btn btn-outline justify-start" onClick={() => act({ type: 'resetTickets' })}>
           <Icon name="ticket" /> Reset tickets

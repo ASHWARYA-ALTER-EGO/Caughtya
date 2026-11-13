@@ -37,6 +37,7 @@ import {
   type Ticket,
   validateTimer,
   applyTimerExpiry,
+  turnDeadline,
 } from '@sy/shared';
 
 export interface Player {
@@ -558,6 +559,7 @@ export class RoomManager {
       }
       case 'skipTurn': {
         if (!room.game) return { ok: false, error: 'No game' };
+        if (room.game.phase === 'playing' && room.game.turn === 'mrx') return this.autoPlayMrX(room) ? { ok: true } : { ok: false, error: 'Mr. X has no legal move' };
         const r = skipTurn(room.game, this.boardOf(room), true);
         if (!r.result.ok) return r.result;
         this.pushHistory(room);
@@ -620,12 +622,27 @@ export class RoomManager {
   /** Called every second by the server; applies timer expiry. Returns true when the room changed. */
   tick(room: Room, now = Date.now()): boolean {
     if (!room.game || room.game.phase !== 'playing') return false;
+    // Mr. X cannot be skipped, so when his time is up and the host chose "skip", the server makes a safe move for him.
+    const g = room.game;
+    if (g.turn === 'mrx' && g.activePlayerId && g.rules.timer.onExpire === 'end_turn') {
+      const dl = turnDeadline(g);
+      if (dl !== null && now >= dl && this.autoPlayMrX(room)) return true;
+    }
     const next = applyTimerExpiry(room.game, this.boardOf(room), now);
     if (next === room.game) return false;
     this.pushHistory(room);
     room.game = next;
     this.scheduleSave(room);
     return true;
+  }
+
+  /** A move for an idle Mr. X, chosen the way the computer Mr. X would. */
+  private autoPlayMrX(room: Room): boolean {
+    const g = room.game;
+    if (!g || !g.activePlayerId) return false;
+    const plan = chooseMrXMove(g, this.boardOf(room));
+    if (!plan) return false;
+    return this.move(room, g.activePlayerId, g.version, plan.move.to, plan.move.ticket).ok;
   }
 
   // ---------- views ----------

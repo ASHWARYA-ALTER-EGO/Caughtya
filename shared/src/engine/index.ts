@@ -74,7 +74,7 @@ export function defaultRules(): Rules {
     showMrXTicketType: true,
     mrxStartStations: [...OFFICIAL_MRX_STARTS],
     detectiveStartStations: [...OFFICIAL_DETECTIVE_STARTS],
-    timer: { enabled: true, detectiveSeconds: 45, mrxSeconds: 45, doubleMoveSeconds: 45, warningSeconds: 15, onExpire: 'grace', graceSeconds: 15 },
+    timer: { enabled: true, detectiveSeconds: 45, mrxSeconds: 45, doubleMoveSeconds: 45, warningSeconds: 15, onExpire: 'end_turn', graceSeconds: 15 },
   };
 }
 
