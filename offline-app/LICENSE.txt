@@ -1,0 +1,28 @@
+SCOTLAND YARD - END USER LICENCE AGREEMENT (starting template, have it reviewed before release)
+
+Copyright (c) the Operator. All rights reserved.
+
+1. Licence. You are granted a personal, non-exclusive, non-transferable licence to install and play this game on
+   devices you own or control, for private, non-commercial use.
+
+2. What you may not do. You may not copy or redistribute the game except by sharing the official download link;
+   sell, rent or sublicense it; reverse engineer, decompile, disassemble or extract its code, artwork, sounds or
+   data, except to the extent the law allows despite this restriction; or remove notices.
+
+3. Ownership. The game, including its software, artwork, sounds and text, remains the property of the Operator
+   and its licensors. No ownership is transferred to you.
+
+4. No warranty. The game is provided "as is", without warranties of any kind, to the extent the law allows.
+
+5. Limit of liability. To the extent the law allows, the Operator is not liable for indirect or consequential
+   loss from use of the game. Nothing here limits any right you have by law that cannot be limited.
+
+6. Privacy. This offline version has no accounts and does not send your information anywhere. Game data stays on
+   the computer that hosts the game.
+
+7. Other names. Other game and brand names belong to their owners. This game is not affiliated with or endorsed
+   by them.
+
+8. Termination. This licence ends automatically if you break these terms. Then you must delete the game.
+
+9. Law. These terms are governed by the laws of [your country or state].

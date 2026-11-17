@@ -1,0 +1,316 @@
+import { useEffect, useRef, useState } from 'react';
+import { BOT_LEVELS, MAP_OPTIONS, type ClientView } from '@sy/shared';
+import { Icon } from './icons';
+import { useGame } from '../socket';
+
+export function inviteUrl(code: string): string {
+  return `${window.location.origin}/join/${code}`;
+}
+
+/** The invite link with Copy and Share buttons: the online replacement for the TV's QR code. */
+export function InviteBar({ code, roomName }: { code: string; roomName: string }) {
+  const { toast } = useGame();
+  const url = inviteUrl(code);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('success', 'Link copied. Send it to your friends.');
+    } catch {
+      window.prompt('Copy this link', url);
+    }
+  };
+  const share = async () => {
+    const data = { title: 'Online Scotland Yard', text: `Join my game "${roomName}". Room code ${code}.`, url };
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(data);
+        return;
+      } catch {
+        /* cancelled: fall back to copy */
+      }
+    }
+    void copy();
+  };
+  return (
+    <div className="panel w-full p-3 text-left">
+      <div className="eyebrow">Invite friends</div>
+      <div className="mt-1 flex items-center gap-2">
+        <div className="display min-w-0 flex-1 truncate text-3xl tracking-[0.25em]" aria-label={`Room code ${code.split('').join(' ')}`}>
+          {code}
+        </div>
+        <button className="btn btn-primary !px-3" onClick={share}>
+          <Icon name="phone" size={18} /> Invite
+        </button>
+        <button className="btn btn-outline !px-3" onClick={copy} aria-label="Copy invite link">
+          Copy link
+        </button>
+      </div>
+      <div className="mt-1 truncate text-xs font-semibold text-slate">{url.replace(/^https?:\/\//, '')}</div>
+    </div>
+  );
+}
+
+const TURN_PRESETS = [30, 45, 60, 90];
+
+/** Everything the room's host can do, on their own phone. Lobby and in-game versions. */
+export function HostControls({ view, meId }: { view: ClientView; meId: string }) {
+  const { hostAction, toast } = useGame();
+  const room = view.room;
+  const g = room.game;
+  const inGame = !!g && g.phase !== 'finished';
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const act = async (a: Parameters<typeof hostAction>[0]) => {
+    const r = await hostAction(a);
+    if (!r.ok) toast('error', r.error);
+    return r;
+  };
+  const humans = room.players.filter((p) => !p.bot);
+  const timerSecs = room.rules.timer.detectiveSeconds;
+
+  if (inGame) {
+    return (
+      <div className="grid gap-2">
+        <div className="eyebrow">Host controls</div>
+        <div className="grid grid-cols-2 gap-2">
+          {g!.phase === 'paused' ? (
+            <button className="btn btn-primary" onClick={() => act({ type: 'resume' })}>
+              <Icon name="play" /> Resume
+            </button>
+          ) : (
+            <button className="btn btn-outline" onClick={() => act({ type: 'pause' })}>
+              <Icon name="pause" /> Pause
+            </button>
+          )}
+          <button className="btn btn-outline" onClick={() => act({ type: 'skipTurn' })}>
+            <Icon name="skip" /> {g!.turn === 'mrx' ? 'Auto-play Mr. X' : 'Skip this turn'}
+          </button>
+        </div>
+        {confirmEnd ? (
+          <div className="grid grid-cols-2 gap-2">
+            <button className="btn btn-danger" onClick={() => { setConfirmEnd(false); void act({ type: 'end' }); }}>Yes, end the game</button>
+            <button className="btn btn-outline" onClick={() => setConfirmEnd(false)}>Keep playing</button>
+          </div>
+        ) : (
+          <button className="btn btn-danger" onClick={() => setConfirmEnd(true)}>
+            <Icon name="stop" /> End game
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  const ready = room.players.length >= 2;
+  return (
+    <div className="grid gap-3">
+      <div className="eyebrow">Host controls</div>
+      <button className="btn btn-primary !min-h-[56px] text-lg" disabled={!ready} onClick={() => act({ type: g ? 'restart' : 'start' }).then((r) => { if (r.ok && g) void act({ type: 'start' }); })}>
+        <Icon name="play" /> {ready ? 'Start the game' : 'Need at least 2 players'}
+      </button>
+      <p className="-mt-1 text-xs font-semibold text-slate">Mr. X is picked at random unless someone is chosen below. Empty seats can be filled with computer players.</p>
+
+      <div className="grid grid-cols-2 gap-2">
+        <button className="btn btn-outline" onClick={() => act({ type: 'addBot', role: 'detective' })}>
+          + Computer detective
+        </button>
+        <button className="btn btn-outline" onClick={() => act({ type: 'fillBots' })}>
+          Fill the table
+        </button>
+      </div>
+
+      <div>
+        <div className="eyebrow mb-1">Computer difficulty</div>
+        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Computer difficulty">
+          {BOT_LEVELS.map((l) => (
+            <button key={l.id} role="radio" aria-checked={room.botLevel === l.id} className={`btn !px-1 text-sm ${room.botLevel === l.id ? 'btn-primary' : 'btn-outline'}`} onClick={() => act({ type: 'setBotLevel', level: l.id })}>
+              {l.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <div className="eyebrow mb-1">Time for each move</div>
+        <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Seconds per move">
+          {TURN_PRESETS.map((s) => (
+            <button key={s} role="radio" aria-checked={timerSecs === s} className={`btn !px-1 text-sm ${timerSecs === s ? 'btn-primary' : 'btn-outline'}`} onClick={() => act({ type: 'updateTimer', timer: { detectiveSeconds: s, mrxSeconds: s, doubleMoveSeconds: s } })}>
+              {s}s
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <button className={`btn !px-2 text-sm ${room.chatEnabled ? 'btn-primary' : 'btn-outline'}`} aria-pressed={room.chatEnabled} onClick={() => act({ type: 'setChat', enabled: !room.chatEnabled })}>
+          Chat: {room.chatEnabled ? 'on' : 'off'}
+        </button>
+        <button className={`btn !px-2 text-sm ${room.isPublic ? 'btn-primary' : 'btn-outline'}`} aria-pressed={room.isPublic} onClick={() => act({ type: 'setPublic', enabled: !room.isPublic })}>
+          {room.isPublic ? 'Public room' : 'Private room'}
+        </button>
+      </div>
+
+      <div>
+        <div className="eyebrow mb-1">Map</div>
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Map">
+          {MAP_OPTIONS.map((m) => (
+            <button key={m.id} role="radio" aria-checked={room.mapId === m.id} className={`btn !px-2 text-sm ${room.mapId === m.id ? 'btn-primary' : 'btn-outline'}`} onClick={() => act({ type: 'setMap', mapId: m.id })}>
+              {m.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {humans.length > 1 && (
+        <div>
+          <div className="eyebrow mb-1">Who is Mr. X?</div>
+          <div className="grid grid-cols-2 gap-2">
+            <button className={`btn !px-2 text-sm ${!room.players.some((p) => p.role === 'mrx') ? 'btn-primary' : 'btn-outline'}`} onClick={() => { for (const p of room.players) if (p.role === 'mrx') void act({ type: 'assignRole', playerId: p.id, role: 'detective' }); }}>
+              Random
+            </button>
+            {humans.map((p) => (
+              <button key={p.id} className={`btn !px-2 text-sm ${p.role === 'mrx' ? 'btn-primary' : 'btn-outline'}`} onClick={() => act({ type: 'assignRole', playerId: p.id, role: 'mrx' })}>
+                {p.name}
+                {p.id === meId ? ' (you)' : ''}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The people in the room, with remove (host) and report (everyone) buttons. */
+export function PlayerList({ view, meId, isHost }: { view: ClientView; meId: string; isHost: boolean }) {
+  const { hostAction, toast } = useGame();
+  const [reported, setReported] = useState<Set<string>>(new Set());
+  const report = async (id: string) => {
+    const { emitAck } = await import('../socket');
+    const r = await emitAck('player:report', { playerId: id });
+    if (r.ok) {
+      setReported((s) => new Set(s).add(id));
+      toast('success', 'Thanks. The host has been told.');
+    } else toast('error', r.error);
+  };
+  return (
+    <ul className="grid gap-1.5" aria-label="Players in this room">
+      {view.room.players.map((p) => (
+        <li key={p.id} className="flex items-center gap-2 border-2 border-line-dark bg-night-3 px-3 py-2 text-left">
+          <span className={`h-2.5 w-2.5 rounded-full ${p.connected ? 'bg-[#2ecc71]' : 'bg-slate'}`} aria-label={p.connected ? 'online' : 'away'} />
+          <span className="min-w-0 flex-1 truncate font-bold">
+            {p.name}
+            {p.id === meId && <span className="font-medium text-slate"> (you)</span>}
+            {p.isHostPlayer && <span className="ml-1.5 text-xs font-extrabold uppercase text-brass-2">host</span>}
+            {p.bot && <span className="ml-1.5 text-xs font-extrabold uppercase text-slate">computer</span>}
+          </span>
+          {p.id !== meId && !p.bot && !reported.has(p.id) && (
+            <button className="text-xs font-bold underline" onClick={() => report(p.id)} aria-label={`Report ${p.name}`}>
+              Report
+            </button>
+          )}
+          {isHost && p.id !== meId && (
+            <button className="text-xs font-extrabold uppercase text-bus underline" onClick={() => void hostAction({ type: 'kick', playerId: p.id }).then((r) => { if (!r.ok) toast('error', r.error); })} aria-label={`Remove ${p.name}`}>
+              Remove
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A thin progress rail: how far the chase has got, with a diamond on every round Mr. X is shown. */
+export function RoundRail({ game }: { game: NonNullable<ClientView['room']['game']> }) {
+  const total = game.rounds;
+  const pct = Math.min(100, Math.max(0, ((game.round - 1 + (game.turn === 'mrx' ? 0 : 0.5)) / total) * 100));
+  const next = game.revealRounds.find((r) => r >= game.round);
+  return (
+    <div className="mt-2" aria-label="Round progress">
+      <div className="relative h-3 rounded-full border-2 border-ivory/40 bg-black/35">
+        <div className="absolute inset-y-0 left-0 rounded-full bg-brass transition-[width] duration-700" style={{ width: `${pct}%` }} />
+        {game.revealRounds.map((r) => (
+          <span key={r} title={`Mr. X is shown on round ${r}`} className={`absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rotate-45 border-2 ${r < game.round ? 'border-ivory bg-ivory' : 'border-ivory bg-night'}`} style={{ left: `${((r - 0.5) / total) * 100}%` }} />
+        ))}
+      </div>
+      <div className="mt-1 text-right text-[11px] font-bold uppercase tracking-wider text-slate">{next ? `Mr. X shown on round ${next}` : 'No more reveals'}</div>
+    </div>
+  );
+}
+
+const BLOCK_KEY = 'sy.blocked.v1';
+function loadBlocked(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(BLOCK_KEY) ?? '[]') as string[];
+  } catch {
+    return [];
+  }
+}
+
+/** Everybody chat. You can hide anyone's messages on your own screen ("Hide") and report them to the host. */
+export function RoomChat({ view, meId }: { view: ClientView; meId: string }) {
+  const { chat, sendChat, toast } = useGame();
+  const [text, setText] = useState('');
+  const [blocked, setBlocked] = useState<string[]>(loadBlocked);
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end' });
+  }, [chat.length]);
+  if (!view.room.chatEnabled) {
+    return <p className="panel p-3 text-sm font-semibold text-slate">Chat is switched off in this room.{view.room.hostPlayerId === meId ? ' You can turn it on in Host controls.' : ''}</p>;
+  }
+  const send = async () => {
+    const t = text.trim();
+    if (!t) return;
+    setText('');
+    const r = await sendChat(t);
+    if (!r.ok) {
+      toast('error', r.error);
+      setText(t);
+    }
+  };
+  const block = (id: string) => {
+    const next = [...new Set([...blocked, id])];
+    setBlocked(next);
+    try {
+      localStorage.setItem(BLOCK_KEY, JSON.stringify(next));
+    } catch {
+      /* ignore */
+    }
+  };
+  const shown = chat.filter((m) => !blocked.includes(m.playerId));
+  return (
+    <div className="panel flex flex-col gap-2 p-3 text-left">
+      <div className="eyebrow">Room chat</div>
+      <div className="max-h-52 min-h-20 overflow-y-auto" role="log" aria-live="polite">
+        {shown.length === 0 && <p className="text-sm text-slate">Say hello. Please keep it friendly. Links are not allowed.</p>}
+        {shown.map((m) => (
+          <div key={m.id} className="group py-0.5 text-sm">
+            <b className={m.playerId === meId ? 'text-brass-2' : ''}>{m.name}</b>: {m.text}
+            {m.playerId !== meId && (
+              <button className="ml-2 text-[11px] font-bold uppercase text-slate underline" onClick={() => block(m.playerId)} aria-label={`Hide messages from ${m.name}`}>
+                Hide
+              </button>
+            )}
+          </div>
+        ))}
+        <div ref={end} />
+      </div>
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send();
+        }}
+      >
+        <input className="input min-w-0 flex-1" value={text} maxLength={200} placeholder="Type a message" onChange={(e) => setText(e.target.value)} aria-label="Chat message" />
+        <button className="btn btn-primary !px-4" type="submit" disabled={!text.trim()}>
+          Send
+        </button>
+      </form>
+      {blocked.length > 0 && (
+        <button className="self-start text-xs font-bold underline" onClick={() => { setBlocked([]); try { localStorage.removeItem(BLOCK_KEY); } catch { /* ignore */ } }}>
+          Show hidden players again ({blocked.length})
+        </button>
+      )}
+    </div>
+  );
+}

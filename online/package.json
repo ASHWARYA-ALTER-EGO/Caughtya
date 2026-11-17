@@ -1,0 +1,26 @@
+{
+  "name": "online-scotland-yard",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Online Scotland Yard: play the hidden-movement chase game with friends from anywhere",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,client -c blue,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client && npm run build -w server",
+    "start": "npm run start -w server",
+    "test": "npm run test -w shared && npm run test -w server",
+    "smoke": "node scripts/smoke.mjs",
+    "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w client"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "puppeteer-core": "^25.17.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

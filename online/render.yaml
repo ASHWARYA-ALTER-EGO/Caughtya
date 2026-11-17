@@ -1,0 +1,16 @@
+# One-click deploy on Render (https://render.com). Free HTTPS and a domain like online-scotland-yard.onrender.com.
+services:
+  - type: web
+    name: online-scotland-yard
+    runtime: docker
+    plan: starter          # a small paid plan keeps the server awake and gives a disk for saved rooms
+    healthCheckPath: /api/health
+    envVars:
+      - key: PUBLIC_URL
+        sync: false         # set to your https address, e.g. https://play.example.com
+      - key: DATA_DIR
+        value: /data
+    disk:
+      name: rooms
+      mountPath: /data
+      sizeGB: 1

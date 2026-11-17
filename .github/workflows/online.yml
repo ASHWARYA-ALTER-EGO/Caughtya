@@ -1,0 +1,35 @@
+name: Online Scotland Yard CI
+on:
+  push:
+    paths: ['online/**', '.github/workflows/online.yml']
+  pull_request:
+    paths: ['online/**']
+defaults:
+  run:
+    working-directory: online
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: online/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Dependency audit (fails on high or critical)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Browser smoke test
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq chromium-browser >/dev/null 2>&1 || true
+          npm run smoke
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      # Render deploys from the repo by itself. This step only pings its deploy hook (set RENDER_DEPLOY_HOOK in repo secrets).
+      - name: Trigger deploy
+        run: |
+          if [ -n "${{ secrets.RENDER_DEPLOY_HOOK }}" ]; then curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"; else echo "No deploy hook set: skipping"; fi

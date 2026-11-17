@@ -1,0 +1,33 @@
+{
+  "name": "scotland-yard-offline",
+  "productName": "Scotland Yard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Scotland Yard: play the hidden-movement board game with a TV and phones, no internet needed",
+  "author": "Scotland Yard",
+  "license": "UNLICENSED",
+  "main": "main.cjs",
+  "scripts": {
+    "prepare-app": "node scripts/prepare.mjs",
+    "start": "node scripts/prepare.mjs && electron .",
+    "dist": "node scripts/prepare.mjs && electron-builder --publish never",
+    "dist:dir": "node scripts/prepare.mjs && electron-builder --dir --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8",
+    "esbuild": "^0.25.0"
+  },
+  "build": {
+    "appId": "com.example.scotlandyard.offline",
+    "productName": "Scotland Yard",
+    "asar": true,
+    "asarUnpack": ["app/**"],
+    "files": ["main.cjs", "app/**", "LICENSE.txt"],
+    "directories": { "output": "release" },
+    "win": { "target": ["nsis"], "artifactName": "ScotlandYard-Setup-${version}.${ext}" },
+    "mac": { "target": ["dmg"], "category": "public.app-category.board-games", "artifactName": "ScotlandYard-${version}.${ext}" },
+    "linux": { "target": ["AppImage"], "artifactName": "ScotlandYard-${version}.${ext}" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "license": "LICENSE.txt" }
+  }
+}

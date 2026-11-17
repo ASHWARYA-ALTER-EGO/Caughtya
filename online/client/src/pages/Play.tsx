@@ -1,0 +1,848 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { StartDraw } from '../components/StartDraw';
+import { Recap } from '../components/Recap';
+import { Coach } from '../components/Coach';
+import { PlanPanel } from '../components/PlanPanel';
+import { TeamChat, useTeamPings } from '../components/TeamChat';
+import { ReactionTray } from '../components/Reactions';
+import { ComfortButton } from '../components/Comfort';
+import { Stamp } from '../components/Stamp';
+import { RoleReveal } from '../components/RoleReveal';
+import { MrXHelper, threatsTo } from '../components/MrXHelper';
+import { haptic } from '../lib/haptics';
+import { board, possibleFromPublic, stationOn } from '@sy/shared';
+import { fun } from '../lib/fun';
+import type { ClientView, MoveOption, Ticket } from '@sy/shared';
+import { Board, Legend, type BoardHandle, type TokenSpec } from '../components/Board';
+import { Avatar, Icon, type IconName } from '../components/icons';
+import { RulesGuide } from '../components/RulesGuide';
+import { ClockRing, turnTotal } from '../components/Timer';
+import { TicketTrail } from '../components/TicketTrail';
+import { HostControls, InviteBar, PlayerList, RoomChat, RoundRail } from '../components/Online';
+import { Link } from 'react-router-dom';
+import { ChaseOverlay, useChaseCamera } from '../components/ChaseCamera';
+import { ConnectionDot, Logo, Spinner, TicketCard } from '../components/ui';
+import { detectiveColor, playerName, TICKET_HELP, TICKET_ICON, TICKET_LABEL } from '../lib/format';
+import { playTransport, sfx, transportSfx } from '../lib/sound';
+import { useGame } from '../socket';
+import { EventLog } from './TV';
+
+type Tab = 'map' | 'tickets' | 'team' | 'log' | 'trail';
+
+export default function Play() {
+  const nav = useNavigate();
+  const { view, connected, session, authState, setSession, leave } = useGame();
+
+  if (!session || session.kind !== 'player') {
+    return (
+      <Center>
+        <p className="text-slate">You are not seated in a game.</p>
+        <button className="btn btn-primary mt-4" onClick={() => nav('/join')}>
+          Join a room
+        </button>
+      </Center>
+    );
+  }
+  if (!view || view.you.kind !== 'player') {
+    return (
+      <Center>
+        <Spinner />
+        <p className="mt-3 text-sm text-slate">{!connected ? 'Reconnecting' : authState === 'failed' ? 'Your seat could not be restored.' : 'Taking your seat'}</p>
+        {authState === 'failed' && (
+          <button className="btn btn-outline mt-4" onClick={() => { setSession(null); nav('/join'); }}>
+            Join again
+          </button>
+        )}
+      </Center>
+    );
+  }
+  const me = view.room.players.find((p) => p.id === (view.you as { playerId: string }).playerId);
+  const game = view.room.game;
+  if (!me) return <Center><p>You were removed from this room.</p></Center>;
+  if (!game || game.phase === 'finished' || !(game.mrxPlayerId === me.id || game.detectives[me.id])) {
+    return <WaitingRoom view={view} meId={me.id} leave={leave} />;
+  }
+  return <Dashboard view={view} meId={me.id} />;
+}
+
+function Center({ children }: { children: React.ReactNode }) {
+  return <div className="flex min-h-full flex-col items-center justify-center p-6 text-center">{children}</div>;
+}
+
+function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; leave: () => Promise<void> }) {
+  const nav = useNavigate();
+  const me = view.room.players.find((p) => p.id === meId)!;
+  const game = view.room.game;
+  const finished = game?.phase === 'finished';
+  const [recapOpen, setRecapOpen] = useState(false);
+  const isHost = view.room.hostPlayerId === meId;
+  const iWon = finished && ((game.winner === 'mrx' && game.mrxPlayerId === meId) || (game.winner === 'detectives' && !!game.detectives[meId]));
+  if (recapOpen && game && finished) {
+    return (
+      <div className="flex h-dvh flex-col bg-night px-3 py-3">
+        <div className="mb-2 flex items-center justify-between">
+          <div className="display magic-text text-2xl">{game.winner === 'mrx' ? 'Mr. X escaped' : 'Mr. X was caught'}</div>
+          <button className="btn btn-outline !px-3" onClick={() => setRecapOpen(false)}>
+            Close
+          </button>
+        </div>
+        <Recap game={game} players={view.room.players} records={view.room.records} roomName={view.room.name} code={view.room.code} compact />
+      </div>
+    );
+  }
+  return (
+    <div className="flex min-h-full flex-col px-5 py-6">
+      <div className="flex items-center justify-between">
+        <Logo size="sm" />
+        <span className="chip">
+          <ConnectionDot on={view.room.hostConnected} /> Room {view.room.code}
+        </span>
+      </div>
+      <div className="flex flex-1 flex-col items-center justify-center text-center">
+        <Avatar id={me.avatar} size={92} tone={me.role === 'mrx' ? 'dark' : 'brass'} />
+        <h1 className="display mt-5 text-3xl">{me.name}</h1>
+        {finished ? (
+          <>
+            <p className="mt-2 text-lg text-brass">{iWon ? 'You won.' : game.winner === 'mrx' ? 'Mr. X got away.' : 'Mr. X was caught.'}</p>
+            <p className="text-sm text-slate">{game.winReason}</p>
+            <button className="btn btn-primary mt-5" onClick={() => setRecapOpen(true)}>
+              <Icon name="play" /> Replay, stats and awards
+            </button>
+            {!isHost && <p className="mt-4 text-sm text-slate">Waiting for the host to start a new game.</p>}
+            <Link to="/support" className="mt-3 text-sm font-bold underline">Enjoyed the game? Say thanks</Link>
+          </>
+        ) : !me.approved ? (
+          <p className="mt-2 text-slate">Waiting for the host to let you in.</p>
+        ) : me.role ? (
+          <>
+            <p className="mt-2 flex items-center gap-2 text-slate">
+              You will play as <Icon name={me.role === 'mrx' ? 'mrx' : 'detective'} size={16} /> <b className="text-ivory">{me.role === 'mrx' ? 'Mr. X' : 'a detective'}</b>
+            </p>
+            {!isHost && <p className="mt-4 text-sm text-slate">The host will start the game when everyone has joined.</p>}
+          </>
+        ) : (
+          <p className="mt-2 text-slate">You are in. The host will give you a role.</p>
+        )}
+        <div className="mt-6 grid w-full max-w-md gap-3">
+          <InviteBar code={view.room.code} roomName={view.room.name} />
+          <PlayerList view={view} meId={meId} isHost={isHost} />
+          <RoomChat view={view} meId={meId} />
+          {isHost && <div className="panel p-3 text-left"><HostControls view={view} meId={meId} /></div>}
+          {!isHost && !finished && !view.room.hostConnected && <p className="text-xs font-semibold text-slate">The host seems to be away. If they do not come back, the room passes to another player.</p>}
+        </div>
+      </div>
+      {!finished && me.approved && (
+        <ol className="mb-3 grid gap-2 border-[3px] border-line bg-night-2 p-3 text-left text-base font-bold" aria-label="How a turn works">
+          <li className="flex gap-3"><span className="display text-2xl text-brass">1</span> Wait until the top bar says <b>Your turn</b>.</li>
+          <li className="flex gap-3"><span className="display text-2xl text-brass">2</span> Tap a glowing station on the map, then choose a ticket.</li>
+          <li className="flex gap-3"><span className="display text-2xl text-brass">3</span> Press <b>Confirm</b>. That is your whole turn.</li>
+          <li className="text-sm font-semibold text-slate">Detectives work together to catch Mr. X, who hides. You have 45 seconds per turn.</li>
+        </ol>
+      )}
+      {!finished && (
+        <details className="panel mb-3 p-3">
+          <summary className="eyebrow cursor-pointer">While you wait: how to play</summary>
+          <div className="mt-3">
+            <RulesGuide rules={view.room.rules} compact />
+          </div>
+        </details>
+      )}
+      <button className="btn btn-outline safe-bottom" onClick={async () => { await leave(); nav('/'); }}>
+        Leave room
+      </button>
+    </div>
+  );
+}
+
+// ----------------------------------------------------------------------------------------------
+// DASHBOARD
+// ----------------------------------------------------------------------------------------------
+
+function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
+  const { move, doubleMove, toast, team, say, marks, mark, ready } = useGame();
+  const room = view.room;
+  const game = room.game!;
+  const isX = game.mrxPlayerId === meId;
+  const myTurn = game.phase === 'playing' && game.activePlayerId === meId;
+  const myStation = isX ? view.mrxPrivate?.station ?? null : game.detectives[meId].station;
+  const myTickets = isX ? view.mrxPrivate?.tickets : game.detectives[meId].tickets;
+  const options = view.legalMoves ?? [];
+  const boardRef = useRef<BoardHandle>(null);
+  const [tab, setTab] = useState<Tab>('map');
+  const [dest, setDest] = useState<number | null>(null);
+  const [ticket, setTicket] = useState<Ticket | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState(false);
+  // The host pressed Start: buzz, chime and flash so nobody misses it.
+  const [starting, setStarting] = useState(() => game.phase === 'playing' && game.round === 1 && game.mrx.log.length === 0 && game.movedThisRound.length === 0);
+  useEffect(() => {
+    if (!starting) return;
+    haptic('turn');
+    sfx.yourTurn();
+    const t = setTimeout(() => setStarting(false), 1700);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const [nudge, setNudge] = useState(false);
+  const wasMyTurn = useRef(false);
+  const seenEvents = useRef(game.events.length);
+  const [reveal, setReveal] = useState<number | null>(null);
+  const [showDetectives, setShowDetectives] = useState(true);
+  const [plan, setPlan] = useState(false);
+  const [planStation, setPlanStation] = useState<number | null>(null);
+  const [reactOpen, setReactOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [teamSeen, setTeamSeen] = useState(0);
+  const [coach, setCoach] = useState(() => {
+    try {
+      return localStorage.getItem('sy.coach.v1') !== '1';
+    } catch {
+      return true;
+    }
+  });
+  const closeCoach = () => {
+    setCoach(false);
+    try {
+      localStorage.setItem('sy.coach.v1', '1');
+    } catch {
+      /* ignore */
+    }
+  };
+  const pings = useTeamPings(team, game.detectiveOrder, room.players, !isX);
+  const [showClues, setShowClues] = useState(false);
+  const [dblAsk, setDblAsk] = useState(false);
+  // Detectives: where could Mr. X be? Worked out from the same public clues the computer players use.
+  const possibleSet = useMemo(() => (!isX && showClues ? possibleFromPublic(game, room.rules.mrxStartStations.map((id) => stationOn(room.mapId, id)), board) : undefined), [isX, showClues, game, room.rules.mrxStartStations, room.mapId]);
+  // Mr. X: which detectives could land on his station next move, and which of his options are unsafe?
+  const threats = isX && game.phase === 'playing' && view.mrxPrivate ? threatsTo(view.mrxPrivate.station, game) : [];
+  const unsafe = useMemo(() => (isX ? new Set(options.filter((o) => threatsTo(o.to, game).length > 0).map((o) => o.to)) : new Set<number>()), [options, game, isX]);
+  useEffect(() => {
+    if (isX && myTurn && threats.length > 0) haptic('danger');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myTurn, game.version]);
+  const prevTeam = useRef(team.length);
+  useEffect(() => {
+    if (team.length > prevTeam.current && team[team.length - 1]?.playerId !== meId) haptic('message');
+    prevTeam.current = team.length;
+  }, [team.length, meId]);
+
+  useEffect(() => {
+    if (game.events.length < seenEvents.current) seenEvents.current = game.events.length;
+    const fresh = game.events.slice(seenEvents.current);
+    seenEvents.current = game.events.length;
+    for (const e of fresh) {
+      if (e.type === 'mrx_revealed' && !isX) {
+        sfx.reveal();
+        haptic('reveal');
+        setReveal(e.station);
+        setTimeout(() => setReveal(null), 6000);
+      } else if (e.type === 'mrx_moved' && !e.revealed && !isX) {
+        sfx.hidden();
+        haptic('tick');
+      }
+      else if (e.type === 'detective_moved' || e.type === 'mrx_moved') {
+        playTransport(e.ticket);
+        haptic('move');
+      }
+      else if (e.type === 'game_over') {
+        const win = (e.winner === 'mrx') === isX;
+        if (win) sfx.win();
+        else sfx.lose();
+        haptic(win ? 'win' : 'lose');
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game.events.length]);
+
+  useEffect(() => {
+    if (myTurn && !wasMyTurn.current) {
+      sfx.yourTurn();
+      haptic('turn');
+      setTab('map');
+    }
+    if (!myTurn && wasMyTurn.current && myStation) {
+      const st = myStation;
+      setTimeout(() => boardRef.current?.centerOn(st), 350);
+    }
+    wasMyTurn.current = myTurn;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myTurn]);
+
+  // A new board state always starts a fresh selection: no stale highlight can survive a turn change.
+  useEffect(() => {
+    setDest(null);
+    setTicket(null);
+  }, [game.version]);
+
+  const destOptions = useMemo(() => options.filter((o) => o.to === dest), [options, dest]);
+  const destTickets = useMemo(() => {
+    const set = new Set<Ticket>();
+    for (const o of destOptions) for (const t of o.tickets) set.add(t);
+    return [...set];
+  }, [destOptions]);
+  useEffect(() => {
+    setTicket(destTickets.length === 1 ? destTickets[0] : null);
+  }, [destTickets]);
+
+  const chooseDestination = (to: number) => {
+    haptic('select');
+    setDest(to);
+    if (myStation) boardRef.current?.ensureVisible([myStation, to], 190);
+  };
+  /** Frames the player and every station they can reach, so the glowing choices are always readable. */
+  const frameOptions = () => {
+    if (!myStation) return;
+    const ids = [myStation, ...options.map((o) => o.to)];
+    if (ids.length > 1) boardRef.current?.fitStations(ids, 110);
+    else boardRef.current?.focus(myStation, 0.9);
+  };
+  const cancel = () => {
+    setDest(null);
+    setTicket(null);
+    frameOptions();
+  };
+  // Not my turn on arrival (or after a reload): open on my own station, not the whole of London.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (!myTurn && myStation) boardRef.current?.focus(myStation, 0.8);
+    }, 500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const frameKey = `${game.version}:${myTurn}:${tab}:${plan}`;
+  useEffect(() => {
+    if (!myTurn || plan || tab !== 'map') return;
+    // Twice: once the sheet has slid in, and again after layout and overlays have fully settled.
+    const t1 = setTimeout(frameOptions, 450);
+    const t2 = setTimeout(frameOptions, 1500);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [frameKey]);
+  const chosen: MoveOption | undefined = destOptions.find((o) => ticket && o.tickets.includes(ticket));
+
+  // Confirm starts a short countdown so a slip of the finger can still be undone.
+  useEffect(() => {
+    if (!pending) return;
+    const t = setTimeout(() => {
+      setPending(false);
+      void submit();
+    }, 2000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending]);
+  useEffect(() => {
+    setPending(false);
+    setNudge(false);
+  }, [game.version]);
+  // A gentle nudge if nothing has happened for a while on your turn.
+  useEffect(() => {
+    if (!myTurn || dest !== null) return setNudge(false);
+    const t = setTimeout(() => {
+      setNudge(true);
+      haptic('warn');
+    }, 30000);
+    return () => clearTimeout(t);
+  }, [myTurn, dest, game.version]);
+
+  const submit = async () => {
+    if (dest === null || !ticket || busy) return;
+    setBusy(true);
+    const r = await move(game.version, dest, ticket);
+    setBusy(false);
+    if (!r.ok) {
+      toast('error', r.error);
+      haptic('error');
+      fun.error();
+    } else {
+      haptic('confirm');
+      if (chosen?.transport === 'ferry') transportSfx.ferry();
+    }
+  };
+
+  const tokens: TokenSpec[] = game.detectiveOrder
+    .filter((id) => showDetectives || id === meId)
+    .map((id) => ({
+      id,
+      station: game.detectives[id].station,
+      color: detectiveColor(game.detectiveOrder, id),
+      label: String(game.detectiveOrder.indexOf(id) + 1),
+      kind: 'detective' as const,
+      active: id === meId,
+      callout: id === meId ? 'YOU' : undefined,
+      name: playerName(room.players, id),
+      role: id === meId ? 'You' : `Detective ${game.detectiveOrder.indexOf(id) + 1}`,
+      status: game.activePlayerId === id ? 'to move' : game.movedThisRound.includes(id) ? 'moved this round' : 'waiting',
+    }));
+  if (isX && myStation) tokens.push({ id: 'me-x', station: myStation, color: '#0a0a0a', label: 'X', kind: 'mrx', active: true, callout: 'YOU', name: 'You (Mr. X)' });
+  else if (!isX && game.mrx.lastRevealed) tokens.push({ id: 'ghost', station: game.mrx.lastRevealed.station, color: '#0a0a0a', label: 'X', kind: 'ghost', name: playerName(room.players, game.mrxPlayerId), role: `Mr. X, last revealed round ${game.mrx.lastRevealed.round}` });
+  const trail = game.mrx.log.filter((e) => e.revealed && typeof e.from === 'number').map((e) => e.from!);
+  const activeName = game.activePlayerId ? playerName(room.players, game.activePlayerId) : '';
+  const nextReveal = isX ? view.mrxPrivate?.nextReveal : game.revealRounds.filter((r) => r >= game.round)[0];
+  const revealNow = isX && game.revealRounds.includes(game.round);
+
+  const status: [IconName, string] =
+    game.phase === 'paused'
+      ? ['pause', 'The host paused the game']
+      : myTurn
+        ? isX
+          ? game.mrx.doubleMoveInProgress
+            ? ['double', 'Double move: make your second move']
+            : revealNow
+              ? ['eye', 'Your move. The station you leave is revealed']
+              : ['mrx', 'Your move. Stay hidden']
+          : ['detective', 'Your turn to move']
+        : game.turn === 'mrx'
+          ? ['mrx', isX ? 'Mr. X is moving' : 'Mr. X is making a hidden move']
+          : ['history', `Waiting for ${activeName}`];
+
+  const myAvatar = room.players.find((p) => p.id === meId)?.avatar ?? 'detective';
+  const drawKey = `sy.draw.${room.code}.${game.startedAt}.${meId}`;
+  const [drawn, setDrawn] = useState(() => {
+    try {
+      return localStorage.getItem(drawKey) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const roleKey = `sy.role.${room.code}.${game.startedAt}.${meId}`;
+  const [roleSeen, setRoleSeen] = useState(() => {
+    try {
+      return localStorage.getItem(roleKey) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const atStart = myStation !== null && game.phase === 'playing' && game.round === 1 && (isX ? game.mrx.log.length === 0 : !game.movedThisRound.includes(meId));
+  const showRole = !roleSeen && atStart;
+  const showDraw = !drawn && atStart && !showRole;
+  // Once my role card and draw are finished, computer players may begin.
+  const readySent = useRef('');
+  useEffect(() => {
+    const key = `${room.code}:${game.startedAt}`;
+    if (!showRole && !showDraw && readySent.current !== key) {
+      readySent.current = key;
+      void ready();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showRole, showDraw]);
+  const finishRole = () => {
+    setRoleSeen(true);
+    try {
+      localStorage.setItem(roleKey, '1');
+    } catch {
+      /* ignore */
+    }
+  };
+  const finishDraw = () => {
+    setDrawn(true);
+    fun.magic();
+    try {
+      localStorage.setItem(drawKey, '1');
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const [follow, setFollow] = useState(() => {
+    try {
+      return localStorage.getItem('sy.follow') !== '0';
+    } catch {
+      return true;
+    }
+  });
+  const chase = useChaseCamera({ boardRef, game, players: room.players, enabled: follow, blocked: myTurn || plan || starting || showRole || showDraw || tab !== 'map' || game.phase !== 'playing' });
+  const isHost = room.hostPlayerId === meId;
+
+  return (
+    <div className="flex h-dvh flex-col bg-night">
+      <AnimatePresence>
+        {starting && (
+          <motion.div key="starting" initial={{ opacity: 0, scale: 1.1 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[90] flex flex-col items-center justify-center bg-[#ffd600] text-center text-[#11100f]">
+            <div className="text-sm font-black uppercase tracking-[0.3em]">Get ready</div>
+            <div className="display mt-2 text-6xl">The chase begins!</div>
+            <div className="mt-3 px-8 text-lg font-semibold">Hold your phone. Your secret role is next.</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {myTurn && <div className="turn-pulse pointer-events-none fixed inset-0 z-[35]" aria-hidden />}
+      <AnimatePresence>
+        {showRole && <RoleReveal key="role" isX={isX} detectiveNumber={game.detectiveOrder.indexOf(meId) + 1} color={detectiveColor(game.detectiveOrder, meId)} rounds={game.rounds} onDone={finishRole} />}
+        {showDraw && myStation !== null && (
+          <StartDraw
+            title={isX ? 'Your secret hideout' : 'Your starting station'}
+            subtitle={isX ? 'Drawn only for you' : 'Randomised by the server'}
+            privateNote={isX ? 'Only you can see this. Do not show your screen.' : undefined}
+            items={[{ id: meId, label: playerName(room.players, meId), avatar: myAvatar, color: isX ? '#1b1b1b' : detectiveColor(game.detectiveOrder, meId), station: myStation }]}
+            onDone={finishDraw}
+          />
+        )}
+      </AnimatePresence>
+      <header className="border-b border-line bg-night-2 px-3 pb-2 pt-2">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <Avatar id={myAvatar} size={36} tone={isX ? 'dark' : 'brass'} />
+            <div>
+              <div className="text-sm font-semibold leading-tight">{playerName(room.players, meId)}</div>
+              <div className="text-xs text-slate">{isX ? 'Mr. X, the fugitive' : `Detective ${game.detectiveOrder.indexOf(meId) + 1}`}</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <ComfortButton onHelp={() => setCoach(true)} />
+            <div className="text-right">
+              <div className="eyebrow">{isX ? 'Secret' : 'Station'}</div>
+              <div className="display text-2xl leading-none text-brass-2">{myStation ?? '?'}</div>
+            </div>
+            <div className="text-right">
+              <div className="eyebrow">Round</div>
+              <div className="display text-2xl leading-none">
+                {game.round}
+                <span className="text-sm text-slate">/{game.rounds}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className={`mt-2 flex items-center gap-2 rounded-lg px-3 py-2.5 text-lg font-black leading-tight ${myTurn ? 'bg-brass text-[#1a1407]' : 'border border-line-dark bg-night-3 text-ivory'}`}>
+          <Icon name={status[0]} size={26} /> <span className="flex-1">{status[1]}</span>
+          <TicketTrail log={game.mrx.log} max={4} className="max-w-[6rem] flex-wrap" />
+          {game.turnDeadline !== null && <ClockRing deadline={game.turnDeadline} serverTime={view.serverTime} pausedAt={game.pausedAt} warning={room.rules.timer.warningSeconds} total={turnTotal(room.rules.timer, game.turn, game.mrx.doubleMoveInProgress, false)} label={myTurn ? 'your clock' : 'turn clock'} size={myTurn ? 60 : 46} sound={myTurn} />}
+        </div>
+        <RoundRail game={game} />
+      </header>
+
+      <main className="relative min-h-0 flex-1">
+        {(
+          <div className="flex h-full flex-col">
+            <div className="relative min-h-0 flex-1">
+              <Board
+                ref={boardRef}
+                touch
+                bare
+                tokens={tokens}
+                options={!plan && myTurn ? options : undefined}
+                from={!plan && myTurn ? myStation : null}
+                selected={plan ? planStation : dest}
+                explore={plan}
+                pings={pings}
+                marks={!isX ? marks : undefined}
+                possible={possibleSet}
+                onSelect={plan ? (s) => setPlanStation((c) => (c === s ? null : s)) : myTurn ? chooseDestination : undefined}
+                locateStation={myStation}
+                highlight={reveal}
+                trail={trail}
+                className="h-full w-full"
+                display={{ names: true }}
+                extraControls={
+                  <button className="btn-bare" aria-pressed={plan} onClick={() => { setPlan((p) => !p); setPlanStation(null); setDest(null); setTicket(null); }} aria-label="Station explorer">
+                    <Icon name="compass" size={24} />Explore
+                  </button>
+                }
+              />
+              <ChaseOverlay shot={chase.shot} cine={chase.cine} wipe={chase.wipe} onSkip={chase.stop} />
+              <AnimatePresence>{reactOpen && <ReactionTray isX={isX} onClose={() => setReactOpen(false)} />}</AnimatePresence>
+              <div className="pointer-events-none absolute left-2 top-2 flex max-w-[70%] flex-col gap-1.5">
+                {!isX && game.mrx.lastRevealed && <div className="panel-dark px-2.5 py-1.5 text-xs">Mr. X last seen at <b>{game.mrx.lastRevealed.station}</b> (round {game.mrx.lastRevealed.round})</div>}
+                {nextReveal && <div className="panel-dark px-2.5 py-1.5 text-xs">{isX ? 'You surface' : 'Reveal'} on round <b>{nextReveal}</b></div>}
+                {isX && threats.length > 0 && <div className="rounded-md border-2 border-bus bg-bus px-2.5 py-1.5 text-xs font-extrabold text-white">Danger: {threats.map((t) => playerName(room.players, t)).join(' and ')} can reach you next move</div>}
+                {!isX && showClues && possibleSet && <div className="panel-dark border-2 !border-[#ffb81c] px-2.5 py-1.5 text-xs">Amber rings: Mr. X could be on any of these <b>{possibleSet.size}</b> stations</div>}
+              </div>
+            </div>
+
+            {plan ? (
+              <PlanPanel
+                station={planStation}
+                myStation={myStation}
+                canGo={myTurn && planStation !== null && options.some((o) => o.to === planStation)}
+                onPick={(s) => { setPlanStation(s); boardRef.current?.focus(s, 0.75); }}
+                onGo={() => { const to = planStation; setPlan(false); setPlanStation(null); if (to !== null) chooseDestination(to); }}
+                onPing={isX ? undefined : async () => { if (planStation === null) return; const r = await say(`Look at station ${planStation}`, planStation); if (r.ok) toast('success', 'Pinged your team'); else toast('error', r.error); }}
+                onMark={isX ? undefined : (m) => { if (planStation !== null) void mark(planStation, m); }}
+                mark={planStation !== null ? marks[String(planStation)] : undefined}
+                onClose={() => { setPlan(false); setPlanStation(null); }}
+              />
+            ) : myTurn ? (
+              <motion.div initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="rounded-t-2xl border-t border-line-dark bg-night-2 px-3 pb-2 pt-2 shadow-[0_-12px_30px_-12px_rgba(0,0,0,0.8)]">
+                {dest === null ? (
+                  <>
+                    <p className="mb-2 text-base font-extrabold text-ivory">
+                      {nudge ? 'Take your time. ' : ''}Tap a glowing station on the map
+                    </p>
+                    <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
+                      {groupOptions(options).map((g) => (
+                        <button key={g.to} className={`flex min-h-[64px] shrink-0 flex-col items-center gap-1.5 rounded-lg border-2 bg-night-3 px-4 py-2 active:bg-night-4 ${unsafe.has(g.to) ? 'border-bus' : 'border-line-dark'}`} onClick={() => chooseDestination(g.to)}>
+                          <span className="display text-2xl leading-none">{g.to}</span>
+                          {unsafe.has(g.to) && <span className="text-xs font-extrabold uppercase text-bus">Danger</span>}
+                          <span className="flex gap-1">
+                            {g.tickets.map((t) => (
+                              <Stamp key={t} kind={t} size={20} />
+                            ))}
+                          </span>
+                        </button>
+                      ))}
+                      {options.length === 0 && <div className="text-sm text-slate">No legal moves. The host may skip your turn.</div>}
+                    </div>
+                    {isX && view.canDoubleMove && (
+                      <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-brass/40 bg-brass/10 px-3 py-2">
+                        <span className="text-sm text-ivory">Double move: two moves in a row.</span>
+                        <button
+                          className="btn btn-brass !min-h-[44px] shrink-0 !px-3 text-sm"
+                          disabled={busy}
+                          onClick={async () => {
+                            setBusy(true);
+                            const r = await doubleMove(game.version);
+                            setBusy(false);
+                            if (!r.ok) toast('error', r.error);
+                          }}
+                        >
+                          <Icon name="double" size={14} /> Use
+                        </button>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-sm font-bold uppercase text-slate">Go to</span>
+                        <span className="display text-4xl leading-none text-brass-2">{dest}</span>
+                      </div>
+                      <button className="text-sm font-extrabold underline" onClick={cancel} disabled={busy || pending}>
+                        Pick another
+                      </button>
+                    </div>
+                    <div className={`grid gap-2 ${destTickets.length > 2 ? 'grid-cols-3' : destTickets.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                      {destTickets.map((t) => (
+                        <div key={t}>
+                          <TicketCard ticket={t} count={myTickets?.[t] ?? 0} selected={ticket === t} onClick={() => { haptic('select'); setTicket(t); }} compact />
+                          <div className="mt-1 text-center text-xs font-semibold text-slate">{TICKET_HELP[t].short}</div>
+                        </div>
+                      ))}
+                    </div>
+                    {(
+                      <button className="btn btn-primary mt-2 w-full !min-h-[56px] text-lg" disabled={busy || !ticket} onClick={() => { haptic('confirm'); void submit(); }}>
+                        {busy ? <><Spinner /> Sending move</> : ticket ? <><Icon name="confirm" /> Confirm: go to {dest}</> : 'Choose a ticket'}
+                      </button>
+                    )}
+                    {isX && ticket === 'black' && <p className="mt-2 text-center text-xs text-slate">Detectives will only see a black ticket.</p>}
+                  </>
+                )}
+              </motion.div>
+            ) : (
+              game.phase !== 'finished' && (
+                <div className="border-t border-line bg-night-2 px-4 py-3 text-center text-sm text-slate">
+                  {game.phase === 'paused' ? 'Paused by the host.' : <>Waiting for <b className="text-ivory">{game.turn === 'mrx' && !isX ? 'Mr. X' : activeName || 'the next player'}</b>. Your move options will glow on the map when it is your turn.</>}
+                </div>
+              )
+            )}
+          </div>
+        )}
+
+        {tab !== 'map' && (
+          <div className="absolute inset-0 z-30 flex flex-col bg-night">
+            <div className="flex items-center justify-between border-b border-line px-4 py-3">
+              <h2 className="display text-2xl">{tab === 'tickets' ? 'Your tickets' : tab === 'team' ? 'Detective team chat' : tab === 'trail' ? 'My moves' : 'What happened'}</h2>
+              <button className="btn btn-outline !min-h-0 !px-3 !py-2" onClick={() => setTab('map')}>
+                <Icon name="cancel" size={16} /> Back to map
+              </button>
+            </div>
+            <div className="min-h-0 flex-1">
+        {tab === 'tickets' && myTickets && (
+          <div className="h-full overflow-y-auto p-4 scrollbar-thin">
+            <h2 className="eyebrow">Your tickets</h2>
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              {(['taxi', 'bus', 'underground'] as Ticket[]).map((t) => (
+                <TicketCard key={t} ticket={t} count={myTickets[t]} />
+              ))}
+              {isX && (
+                <>
+                  <TicketCard ticket="black" count={myTickets.black} />
+                  <TicketCard ticket="double" count={myTickets.double} />
+                </>
+              )}
+            </div>
+            <h2 className="eyebrow mt-6">What each ticket does</h2>
+            <ul className="mt-2 space-y-2">
+              {(isX ? (['taxi', 'bus', 'underground', 'black', 'double'] as Ticket[]) : (['taxi', 'bus', 'underground'] as Ticket[])).map((t) => (
+                <li key={t} className="flex gap-3 rounded-lg border border-line-dark bg-night-3 p-3">
+                  <Stamp kind={t} size={36} />
+                  <div className="text-sm">
+                    <div className="font-bold">{TICKET_LABEL[t]} <span className="font-medium text-slate">· {TICKET_HELP[t].short}</span></div>
+                    <div className="text-slate">{TICKET_HELP[t].long}</div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            {isX && view.mrxPrivate && (
+              <>
+                <h2 className="eyebrow mt-6">Your secret route</h2>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {view.mrxPrivate.log.length === 0 && <span className="text-sm text-slate">No moves yet.</span>}
+                  {view.mrxPrivate.log.map((e) => (
+                    <span key={e.round} className={`ticket ticket-${e.ticket} !flex-row items-center gap-1 px-2 py-1 text-xs font-semibold ${e.revealed ? 'outline outline-2 outline-brass' : ''}`} title={`Round ${e.round}${e.revealed ? ` (detectives saw you leave ${e.from})` : ''}`}>
+                      {e.round}: <Icon name={TICKET_ICON[e.ticket]} size={13} /> {e.from} to {e.station}
+                    </span>
+                  ))}
+                </div>
+                <p className="mt-3 text-xs text-slate">Brass outline: on that round the detectives were shown the station you left. Reveal rounds: {game.revealRounds.join(', ')}.</p>
+              </>
+            )}
+            <h2 className="eyebrow mt-6">Detectives</h2>
+            <ul className="mt-2 grid gap-1.5">
+              {game.detectiveOrder.map((id, i) => (
+                <li key={id} className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${id === meId ? 'border-brass bg-brass/10' : 'border-line bg-night-3'}`}>
+                  <span className="h-3.5 w-3.5 rounded-full" style={{ background: detectiveColor(game.detectiveOrder, id) }} />
+                  <span className="font-semibold">{i + 1}. {playerName(room.players, id)}</span>
+                  <span className="ml-auto text-slate">station {game.detectives[id].station}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6"><Legend /></div>
+            <h2 className="eyebrow mt-6">Rule pointers</h2>
+            <div className="mt-2"><RulesGuide rules={room.rules} compact /></div>
+          </div>
+        )}
+
+        {tab === 'trail' && isX && <MrXHelper view={view} />}
+
+        {tab === 'team' && !isX && (
+          <TeamChat
+            team={team}
+            meId={meId}
+            players={room.players}
+            order={game.detectiveOrder}
+            onSend={async (t) => { const r = await say(t); if (!r.ok) toast('error', r.error); }}
+            onLook={(s) => { setTab('map'); setPlan(true); setPlanStation(s); setTimeout(() => boardRef.current?.focus(s, 0.8), 150); }}
+          />
+        )}
+
+        {tab === 'log' && (
+          <div className="h-full overflow-y-auto p-4 scrollbar-thin">
+            <EventLog events={game.events} players={room.players} limit={80} dark />
+          </div>
+        )}
+            </div>
+          </div>
+        )}
+      </main>
+
+      <nav className="grid shrink-0 grid-cols-4 border-t-[3px] border-ivory/80 bg-night-2 pb-[env(safe-area-inset-bottom)]" aria-label="Game menu">
+        {(
+          [
+            ['map', 'Map', 'map', false, 0],
+            ['tickets', 'Tickets', 'ticket', false, 0],
+            ...(isX ? [['trail', 'My moves', 'mrx', threats.length > 0, 0]] : [['team', 'Team chat', 'users', false, Math.max(0, team.length - teamSeen)]]),
+          ] as Array<[Tab, string, IconName, boolean, number]>
+        ).map(([id, label, icon, danger, unread]) => (
+          <button
+            key={id}
+            aria-current={tab === id}
+            onClick={() => {
+              setMoreOpen(false);
+              setTab(id);
+              if (id === 'team') setTeamSeen(team.length);
+              if (id === 'map') boardRef.current?.fit();
+            }}
+            className={`relative flex flex-col items-center gap-0.5 py-2 text-[12px] font-extrabold uppercase ${tab === id && !moreOpen ? 'bg-brass text-[#1a1407]' : 'text-ivory'}`}
+          >
+            <Icon name={icon} size={24} />
+            {label}
+            {(danger || unread > 0) && (
+              <span className="absolute right-[22%] top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-night bg-bus px-1 text-xs font-black text-white">{unread > 0 ? unread : '!'}</span>
+            )}
+          </button>
+        ))}
+        <button aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)} className={`flex flex-col items-center gap-0.5 py-2 text-[12px] font-extrabold uppercase ${moreOpen ? 'bg-brass text-[#1a1407]' : 'text-ivory'}`}>
+          <Icon name="settings" size={24} />
+          More
+        </button>
+      </nav>
+
+      <AnimatePresence>
+        {moreOpen && (
+          <>
+            <motion.div key="more-bg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-40 bg-black/60" onClick={() => setMoreOpen(false)} />
+            <motion.div key="more" initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 60, opacity: 0 }} className="panel-dark fixed inset-x-0 bottom-0 z-50 max-h-[80dvh] overflow-y-auto rounded-t-2xl p-3 pb-6">
+              <div className="mb-2 flex items-center justify-between">
+                <div className="display text-2xl">More</div>
+                <button className="btn-icon !h-9 !w-9" aria-label="Close" onClick={() => setMoreOpen(false)}>
+                  <Icon name="cancel" size={16} />
+                </button>
+              </div>
+              <div className="grid gap-2">
+                {(
+                  [
+                    ['compass', 'Where could I go?', 'Tap stations to see their connections', () => { setPlan(true); setPlanStation(null); setDest(null); setTicket(null); setTab('map'); }, false],
+                    ...(!isX ? [['eye', showClues ? 'Hide: where could Mr. X be?' : 'Where could Mr. X be?', 'Rings the stations he might be on', () => setShowClues((v) => !v), showClues] as const, ['users', showDetectives ? 'Hide other detectives' : 'Show other detectives', 'Declutter the map', () => setShowDetectives((v) => !v), false] as const] : []),
+                    ['history', 'What happened so far', 'Every move, in order', () => setTab('log'), false],
+                    ['badge', 'Cheer or groan', 'Everyone in the room sees it', () => setReactOpen(true), false],
+                    ['camera', follow ? 'Follow the action: on' : 'Follow the action: off', 'The map zooms to each move you are watching', () => { const v = !follow; setFollow(v); if (!v) chase.stop(); try { localStorage.setItem('sy.follow', v ? '1' : '0'); } catch { /* ignore */ } }, follow],
+                    ['legend', 'How to play', 'A quick reminder of the rules', () => setCoach(true), false],
+                  ] as Array<readonly [IconName, string, string, () => void, boolean]>
+                ).map(([icon, title, hint, fn, on]) => (
+                  <button key={title} onClick={() => { fn(); setMoreOpen(false); }} className={`flex items-center gap-3 rounded-lg border-2 px-3 py-3 text-left ${on ? 'border-brass bg-brass/20' : 'border-line-dark bg-night-3'}`}>
+                    <Icon name={icon} size={26} />
+                    <span className="min-w-0">
+                      <span className="block text-base font-extrabold">{title}</span>
+                      <span className="block text-xs text-slate">{hint}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <div className="mt-4"><RoomChat view={view} meId={meId} /></div>
+              <div className="mt-4"><div className="eyebrow mb-1">Players</div><PlayerList view={view} meId={meId} isHost={isHost} /></div>
+              {isHost && <div className="mt-4"><HostControls view={view} meId={meId} /></div>}
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {dblAsk && (
+          <motion.div key="dbl" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[58] flex items-center justify-center bg-black/70 p-5">
+            <div className="panel w-full max-w-sm p-5 text-center">
+              <Icon name="double" size={40} className="mx-auto text-brass" />
+              <h2 className="display mt-2 text-2xl">Play a double move?</h2>
+              <p className="mt-2 text-sm text-slate">You will make two moves in a row before the detectives move. You have {view.mrxPrivate?.tickets.double ?? 0} double ticket{(view.mrxPrivate?.tickets.double ?? 0) === 1 ? '' : 's'} left.</p>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <button className="btn btn-outline" onClick={() => setDblAsk(false)}>
+                  Not now
+                </button>
+                <button
+                  className="btn btn-primary"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    const r = await doubleMove(game.version);
+                    setBusy(false);
+                    setDblAsk(false);
+                    if (!r.ok) {
+                      toast('error', r.error);
+                      haptic('error');
+                    } else haptic('confirm');
+                  }}
+                >
+                  <Icon name="double" /> Use it
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>{coach && !showDraw && !showRole && <Coach isX={isX} onClose={closeCoach} />}</AnimatePresence>
+    </div>
+  );
+}
+
+function groupOptions(options: MoveOption[]): Array<{ to: number; tickets: Ticket[] }> {
+  const m = new Map<number, Set<Ticket>>();
+  for (const o of options) {
+    const s = m.get(o.to) ?? new Set<Ticket>();
+    for (const t of o.tickets) s.add(t);
+    m.set(o.to, s);
+  }
+  return [...m.entries()].map(([to, set]) => ({ to, tickets: [...set] })).sort((a, b) => a.to - b.to);
+}
