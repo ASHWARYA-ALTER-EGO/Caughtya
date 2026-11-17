@@ -507,7 +507,7 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
           setReveal(null);
           if (!cineRef.current) boardRef.current?.fit();
         }, 7000);
-      } else if (e.type === 'mrx_moved' && !e.revealed) sfx.hidden();
+      } else if (e.type === 'mrx_moved' && !e.revealed) (game.revealRounds.includes(e.round + 1) ? sfx.sonar() : sfx.hidden());
       else if (e.type === 'timer_grace') fun.warn();
       else if (e.type === 'paused') fun.bloop();
       else if (e.type === 'resumed') fun.magic();

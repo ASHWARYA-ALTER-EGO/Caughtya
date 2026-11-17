@@ -47,6 +47,8 @@ export interface BoardHandle {
    */
   cameraTo: (target: number | 'center' | null, mult: number, ms: number, overshoot?: boolean) => Promise<void>;
   cancelCamera: () => void;
+  /** The station under a screen point (within a finger-sized radius), or null. With `onlyReachable`, only glowing ones count. */
+  stationAt: (clientX: number, clientY: number, onlyReachable?: boolean) => number | null;
 }
 
 export interface DisplaySettings {
@@ -366,6 +368,10 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
   const zoomLabel = useRef<HTMLDivElement>(null);
   const cur = useRef<Transform>({ tx: 0, ty: 0, s: 0.3 });
   const goal = useRef<Goal | null>(null);
+  const stationAtRef = useRef<(x: number, y: number, only: boolean) => number | null>(() => null);
+  const pressTimer = useRef<number | null>(null);
+  const peeked = useRef(false);
+  const [peek, setPeek] = useState<number | null>(null);
   const raf = useRef<number | null>(null);
   const lastT = useRef(0);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -643,7 +649,7 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
     [animateTo],
   );
 
-  useImperativeHandle(ref, () => ({ zoomIn: () => zoomCenter(1.45), zoomOut: () => zoomCenter(1 / 1.45), fit: () => { interacted.current = false; intent.current = null; fit(true); }, focus, centerOn, ensureVisible, fitStations, cameraTo, cancelCamera }), [zoomCenter, fit, focus, centerOn, ensureVisible, fitStations, cameraTo, cancelCamera]);
+  useImperativeHandle(ref, () => ({ zoomIn: () => zoomCenter(1.45), zoomOut: () => zoomCenter(1 / 1.45), fit: () => { interacted.current = false; intent.current = null; fit(true); }, focus, centerOn, ensureVisible, fitStations, cameraTo, cancelCamera, stationAt: (x: number, y: number, only = true) => stationAtRef.current(x, y, only) }), [zoomCenter, fit, focus, centerOn, ensureVisible, fitStations, cameraTo, cancelCamera]);
 
   useEffect(() => {
     fit(false);
@@ -708,6 +714,31 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
     return m;
   }, [effectiveOptions]);
 
+  // Finger-sized hit test in map coordinates: a tap near a glowing station counts even if it misses the small circle.
+  stationAtRef.current = (cx, cy, only) => {
+    const r = stageRef.current?.getBoundingClientRect();
+    if (!r) return null;
+    const c = cur.current;
+    const wx = (cx - r.left - c.tx) / c.s;
+    const wy = (cy - r.top - c.ty) / c.s;
+    let best: number | null = null;
+    let bd = (touch ? 26 : 14) / c.s;
+    for (const st of board.data.stations) {
+      if (only && !reachable.has(st.id)) continue;
+      const d = Math.hypot(st.x - wx, st.y - wy);
+      if (d < bd) {
+        bd = d;
+        best = st.id;
+      }
+    }
+    return best;
+  };
+  const clearPress = () => {
+    if (pressTimer.current !== null) window.clearTimeout(pressTimer.current);
+    pressTimer.current = null;
+  };
+  useEffect(() => clearPress, []);
+
   // Momentum: a quick flick keeps gliding and slows down smoothly, like a native map.
   const vel = useRef({ vx: 0, vy: 0, t: 0, x: 0, y: 0 });
   const glide = useRef<number | null>(null);
@@ -746,11 +777,30 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
     }
     goal.current = null; // a touch interrupts any glide
     intent.current = null;
+    setPeek(null);
+    peeked.current = false;
+    clearPress();
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const pts = [...pointers.current.values()];
     const mid = pts.length > 1 ? { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 } : { ...pts[0] };
     const dist = pts.length > 1 ? Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) : 0;
     gesture.current = { start: { ...cur.current }, dist, mid, moved: false };
+    if (pts.length === 1) {
+      const px = e.clientX;
+      const py = e.clientY;
+      // Press and hold on a station to see everywhere it connects to.
+      pressTimer.current = window.setTimeout(() => {
+        pressTimer.current = null;
+        const g = gesture.current;
+        if (!g || g.moved || pointers.current.size !== 1) return;
+        const id = stationAtRef.current(px, py, false);
+        if (id === null) return;
+        peeked.current = true;
+        g.moved = true; // the release must not count as a tap
+        haptic('select');
+        setPeek(id);
+      }, 450);
+    }
   };
   const onPointerMove = (e: React.PointerEvent) => {
     const g = gesture.current;
@@ -761,7 +811,10 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
     if (pts.length === 1) {
       const dx = pts[0].x - g.mid.x;
       const dy = pts[0].y - g.mid.y;
-      if (Math.abs(dx) + Math.abs(dy) > 5) g.moved = true;
+      if (Math.abs(dx) + Math.abs(dy) > 8) {
+        g.moved = true;
+        clearPress();
+      }
       if (g.moved) {
         interacted.current = true;
         const now = performance.now();
@@ -788,6 +841,7 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
   };
   const onPointerUp = (e: React.PointerEvent) => {
     pointers.current.delete(e.pointerId);
+    clearPress();
     const g = gesture.current;
     if (pointers.current.size === 0) {
       if (g && !g.moved) {
@@ -795,7 +849,11 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
         const el = (document.elementFromPoint(e.clientX, e.clientY) ?? (e.target as Element)) as Element;
         const tokenEl = el.closest?.('[data-token]');
         const stationEl = el.closest?.('[data-station]');
-        const id = stationEl ? Number(stationEl.getAttribute('data-station')) : NaN;
+        let id = stationEl ? Number(stationEl.getAttribute('data-station')) : NaN;
+        if (!tokenEl && !reachable.has(id)) {
+          const near = stationAtRef.current(e.clientX, e.clientY, true);
+          if (near !== null) id = near;
+        }
         if (tokenEl) {
           const tid = tokenEl.getAttribute('data-token')!;
           setTokenSel((c) => (c === tid ? null : tid));
@@ -810,7 +868,7 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
           zoomAt(e.clientX - r.left, e.clientY - r.top, 1.9);
         } else setTokenSel(null);
         lastTap.current = now;
-      } else if (g && e.pointerType !== 'mouse' && performance.now() - vel.current.t < 90 && Math.hypot(vel.current.vx, vel.current.vy) > 0.15) {
+      } else if (g && !peeked.current && e.pointerType !== 'mouse' && performance.now() - vel.current.t < 90 && Math.hypot(vel.current.vx, vel.current.vy) > 0.15) {
         startGlide(vel.current.vx, vel.current.vy);
       }
       gesture.current = null;
@@ -837,6 +895,21 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
         <img src={night ? IMG_NIGHT : IMG_DAY} width={W} height={H} alt="" draggable={false} decoding="async" />
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
           {!PRINTED && <RouteLayer illumination={disp.illumination} visible={disp.transports} subdued={subdued} easy={easy} lite />}
+          {peek !== null && board.stations.get(peek) && (
+            <g pointerEvents="none">
+              <circle cx={board.stations.get(peek)!.x} cy={board.stations.get(peek)!.y} r={R + 14} fill="none" stroke="#ffffff" strokeWidth={7} />
+              {board.neighbours(peek).map((n, i) => {
+                const to = board.stations.get(n.to);
+                const from = board.stations.get(peek);
+                return to && from ? (
+                  <g key={`${n.to}-${n.transport}-${i}`}>
+                    <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke={TRANSPORT_COLOR[n.transport]} strokeWidth={8} strokeLinecap="round" opacity={0.85} />
+                    <circle cx={to.x} cy={to.y} r={R + 8} fill="none" stroke={TRANSPORT_COLOR[n.transport]} strokeWidth={8} />
+                  </g>
+                ) : null;
+              })}
+            </g>
+          )}
           {trailPts.length > 1 && <path d={trailPts.map((p, i) => `${i ? 'L' : 'M'} ${p.x} ${p.y}`).join(' ')} fill="none" stroke="#eee9d7" strokeWidth={6} strokeDasharray="14 14" opacity={0.8} />}
           {trailPts.map((p, i) => (
             <g key={i} transform={`translate(${p.x + R + 8} ${p.y - R - 4})`}>
@@ -877,6 +950,29 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
         <button className={btn} onClick={() => setLegendOpen((v) => !v)} aria-pressed={legendOpen} aria-label="Legend" title="Legend"><Icon name="legend" />{cap('Key')}</button>
         {extraControls}
       </div>
+
+      {peek !== null && (
+        <div className="panel-dark absolute left-1/2 top-2 z-20 w-[min(92%,22rem)] -translate-x-1/2 p-3 text-sm" onPointerDown={(e) => e.stopPropagation()} role="status">
+          <div className="flex items-center justify-between gap-2">
+            <b className="display text-xl">Station {peek} connects to</b>
+            <button className="btn-bare !min-h-[40px] !min-w-[40px]" aria-label="Close" onClick={() => setPeek(null)}>
+              <Icon name="cancel" size={18} />
+            </button>
+          </div>
+          <ul className="mt-1 space-y-1">
+            {(['taxi', 'bus', 'underground', 'ferry'] as Transport[]).map((t) => {
+              const list = [...new Set(board.neighbours(peek).filter((n) => n.transport === t).map((n) => n.to))].sort((a, b) => a - b);
+              return list.length ? (
+                <li key={t} className="flex items-center gap-2">
+                  <span className="inline-block h-3 w-3 rounded-full" style={{ background: TRANSPORT_COLOR[t] }} />
+                  <span className="w-24 font-bold capitalize">{t}</span>
+                  <span>{list.join(', ')}</span>
+                </li>
+              ) : null;
+            })}
+          </ul>
+        </div>
+      )}
 
       {selToken && (
         <div className="panel-dark absolute bottom-2 left-2 flex items-center gap-3 p-3 text-sm" onPointerDown={(e) => e.stopPropagation()}>

@@ -24,11 +24,14 @@ import { ConnectionDot, Logo, Spinner, TicketCard } from '../components/ui';
 import { detectiveColor, playerName, TICKET_HELP, TICKET_ICON, TICKET_LABEL } from '../lib/format';
 import { playTransport, sfx, transportSfx } from '../lib/sound';
 import { useGame } from '../socket';
+import { useKeepAwake } from '../lib/wake';
+import { DragTickets } from '../components/DragTickets';
 import { EventLog } from './TV';
 
 type Tab = 'map' | 'tickets' | 'team' | 'log' | 'trail';
 
 export default function Play() {
+  useKeepAwake();
   const nav = useNavigate();
   const { view, connected, session, authState, setSession, leave } = useGame();
 
@@ -273,11 +276,15 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
     for (const o of destOptions) for (const t of o.tickets) set.add(t);
     return [...set];
   }, [destOptions]);
+  const droppedTicket = useRef<Ticket | null>(null);
   useEffect(() => {
-    setTicket(destTickets.length === 1 ? destTickets[0] : null);
+    const dropped = droppedTicket.current;
+    droppedTicket.current = null;
+    setTicket(dropped && destTickets.includes(dropped) ? dropped : destTickets.length === 1 ? destTickets[0] : null);
   }, [destTickets]);
 
   const chooseDestination = (to: number) => {
+    droppedTicket.current = null;
     haptic('select');
     setDest(to);
     if (myStation) boardRef.current?.ensureVisible([myStation, to], 190);
@@ -564,6 +571,25 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                       ))}
                       {options.length === 0 && <div className="text-sm text-slate">No legal moves. The host may skip your turn.</div>}
                     </div>
+                    {options.length > 0 && (
+                      <DragTickets
+                        tickets={[...new Set(options.flatMap((o) => o.tickets))].filter((t) => t !== 'double')}
+                        counts={myTickets ?? {}}
+                        onDrop={(t, x, y) => {
+                          const to = boardRef.current?.stationAt(x, y, true) ?? null;
+                          if (to === null || !options.some((o) => o.to === to && o.tickets.includes(t))) {
+                            haptic('error');
+                            return false;
+                          }
+                          haptic('confirm');
+                          droppedTicket.current = t;
+                          setDest(to);
+                          setTicket(t);
+                          if (myStation) boardRef.current?.ensureVisible([myStation, to], 190);
+                          return true;
+                        }}
+                      />
+                    )}
                     {isX && view.canDoubleMove && (
                       <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-brass/40 bg-brass/10 px-3 py-2">
                         <span className="text-sm text-ivory">Double move: two moves in a row.</span>

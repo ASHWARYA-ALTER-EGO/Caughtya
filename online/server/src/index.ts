@@ -81,7 +81,7 @@ export function createApp(dataDir = dataDirDefault()) {
   app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     res.setHeader('Content-Security-Policy', CSP);
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
@@ -140,6 +140,12 @@ export function createApp(dataDir = dataDirDefault()) {
   } else {
     app.get('/', (_req, res) => res.type('text').send('Scotland Yard server is running. Start the client (npm run dev -w client) or build it.'));
   }
+
+  // Never show stack traces or internals to the outside, whatever NODE_ENV is.
+  app.use((err: { status?: number; statusCode?: number }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    const status = err.status ?? err.statusCode ?? 500;
+    res.status(status >= 400 && status < 600 ? status : 500).json({ ok: false, error: status === 413 ? 'Too large' : 'Bad request' });
+  });
 
   // ---------- helpers ----------
   const roomChannel = (code: string) => `room:${code}`;
@@ -256,6 +262,7 @@ export function createApp(dataDir = dataDirDefault()) {
     socket.on(
       'host:create',
       guarded(async (p: { roomName?: string; mapId?: unknown; rules?: unknown; seasonGames?: unknown }) => {
+        if (!createLimit.take(socket.data.ip)) return fail('You have made a lot of rooms. Please wait a little before making another.');
         const made = rooms.create(p?.roomName, p?.mapId, p?.rules, p?.seasonGames);
         if (!made.ok) return fail(made.error);
         const room = made.room;

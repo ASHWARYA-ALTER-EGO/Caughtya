@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Icon, type IconName } from './icons';
 import { usePref } from '../lib/prefs';
-import { haptic, hapticsEnabled, hapticsSupported, setHapticsEnabled } from '../lib/haptics';
+import { haptic, hapticStrength, hapticsEnabled, hapticsHelp, hapticsSupported, setHapticStrength, setHapticsEnabled, type Strength } from '../lib/haptics';
 import { setSoundEnabled, soundEnabled } from '../lib/sound';
 
 function Seg({ value, options, onChange, label }: { value: string; options: Array<[string, string]>; onChange: (v: string) => void; label: string }) {
@@ -21,6 +21,7 @@ function Seg({ value, options, onChange, label }: { value: string; options: Arra
 export function SoundAndVibration() {
   const [sound, setSound] = useState(soundEnabled());
   const [vib, setVib] = useState(hapticsEnabled());
+  const [strength, setStrength] = useState<Strength>(hapticStrength());
   const card = (on: boolean, label: string, hint: string, icon: IconName, set: () => void) => (
     <button type="button" role="switch" aria-checked={on} onClick={set} className={`flex items-center gap-3 border-[3px] border-[#11100f] px-3 py-3 text-left text-[#11100f] ${on ? 'bg-[#ffe500] shadow-[4px_4px_0_#11100f]' : 'bg-[#fffaf0]'}`}>
       <Icon name={icon} size={28} />
@@ -43,6 +44,28 @@ export function SoundAndVibration() {
           setVib(!vib);
           if (!vib) haptic('success');
         })}
+      {hapticsSupported() && vib && (
+        <div className="grid gap-2">
+          <Seg
+            label="Vibration strength"
+            value={strength}
+            onChange={(v) => {
+              setHapticStrength(v as Strength);
+              setStrength(v as Strength);
+              haptic('turn');
+            }}
+            options={[
+              ['gentle', 'Gentle'],
+              ['normal', 'Normal'],
+              ['strong', 'Strong'],
+            ]}
+          />
+          <button type="button" className="btn btn-outline !min-h-[44px] text-sm" onClick={() => haptic('turn')}>
+            Test vibration
+          </button>
+        </div>
+      )}
+      {hapticsHelp() && <p className="text-xs font-semibold opacity-80">{hapticsHelp()}</p>}
     </div>
   );
 }

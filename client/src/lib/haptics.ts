@@ -85,8 +85,37 @@ function iosTap() {
   }
 }
 
+export type Strength = 'gentle' | 'normal' | 'strong';
+const STRENGTH_KEY = 'sy.haptics.strength';
+const FACTOR: Record<Strength, number> = { gentle: 0.6, normal: 1, strong: 1.7 };
+export function hapticStrength(): Strength {
+  try {
+    const v = localStorage.getItem(STRENGTH_KEY);
+    if (v === 'gentle' || v === 'normal' || v === 'strong') return v;
+  } catch {
+    /* ignore */
+  }
+  return 'normal';
+}
+export function setHapticStrength(v: Strength) {
+  try {
+    localStorage.setItem(STRENGTH_KEY, v);
+  } catch {
+    /* ignore */
+  }
+}
+
 export function hapticsSupported(): boolean {
   return typeof navigator !== 'undefined' && (typeof navigator.vibrate === 'function' || /iPhone|iPad/.test(navigator.userAgent));
+}
+
+/** Why vibration may not be working, in plain words. Null when the phone looks capable. */
+export function hapticsHelp(): string | null {
+  if (typeof navigator === 'undefined') return null;
+  if (typeof matchMedia === 'function' && !matchMedia('(pointer: coarse)').matches) return null; // laptops: nothing to explain
+  if (/iPhone|iPad/.test(navigator.userAgent)) return 'iPhones give a light tap only (Safari does not allow full vibration). Make sure Settings, Sounds and Haptics, System Haptics is on and Low Power Mode is off.';
+  if (typeof navigator.vibrate !== 'function') return 'This browser does not allow vibration. On Android, try Chrome.';
+  return 'If you feel nothing: turn off silent or Do Not Disturb, check the phone Vibration setting is on, and try Strong.';
 }
 
 /** Plays a haptic pattern. Safe to call anywhere; does nothing where it is unsupported or switched off. */
@@ -95,7 +124,8 @@ export function haptic(kind: Haptic) {
   const pattern = PATTERNS[kind];
   try {
     if (typeof navigator.vibrate === 'function') {
-      navigator.vibrate(pattern);
+      const f = FACTOR[hapticStrength()];
+      navigator.vibrate(pattern.map((ms, i) => (i % 2 === 0 ? Math.round(ms * f) : ms)));
       return;
     }
   } catch {

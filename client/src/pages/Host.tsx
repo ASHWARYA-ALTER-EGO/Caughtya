@@ -81,13 +81,14 @@ export default function Host() {
     [...new Set(reveals.split(/[^0-9]+/).filter(Boolean).map(Number))].filter((n) => n >= 1 && n <= rules.rounds).sort((a, b) => a - b);
 
   const [joinUrl, setJoinUrl] = useState('');
-  const [net, setNet] = useState<{ joinBase: string; count: number } | null>(null);
+  const [net, setNet] = useState<{ joinBase: string; count: number; options: Array<{ name: string; address: string }> } | null>(null);
+  const [copied, setCopied] = useState(false);
   useEffect(() => {
     fetch('/api/info')
       .then((r) => r.json())
       .then((j) => {
         setJoinUrl(publicJoinUrl(`${String(j.joinBase).replace(/\/$/, '')}/join`));
-        setNet({ joinBase: String(j.joinBase), count: Array.isArray(j.interfaces) ? j.interfaces.length : 0 });
+        setNet({ joinBase: String(j.joinBase), count: Array.isArray(j.interfaces) ? j.interfaces.length : 0, options: Array.isArray(j.interfaces) ? j.interfaces : [] });
       })
       .catch(() => setJoinUrl(`${window.location.origin}/join`));
   }, []);
@@ -318,11 +319,46 @@ export default function Host() {
                   {net.count > 0 ? <>Phones on the same Wi-Fi can open <span className="font-mono">{net.joinBase.replace(/^https?:\/\//, '')}</span></> : 'This laptop is not on a Wi-Fi or network. Connect it first, then reload this page.'}
                 </div>
               )}
+              {joinUrl && (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-outline !px-3 text-sm"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(joinUrl).then(() => {
+                        setCopied(true);
+                        setTimeout(() => setCopied(false), 2000);
+                      });
+                    }}
+                  >
+                    {copied ? 'Copied' : 'Copy the join link'}
+                  </button>
+                  {net && net.options.length > 1 && (
+                    <label className="flex items-center gap-2 text-sm font-bold">
+                      Network:
+                      <select
+                        className="input !w-auto !py-1 text-sm"
+                        aria-label="Which network phones should use"
+                        value={joinUrl.replace(/^https?:\/\//, '').replace(/[:/].*$/, '')}
+                        onChange={(e) => setJoinUrl(joinUrl.replace(/\/\/[^:/]+/, `//${e.target.value}`))}
+                      >
+                        {net.options.map((o) => (
+                          <option key={o.address} value={o.address}>
+                            {o.name} ({o.address})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                </div>
+              )}
               <details className="mt-2">
                 <summary className="cursor-pointer text-sm font-extrabold uppercase">Phone cannot open the page?</summary>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-sm font-semibold">
                   <li>The phone and this laptop must be on the same Wi-Fi (not a guest network, and mobile data off).</li>
-                  <li>If Windows asks about Node.js or the firewall, choose Allow on private networks.</li>
+                  <li>If Windows asked about the firewall and you pressed Cancel, open Windows Security, Firewall and network protection, Allow an app through firewall, and tick Private for this game (or Node.js).</li>
+                  <li>If the QR code does not work, pick another network above (the one with your Wi-Fi name) or copy the link and send it to the phone.</li>
+                  <li>Some routers block phones from talking to computers (called AP or client isolation). Try a phone hotspot or switch it off in the router.</li>
                   <li>Type the address by hand with http, not https.</li>
                   <li>Switch off any VPN on the laptop.</li>
                 </ul>

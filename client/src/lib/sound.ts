@@ -243,6 +243,8 @@ export const sfx = {
     tone(330, 0.5, 'sawtooth', 0.05, 0.08);
     tone(440, 0.8, 'triangle', 0.07, 0.16);
   }),
+  /** Mr. X has just moved and shows himself next round: three rising pings, like a sonar closing in. */
+  sonar: () => [0, 0.34, 0.62].forEach((d, i) => tone(520 + i * 160, 0.22, 'sine', 0.06, d)),
   join: clip('join', () => {
     tone(740, 0.08, 'sine', 0.05);
     tone(988, 0.14, 'sine', 0.05, 0.09);
