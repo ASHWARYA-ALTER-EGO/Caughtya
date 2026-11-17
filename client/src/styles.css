@@ -360,6 +360,8 @@ html[data-theme='brutal'] .magic-text {
   filter: none;
   animation: none;
   background-image: linear-gradient(transparent 62%, #ffd600 62%, #ffd600 92%, transparent 92%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 html[data-theme='brutal'] .scrollbar-thin::-webkit-scrollbar-thumb { background: #0a110f; border-radius: 0; }
 html[data-theme='brutal'] .sidebar { border-left: 3px solid #0a110f; }
@@ -389,9 +391,7 @@ html[data-theme='brutal'] :is(.rounded, .rounded-sm, .rounded-md, .rounded-lg, .
   gap: 1px;
   width: 3.6rem;
   padding: 6px 0;
-  background: rgb(255 255 255 / 0.2);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background: rgb(12 38 28 / 0.62);
   border: 1px solid rgb(255 255 255 / 0.4);
   border-radius: 14px;
   box-shadow: 0 2px 10px rgb(0 0 0 / 0.25);
@@ -580,20 +580,27 @@ html[data-contrast='on'] .panel, html[data-contrast='on'] .panel-dark, html[data
 html[data-contrast='on'][data-theme='london'] { --color-slate: #f5f0e4; --color-line: #fff; --color-line-dark: #fff; }
 button, [role='button'], select { min-height: 44px; }
 .btn-bare { min-height: 48px; min-width: 48px; }
-@keyframes turn-pulse { 0%, 100% { box-shadow: inset 0 0 0 0 rgba(255, 214, 0, 0); } 50% { box-shadow: inset 0 0 0 10px rgba(255, 214, 0, 0.9); } }
-.turn-pulse { animation: turn-pulse 1.4s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .turn-pulse { animation: none; box-shadow: inset 0 0 0 8px rgba(255, 214, 0, 0.9); } }
+/* Pulse by fading a ready-made ring in and out. Animating opacity stays on the GPU; animating box-shadow repainted the panel every frame. */
+.turn-pulse { position: relative; }
+.turn-pulse::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 8px rgba(255, 214, 0, 0.9); opacity: 0; animation: turn-pulse 1.4s ease-in-out infinite; }
+@keyframes turn-pulse { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .turn-pulse::after { animation: none; opacity: 1; } }
 
 /* ---------- premium polish: depth, light, motion ---------- */
 @keyframes rise { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: none; } }
-.panel, .panel-dark { animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+/* Panels appear without a slide-in: it replayed on every re-render and made the TV feel busy. */
 @keyframes sheen { from { transform: translateX(-120%) skewX(-20deg); } to { transform: translateX(260%) skewX(-20deg); } }
 .btn-primary { position: relative; overflow: hidden; }
 .btn-primary::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent); transform: translateX(-120%) skewX(-20deg); pointer-events: none; }
-.btn-primary:hover::before { animation: sheen 0.7s ease; }
+
 .btn:active, .btn-icon:active { transform: translateY(2px) scale(0.98); }
 .map-stage { box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.35), inset 0 0 0 3px rgba(0, 0, 0, 0.8); }
 html[data-theme='london'] .panel, html[data-theme='london'] .panel-dark { background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 40%); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(0, 0, 0, 0.5); }
 html[data-theme='london'] .display { text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55); }
 html[data-theme='london'] body { background-image: radial-gradient(ellipse at 50% 0%, #1d6a49 0%, #0b3a26 55%, #07281a 100%); }
 @media (prefers-reduced-motion: reduce) { .panel, .panel-dark { animation: none; } .btn-primary:hover::before { animation: none; } }
+
+/* Big screens (a TV or a large monitor): scale every rem-based size up so the room can read it from the sofa. */
+@media (min-width: 1700px) { html { font-size: 118%; } }
+@media (min-width: 2400px) { html { font-size: 150%; } }
+

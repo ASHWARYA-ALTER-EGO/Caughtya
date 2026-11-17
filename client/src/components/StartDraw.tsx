@@ -53,7 +53,7 @@ export function StartDraw({ items, title, subtitle, privateNote, onDone }: { ite
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-[radial-gradient(circle_at_50%_30%,var(--color-night-4),var(--color-night)_70%)] p-5">
       <motion.div initial={{ scale: 0.9, y: 18 }} animate={{ scale: 1, y: 0 }} className="w-full max-w-xl text-center">
         <div className="eyebrow">{subtitle}</div>
-        <h2 className="display magic-text mt-1 text-4xl">{title}</h2>
+        <h2 className="display mt-1 text-4xl md:text-5xl"><span className="magic-text">{title}</span></h2>
         <div className="mt-6 flex flex-col gap-3">
           {items.map((it, i) => (
             <div key={it.id} ref={(el) => { refs.current[i] = el; }} className={`panel-dark flex items-center gap-4 px-4 py-3 ${i < locked ? 'ring-2 ring-brass/70' : ''}`}>
@@ -69,11 +69,11 @@ export function StartDraw({ items, title, subtitle, privateNote, onDone }: { ite
           ))}
         </div>
         {privateNote && done && (
-          <p className="mt-4 flex items-center justify-center gap-2 text-sm text-ferry">
+          <p className="mt-4 flex items-center justify-center gap-2 text-sm font-semibold text-slate">
             <Icon name="eye" size={16} /> {privateNote}
           </p>
         )}
-        <button className="btn btn-primary mt-6 text-base" disabled={!done} onClick={onDone}>
+        <button className="btn btn-primary mt-6 !min-h-[56px] !px-8 text-lg" disabled={!done} onClick={onDone}>
           <Icon name="confirm" /> {done ? 'Begin the chase' : 'Drawing'}
         </button>
       </motion.div>

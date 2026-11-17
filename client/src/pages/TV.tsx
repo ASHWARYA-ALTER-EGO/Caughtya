@@ -713,47 +713,41 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
             <div className="pointer-events-none absolute left-1/2 top-4 z-[60] -translate-x-1/2 border-[3px] border-[#11100f] bg-[#ffd600] px-5 py-2 text-lg font-black uppercase text-[#11100f] shadow-[5px_5px_0_#11100f]">{cineNote}</div>
           )}
           <ChaseOverlay shot={chase.shot} cine={chase.cine} wipe={chase.wipe} onSkip={chase.stop} />
-          <div className={`pointer-events-none absolute left-14 top-2 flex max-w-[60%] flex-col items-start gap-2 ${chase.cine ? 'opacity-0' : ''}`}>
-            <div className={`panel-dark px-4 py-2.5 ${slow ? 'turn-pulse !border-brass' : ''}`}>
-              {game.phase === 'paused' ? (
-                <div className="display flex items-center gap-2 text-2xl text-brass-2"><Icon name="pause" /> Paused</div>
-              ) : game.turn === 'mrx' ? (
-                <div>
-                  <div className="eyebrow !text-base">Round {game.round} of {game.rounds}</div>
-                  <div className="display flex items-center gap-3 text-4xl">
-                    <Icon name="mrx" size={36} className="text-brass" /> Mr. X is moving{game.mrx.doubleMoveInProgress ? ' (double move)' : ''}
-                  </div>
-                </div>
-              ) : (
-                <div>
-                  <div className="eyebrow !text-base">Round {game.round} of {game.rounds} · detectives</div>
-                  <div className="display flex items-center gap-3 text-4xl">
-                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border-2 border-ivory text-lg font-black text-white" style={{ background: active ? detectiveColor(game.detectiveOrder, active.id) : '#888', textShadow: '0 0 3px #000' }}>{active ? game.detectiveOrder.indexOf(active.id) + 1 : ''}</span>
-                    {active?.name ?? ''} to move
-                  </div>
-                </div>
-              )}
+          <div className={`pointer-events-none absolute left-16 top-3 flex max-w-[62%] flex-col items-start gap-2.5 ${chase.cine ? 'opacity-0' : ''}`}>
+            <div className={`panel-dark flex items-center gap-5 px-5 py-3 ${slow ? 'turn-pulse !border-brass' : ''}`}>
+              <div className="min-w-0">
+                {game.phase === 'paused' ? (
+                  <div className="display flex items-center gap-2 text-3xl text-brass-2"><Icon name="pause" /> Paused</div>
+                ) : game.turn === 'mrx' ? (
+                  <>
+                    <div className="eyebrow !text-sm">Round {game.round} of {game.rounds}</div>
+                    <div className="display flex items-center gap-3 text-4xl leading-none">
+                      <Icon name="mrx" size={34} className="text-brass" /> Mr. X moves{game.mrx.doubleMoveInProgress ? ', twice' : ''}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="eyebrow !text-sm">Round {game.round} of {game.rounds} · detectives</div>
+                    <div className="display flex items-center gap-3 text-4xl leading-none">
+                      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-ivory text-lg font-black text-white" style={{ background: active ? detectiveColor(game.detectiveOrder, active.id) : '#888', textShadow: '0 0 3px #000' }}>{active ? game.detectiveOrder.indexOf(active.id) + 1 : ''}</span>
+                      <span className="truncate">{active?.name ?? ''}</span>
+                    </div>
+                  </>
+                )}
+                {nextReveal && game.phase !== 'paused' && <div className="mt-1.5 text-sm font-semibold text-ivory/70">Mr. X shows himself on round {nextReveal}</div>}
+              </div>
+              {game.turnDeadline !== null && <ClockRing deadline={game.turnDeadline} serverTime={view.serverTime} pausedAt={game.pausedAt} warning={room.rules.timer.warningSeconds} total={turnTotal(room.rules.timer, game.turn, game.mrx.doubleMoveInProgress, false)} label="turn clock" size={76} sound />}
             </div>
-            {isHost && game.phase === 'playing' && (
-              <div className="pointer-events-auto flex gap-2">
-                <button className="btn btn-outline !min-h-[44px] !px-3 text-sm" onClick={() => act({ type: 'skipTurn' })}>
-                  <Icon name="skip" size={16} /> {game.turn === 'mrx' ? 'Auto-play Mr. X' : `Skip ${active?.name ?? 'turn'}`}
-                </button>
-                <button className="btn btn-outline !min-h-[44px] !px-3 text-sm" onClick={() => act({ type: 'pause' })}>
-                  <Icon name="pause" size={16} /> Pause
-                </button>
+            {game.mrx.log.length > 0 && (
+              <div className="panel-dark flex items-center gap-3 px-4 py-2">
+                <span className="text-xs font-bold uppercase tracking-widest text-ivory/70">Mr. X used</span>
+                <TicketTrail log={game.mrx.log} max={8} className="max-w-[16rem] flex-wrap" />
               </div>
             )}
             {gap !== null && game.phase === 'playing' && (
               <div className="panel-dark flex items-center gap-3 px-4 py-2">
                 <span className="display text-5xl leading-none text-brass-2">{gap}</span>
-                <span className="text-lg font-bold leading-tight">{gap === 0 ? 'A detective is on his last seen station' : `step${gap === 1 ? '' : 's'} from the nearest detective to where Mr. X was last seen`}</span>
-              </div>
-            )}
-            {game.turnDeadline !== null && (
-              <div className="panel-dark flex items-center gap-3 px-4 py-2">
-                <TicketTrail log={game.mrx.log} max={6} className="max-w-[9rem] flex-wrap" />
-                <ClockRing deadline={game.turnDeadline} serverTime={view.serverTime} pausedAt={game.pausedAt} warning={room.rules.timer.warningSeconds} total={turnTotal(room.rules.timer, game.turn, game.mrx.doubleMoveInProgress, false)} label="turn clock" size={84} sound />
+                <span className="text-base font-bold leading-tight">{gap === 0 ? 'A detective is on his last seen station' : `step${gap === 1 ? '' : 's'} from the nearest detective to where Mr. X was last seen`}</span>
               </div>
             )}
             {explore && (
@@ -762,6 +756,17 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
               </div>
             )}
           </div>
+          {!chase.cine && !focusMode && <PlayerStrip game={game} room={room} />}
+          {isHost && game.phase === 'playing' && !chase.cine && !focusMode && (
+            <div className="absolute bottom-3 right-3 z-20 flex gap-2">
+              <button className="btn btn-outline !min-h-[48px] !bg-forest/90 !px-4 !text-ivory" onClick={() => act({ type: 'skipTurn' })}>
+                <Icon name="skip" size={18} /> {game.turn === 'mrx' ? "Play Mr. X's move" : `Skip ${active?.name ?? 'turn'}`}
+              </button>
+              <button className="btn btn-outline !min-h-[48px] !bg-forest/90 !px-4 !text-ivory" onClick={() => act({ type: 'pause' })}>
+                <Icon name="pause" size={18} /> Pause
+              </button>
+            </div>
+          )}
           {focusMode && (
             <button className="btn btn-outline absolute bottom-3 left-3 !bg-forest/90 !text-ivory" onClick={exitMapFocus}>
               <Icon name="exitFullscreen" /> Exit full-screen map
@@ -769,20 +774,21 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
           )}
         </div>
 
-        {!focusMode && <aside className={`sidebar flex shrink-0 overflow-hidden border-l border-forest-3 bg-forest ${open ? 'w-[400px]' : 'w-14'}`}>
-          <nav className="flex w-14 shrink-0 flex-col items-center gap-1 border-r border-forest-3 py-2">
+        {!focusMode && <aside className={`sidebar flex shrink-0 overflow-hidden border-l border-forest-3 bg-forest ${open ? 'w-[420px]' : 'w-[4.2rem]'}`}>
+          <nav className="flex w-[4.2rem] shrink-0 flex-col items-center gap-1 border-r border-forest-3 py-2">
             <button className="btn-icon !h-10 !w-10 !border-forest-3 !bg-forest-3 !text-ivory" onClick={() => setOpen(open ? null : 'status')} aria-label={open ? 'Collapse sidebar' : 'Expand sidebar'} title={open ? 'Collapse' : 'Expand'}>
               <Icon name={open ? 'expand' : 'collapse'} size={18} />
             </button>
             <div className="my-1 h-px w-8 bg-forest-3" />
             {railItems.map(([tab, icon, label]) => (
-              <button key={tab} className="btn-icon !h-10 !w-10 !border-transparent !bg-transparent !text-ivory/80 hover:!bg-forest-3" aria-pressed={open === tab} onClick={() => setOpen(open === tab ? null : tab)} aria-label={label} title={label}>
-                <Icon name={icon} size={18} />
+              <button key={tab} className="flex h-[3.4rem] w-[3.1rem] flex-col items-center justify-center gap-0.5 rounded-md border-2 border-transparent text-ivory/80 hover:bg-forest-3 aria-pressed:border-brass aria-pressed:bg-forest-3 aria-pressed:text-ivory" aria-pressed={open === tab} onClick={() => setOpen(open === tab ? null : tab)} aria-label={label} title={label}>
+                <Icon name={icon} size={20} />
+                <span className="text-[10px] font-extrabold uppercase leading-none">{label}</span>
               </button>
             ))}
           </nav>
           {open && (
-            <div className="flex min-h-0 w-[344px] flex-col gap-3 overflow-y-auto p-3 scrollbar-thin">
+            <div className="flex min-h-0 w-[348px] flex-col gap-3 overflow-y-auto p-3 scrollbar-thin">
               {open === 'status' && (
                 <>
                   <Section dark title="Mr. X travel log">
@@ -1137,5 +1143,46 @@ function GameOver({ view, isHost, act }: { view: ClientView; isHost: boolean; ac
         </Suspense>
       </div>
     </motion.div>
+  );
+}
+
+/** Everyone's position at a glance along the bottom of the map, so nobody has to open a side panel to see whose turn it is. */
+function PlayerStrip({ game, room }: { game: NonNullable<ClientView['room']['game']>; room: ClientView['room'] }) {
+  const mrx = room.players.find((p) => p.id === game.mrxPlayerId);
+  return (
+    <div className="pointer-events-none absolute bottom-3 left-16 z-20 flex max-w-[calc(100%-26rem)] flex-wrap gap-2">
+      {game.detectiveOrder.map((id, i) => {
+        const d = game.detectives[id];
+        const p = room.players.find((x) => x.id === id);
+        const on = game.activePlayerId === id;
+        const t = d.tickets;
+        return (
+          <div key={id} className={`panel-dark flex items-center gap-2.5 px-3 py-2 ${on ? '!border-brass shadow-[0_0_0_2px_var(--color-brass)]' : 'opacity-90'}`}>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-ivory text-base font-black text-white" style={{ background: detectiveColor(game.detectiveOrder, id), textShadow: '0 0 3px #000' }}>
+              {i + 1}
+            </span>
+            <div className="min-w-0 leading-tight">
+              <div className="flex items-center gap-1.5 text-sm font-extrabold">
+                <span className="max-w-[8rem] truncate">{p?.name ?? '?'}</span>
+                <ConnectionDot on={!!p?.connected} />
+              </div>
+              <div className="text-xs font-semibold text-ivory/70">
+                {d.stuck ? 'Stuck' : `Station ${d.station}`}
+                {t ? ` · ${t.taxi} taxi ${t.bus} bus ${t.underground} metro` : ''}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+      <div className="panel-dark flex items-center gap-2.5 px-3 py-2">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-brass bg-black text-brass">
+          <Icon name="mrx" size={18} />
+        </span>
+        <div className="leading-tight">
+          <div className="text-sm font-extrabold">{mrx?.name ?? 'Mr. X'}</div>
+          <div className="text-xs font-semibold text-ivory/70">{game.mrx.lastRevealed ? `Last seen: station ${game.mrx.lastRevealed.station}` : 'Not seen yet'}</div>
+        </div>
+      </div>
+    </div>
   );
 }

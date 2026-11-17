@@ -77,7 +77,7 @@ try {
   check('home screen shows the title', (await text(tv)).includes('scotland'));
   check('home screen has a QR code', (await tv.$('.qr-box svg')) !== null);
   await tv.goto(`${BASE}/host`, { waitUntil: 'networkidle2' });
-  check('setup offers 45 second turns', await tv.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim().toLowerCase() === '45s' && b.className.includes('btn-primary'))));
+  check('setup offers 45 second turns', await tv.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim().toLowerCase() === '45 sec' && b.getAttribute('aria-checked') === 'true')));
 
   // 2. Create a room
   check('create room', await click(tv, 'Create room'));

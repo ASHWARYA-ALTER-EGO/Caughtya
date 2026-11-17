@@ -10,6 +10,7 @@ const TV = lazy(() => import('./pages/TV'));
 const Join = lazy(() => import('./pages/Join'));
 const Play = lazy(() => import('./pages/Play'));
 const Practice = lazy(() => import('./pages/Practice'));
+const About = lazy(() => import('./pages/About'));
 
 export default function App() {
   const game = useGameProvider();
@@ -39,6 +40,7 @@ export default function App() {
         <Route path="/join/:code?" element={<Join />} />
         <Route path="/play" element={<Play />} />
         <Route path="/learn" element={<Practice />} />
+        <Route path="/about" element={<About />} />
         <Route path="/watch/:code" element={<TV spectator />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

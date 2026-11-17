@@ -213,7 +213,9 @@ export default function Landing() {
 
         <footer>
           <span>Scotland Yard · The chase begins here</span>
-          <span>Hidden movement · Ticket economy · Scheduled reveals</span>
+          <span>
+            <a href="/about" style={{ color: 'inherit' }}>About and support</a>
+          </span>
         </footer>
       </div>
 

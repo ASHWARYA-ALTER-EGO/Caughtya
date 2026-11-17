@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Icon, type IconName } from './icons';
 import { usePref } from '../lib/prefs';
 import { haptic, hapticStrength, hapticsEnabled, hapticsHelp, hapticsSupported, setHapticStrength, setHapticsEnabled, type Strength } from '../lib/haptics';
-import { setSoundEnabled, soundEnabled } from '../lib/sound';
+import { playTransport, setSoundEnabled, setSoundMix, soundEnabled, soundMix, type SoundMix } from '../lib/sound';
 
 function Seg({ value, options, onChange, label }: { value: string; options: Array<[string, string]>; onChange: (v: string) => void; label: string }) {
   return (
@@ -22,6 +22,7 @@ export function SoundAndVibration() {
   const [sound, setSound] = useState(soundEnabled());
   const [vib, setVib] = useState(hapticsEnabled());
   const [strength, setStrength] = useState<Strength>(hapticStrength());
+  const [mix, setMix] = useState<SoundMix>(soundMix());
   const card = (on: boolean, label: string, hint: string, icon: IconName, set: () => void) => (
     <button type="button" role="switch" aria-checked={on} onClick={set} className={`flex items-center gap-3 border-[3px] border-[#11100f] px-3 py-3 text-left text-[#11100f] ${on ? 'bg-[#ffe500] shadow-[4px_4px_0_#11100f]' : 'bg-[#fffaf0]'}`}>
       <Icon name={icon} size={28} />
@@ -38,6 +39,25 @@ export function SoundAndVibration() {
         setSoundEnabled(!sound);
         setSound(!sound);
       })}
+      {sound && (
+        <div>
+          <div className="eyebrow mb-1.5">Vehicle sounds</div>
+          <Seg
+            label="Vehicle sounds"
+            value={mix}
+            onChange={(v) => {
+              setSoundMix(v as SoundMix);
+              setMix(v as SoundMix);
+              if (v !== 'off') playTransport('taxi', true);
+            }}
+            options={[
+              ['full', 'Full'],
+              ['calm', 'Calm'],
+              ['off', 'Off'],
+            ]}
+          />
+        </div>
+      )}
       {hapticsSupported() &&
         card(vib, 'Vibration', 'Buzz when it is your turn', 'phone', () => {
           setHapticsEnabled(!vib);

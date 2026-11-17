@@ -237,7 +237,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
         haptic('tick');
       }
       else if (e.type === 'detective_moved' || e.type === 'mrx_moved') {
-        playTransport(e.ticket);
+        playTransport(e.ticket, e.type === 'detective_moved' ? e.playerId === meId : isX);
         haptic('move');
       }
       else if (e.type === 'game_over') {
@@ -590,20 +590,33 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                         }}
                       />
                     )}
-                    {isX && view.canDoubleMove && (
-                      <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-brass/40 bg-brass/10 px-3 py-2">
-                        <span className="text-sm text-ivory">Double move: two moves in a row.</span>
+                    {isX && (
+                      <div className="mt-2 grid grid-cols-2 gap-2">
+                        <div className="flex items-center gap-2 rounded-lg border-2 border-line-dark bg-night-3 px-3 py-2">
+                          <Stamp kind="black" size={26} />
+                          <span className="leading-tight">
+                            <span className="block text-sm font-extrabold">Black x{myTickets?.black ?? 0}</span>
+                            <span className="block text-[11px] text-slate">Hides which vehicle</span>
+                          </span>
+                        </div>
                         <button
-                          className="btn btn-brass !min-h-[44px] shrink-0 !px-3 text-sm"
-                          disabled={busy}
+                          type="button"
+                          disabled={busy || !view.canDoubleMove}
+                          aria-label="Use a double move ticket"
+                          className={`flex items-center gap-2 rounded-lg border-2 px-3 py-2 text-left transition-colors ${view.canDoubleMove ? 'border-brass bg-brass/15 active:bg-brass/30' : 'border-line-dark bg-night-3 opacity-60'}`}
                           onClick={async () => {
+                            haptic('confirm');
                             setBusy(true);
                             const r = await doubleMove(game.version);
                             setBusy(false);
                             if (!r.ok) toast('error', r.error);
                           }}
                         >
-                          <Icon name="double" size={14} /> Use
+                          <span className="flex h-[26px] w-[37px] shrink-0 items-center justify-center rounded border-2 border-brass bg-night text-sm font-black text-brass-2">2x</span>
+                          <span className="leading-tight">
+                            <span className="block text-sm font-extrabold">Double move x{myTickets?.double ?? 0}</span>
+                            <span className="block text-[11px] text-slate">{view.canDoubleMove ? 'Tap: two moves in a row' : game.mrx.doubleMoveInProgress ? 'In use now' : 'Not available'}</span>
+                          </span>
                         </button>
                       </div>
                     )}

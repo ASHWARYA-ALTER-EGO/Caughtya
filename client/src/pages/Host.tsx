@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { publicJoinUrl } from '../lib/format';
 import { useNavigate } from 'react-router-dom';
@@ -11,12 +11,13 @@ import { emitAck, useGame } from '../socket';
 
 const SETUP_KEY = 'sy.setup.v1';
 
-const PRESETS: Array<[string, Partial<Rules>]> = [
-  ['Official · 24 rounds', { rounds: 24, revealRounds: [3, 8, 13, 18, 24] }],
-  ['Classic · 22 rounds', { rounds: 22, revealRounds: [3, 8, 13, 18] }],
-  ['Quick · 12 rounds', { rounds: 12, revealRounds: [2, 5, 8, 12] }],
+/** The three lengths people actually ask for. Each is a rounds count plus the rounds on which Mr. X shows himself. */
+const LENGTHS: Array<{ id: string; title: string; time: string; note: string; patch: Partial<Rules> }> = [
+  { id: 'quick', title: 'Short', time: 'about 25 min', note: '12 rounds', patch: { rounds: 12, revealRounds: [2, 5, 8, 12] } },
+  { id: 'classic', title: 'Classic', time: 'about 40 min', note: '22 rounds', patch: { rounds: 22, revealRounds: [3, 8, 13, 18] } },
+  { id: 'official', title: 'Full board game', time: 'about 50 min', note: '24 rounds, as in the box', patch: { rounds: 24, revealRounds: [3, 8, 13, 18, 24] } },
 ];
-
+const TIMES = [30, 45, 60, 90];
 const THUMB: Record<MapId, string> = { classic: '/pop/prev-classic.png', illustrated: '/pop/prev-illustrated.png' };
 
 interface Setup {
@@ -55,17 +56,33 @@ function Num({ label, value, onChange, min = 0, max = 99, suffix }: { label: str
   );
 }
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+/** One numbered step. The number tells people where they are; the title says what to decide. */
+function Step({ n, title, hint, children }: { n: number; title: string; hint?: string; children: React.ReactNode }) {
   return (
     <section className="panel p-5">
-      <h2 className="pop-tag">{title}</h2>
-      {hint && <p className="mt-0.5 text-xs text-slate">{hint}</p>}
+      <header className="flex items-baseline gap-3">
+        <span className="display text-3xl leading-none text-[#11100f]/40" aria-hidden>
+          {n}
+        </span>
+        <div>
+          <h2 className="text-xl font-black leading-tight">{title}</h2>
+          {hint && <p className="text-sm text-slate">{hint}</p>}
+        </div>
+      </header>
       <div className="mt-4">{children}</div>
     </section>
   );
 }
 
-/** Sets up the whole game (map, rounds, tickets, timer) before the room exists, then opens the TV screen. */
+function Pick({ on, onClick, children, className = '' }: { on: boolean; onClick: () => void; children: React.ReactNode; className?: string }) {
+  return (
+    <button type="button" role="radio" aria-checked={on} onClick={onClick} className={`min-h-[52px] border-[3px] border-[#11100f] px-3 py-2 text-left transition-[background-color,box-shadow] duration-150 ${on ? 'bg-[#ffe500] shadow-[3px_3px_0_#11100f]' : 'bg-[#fffaf0] hover:bg-[#fff3c2]'} ${className}`}>
+      {children}
+    </button>
+  );
+}
+
+/** Sets up the whole game before the room exists, then opens the TV screen. The common choices come first; the rest is folded away. */
 export default function Host() {
   const nav = useNavigate();
   const { setSession, connected, toast } = useGame();
@@ -81,22 +98,37 @@ export default function Host() {
     [...new Set(reveals.split(/[^0-9]+/).filter(Boolean).map(Number))].filter((n) => n >= 1 && n <= rules.rounds).sort((a, b) => a - b);
 
   const [joinUrl, setJoinUrl] = useState('');
-  const [net, setNet] = useState<{ joinBase: string; count: number; options: Array<{ name: string; address: string }> } | null>(null);
+  const [net, setNet] = useState<{ joinBase: string; options: Array<{ name: string; address: string }> } | null>(null);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     fetch('/api/info')
       .then((r) => r.json())
       .then((j) => {
         setJoinUrl(publicJoinUrl(`${String(j.joinBase).replace(/\/$/, '')}/join`));
-        setNet({ joinBase: String(j.joinBase), count: Array.isArray(j.interfaces) ? j.interfaces.length : 0, options: Array.isArray(j.interfaces) ? j.interfaces : [] });
+        setNet({ joinBase: String(j.joinBase), options: Array.isArray(j.interfaces) ? j.interfaces : [] });
       })
       .catch(() => setJoinUrl(`${window.location.origin}/join`));
   }, []);
-  const [customTimer, setCustomTimer] = useState(false);
+
+  const lengthId = LENGTHS.find((l) => l.patch.rounds === rules.rounds && JSON.stringify(l.patch.revealRounds) === JSON.stringify(rules.revealRounds))?.id ?? 'custom';
+  const timerOn = rules.timer.enabled;
+  const preset = timerOn && TIMES.includes(rules.timer.detectiveSeconds) && rules.timer.detectiveSeconds === rules.timer.mrxSeconds;
+  const mapLabel = MAP_OPTIONS.find((m) => m.id === setup.mapId)?.label ?? '';
+
+  const summary = useMemo(
+    () => [
+      ['Map', mapLabel],
+      ['Length', `${rules.rounds} rounds, Mr. X shows on ${rules.revealRounds.join(', ') || 'none'}`],
+      ['Turn clock', timerOn ? `${rules.timer.detectiveSeconds} seconds` : 'None'],
+      ['Format', setup.seasonGames ? `${setup.seasonGames} games, points add up` : 'One game'],
+    ],
+    [mapLabel, rules.rounds, rules.revealRounds, rules.timer.detectiveSeconds, timerOn, setup.seasonGames],
+  );
+
   const create = async () => {
     if (busy) return;
     const finalRules: Rules = { ...rules, revealRounds: parseReveals() };
-    if (finalRules.revealRounds.length === 0) return toast('error', 'Pick at least one reveal round, for example 3, 8, 13, 18, 24');
+    if (finalRules.revealRounds.length === 0) return toast('error', 'Pick at least one round where Mr. X shows himself, for example 3, 8, 13, 18, 24.');
     setBusy(true);
     try {
       localStorage.setItem(SETUP_KEY, JSON.stringify({ ...setup, rules: finalRules }));
@@ -118,27 +150,33 @@ export default function Host() {
     else nav(`/tv/${code}`, { replace: true });
   };
 
+  const createButton = (
+    <button className="pop-cta yellow w-full !px-6 whitespace-nowrap" onClick={create} disabled={!connected || busy}>
+      {busy ? <Spinner /> : 'Create room'}
+    </button>
+  );
+
   return (
     <div className="pop pop-page">
       <PopBackdrop />
       <div className="fixed right-3 top-3 z-20">
         <ComfortButton />
       </div>
-      <div className="pop-content mx-auto w-full max-w-5xl px-4 py-8">
-        <img src="/pop/logo.png" alt="Scotland Yard" className="h-24 w-auto" draggable={false} />
-        <h1 className="display mt-4 text-5xl text-white" style={{ textShadow: '4px 4px 0 var(--pop-pink)' }}>
-          Set up the game
+      <div className="pop-content mx-auto w-full max-w-5xl px-4 pb-28 pt-8 lg:pb-10">
+        <img src="/pop/logo.png" alt="Scotland Yard" className="h-20 w-auto" draggable={false} />
+        <h1 className="display mt-3 text-5xl text-white" style={{ textShadow: '4px 4px 0 var(--pop-pink)' }}>
+          New game
         </h1>
-        <p className="mt-3 inline-block max-w-2xl border-[3px] border-[#11100f] bg-[#fffaf0] px-3 py-2 text-sm font-semibold text-[#11100f] shadow-[4px_4px_0_#11100f]">Open this page on the laptop connected to the TV. Choose everything now, then players join from their phones by scanning a QR code. You can still adjust rules in the lobby.</p>
+        <p className="mt-3 inline-block max-w-xl border-[3px] border-[#11100f] bg-[#fffaf0] px-3 py-2 text-sm font-semibold text-[#11100f] shadow-[4px_4px_0_#11100f]">Run this on the laptop that is plugged into the TV. The usual settings are already chosen, so you can press Create room straight away.</p>
 
-        <div className="mt-6 grid gap-5 lg:grid-cols-2">
+        <div className="mt-6 grid items-start gap-5 lg:grid-cols-[1fr_20rem]">
           <div className="flex flex-col gap-5">
-            <Section title="Game name">
-              <input className="input" value={setup.name} onChange={(e) => setSetup({ ...setup, name: e.target.value })} maxLength={40} />
-            </Section>
-
-            <Section title="Map" hint="Everyone plays on the map you choose here.">
-              <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Map">
+            <Step n={1} title="Name it and pick a map">
+              <label className="block">
+                <span className="eyebrow">Game name</span>
+                <input className="input mt-1" value={setup.name} onChange={(e) => setSetup({ ...setup, name: e.target.value })} maxLength={40} />
+              </label>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Map">
                 {MAP_OPTIONS.map((m) => {
                   const on = setup.mapId === m.id;
                   return (
@@ -159,220 +197,226 @@ export default function Host() {
                   );
                 })}
               </div>
-            </Section>
+            </Step>
 
-            <Section title="Game night" hint="Play several games in a row. Mr. X rotates, points add up, and the best player is crowned champion.">
-              <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Season length">
-                {[
-                  [0, 'Single game'],
-                  [3, '3 games'],
-                  [5, '5 games'],
-                  [8, '8 games'],
-                ].map(([n, label]) => (
-                  <button key={n} type="button" role="radio" aria-checked={setup.seasonGames === n} onClick={() => setSetup({ ...setup, seasonGames: n as number })} className={`btn !px-1 text-xs ${setup.seasonGames === n ? 'btn-primary' : 'btn-outline'}`}>
-                    {label}
-                  </button>
+            <Step n={2} title="How long should it be?" hint="Mr. X shows himself a few times along the way. Longer games have more rounds between those moments.">
+              <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Game length">
+                {LENGTHS.map((l) => (
+                  <Pick
+                    key={l.id}
+                    on={lengthId === l.id}
+                    onClick={() => {
+                      patch(l.patch);
+                      setReveals((l.patch.revealRounds ?? []).join(', '));
+                    }}
+                  >
+                    <span className="block text-base font-black leading-tight">{l.title}</span>
+                    <span className="block text-sm font-semibold">{l.time}</span>
+                    <span className="block text-xs text-slate">{l.note}</span>
+                  </Pick>
                 ))}
               </div>
-            </Section>
+            </Step>
 
-            <Section title="Turn timer" hint="Each turn has a clock that everyone can see.">
-              <label className="flex items-center gap-2 text-sm font-semibold">
-                <input type="checkbox" checked={rules.timer.enabled} onChange={(e) => setTimer({ enabled: e.target.checked })} /> Use a turn timer
-              </label>
-              {rules.timer.enabled && (
-                <>
-                  <div className="eyebrow mt-4">Time per turn</div>
-                  <div className="mt-1 grid grid-cols-5 gap-2">
-                    {[30, 45, 60, 90].map((n) => (
-                      <button
-                        key={n}
-                        type="button"
-                        className={`btn !px-1 text-base ${!customTimer && rules.timer.detectiveSeconds === n ? 'btn-primary' : 'btn-outline'}`}
-                        onClick={() => {
-                          setCustomTimer(false);
-                          setTimer({ detectiveSeconds: n, mrxSeconds: n, doubleMoveSeconds: n });
-                        }}
-                      >
-                        {n}s
-                      </button>
+            <Step n={3} title="Turn clock" hint="Everyone sees a countdown on their own turn. It keeps the game moving.">
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-5" role="radiogroup" aria-label="Seconds per turn">
+                <Pick on={!timerOn} onClick={() => setTimer({ enabled: false })}>
+                  <span className="block text-base font-black">No clock</span>
+                </Pick>
+                {TIMES.map((n) => (
+                  <Pick key={n} on={timerOn && preset && rules.timer.detectiveSeconds === n} onClick={() => setTimer({ enabled: true, detectiveSeconds: n, mrxSeconds: n, doubleMoveSeconds: n })}>
+                    <span className="block text-base font-black">{n} sec</span>
+                  </Pick>
+                ))}
+              </div>
+              {timerOn && !preset && <p className="mt-2 text-xs font-semibold text-slate">Custom times are set under More rules.</p>}
+            </Step>
+
+            <details className="panel group p-5">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+                <span>
+                  <span className="block text-xl font-black leading-tight">More rules</span>
+                  <span className="block text-sm text-slate">Game nights, when a clock runs out, reveal rounds, starting tickets</span>
+                </span>
+                <span className="text-sm font-extrabold uppercase underline">Show</span>
+              </summary>
+
+              <div className="mt-5 grid gap-6">
+                <div>
+                  <div className="eyebrow">Play several games in a row</div>
+                  <p className="text-sm text-slate">Mr. X rotates between games, points add up, and the best player is crowned.</p>
+                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Number of games">
+                    {(
+                      [
+                        [0, 'One game'],
+                        [3, '3 games'],
+                        [5, '5 games'],
+                        [8, '8 games'],
+                      ] as Array<[number, string]>
+                    ).map(([n, label]) => (
+                      <Pick key={n} on={setup.seasonGames === n} onClick={() => setSetup({ ...setup, seasonGames: n })}>
+                        <span className="block text-sm font-black">{label}</span>
+                      </Pick>
                     ))}
-                    <button type="button" className={`btn !px-1 text-base ${customTimer || ![30, 45, 60, 90].includes(rules.timer.detectiveSeconds) ? 'btn-primary' : 'btn-outline'}`} onClick={() => setCustomTimer(true)}>
-                      Custom
-                    </button>
                   </div>
-                  <p className="mt-1 text-xs font-semibold">Every turn gets the same time, for detectives and Mr. X. You can change it later in the lobby rules.</p>
-                  {(customTimer || ![30, 45, 60, 90].includes(rules.timer.detectiveSeconds)) && (
-                    <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                </div>
+
+                {timerOn && (
+                  <div>
+                    <div className="eyebrow">If someone runs out of time</div>
+                    <div className="mt-2 grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="When the clock runs out">
+                      {(
+                        [
+                          ['end_turn', 'Skip their turn', 'Mr. X gets an automatic move'],
+                          ['grace', 'Give extra time', `${rules.timer.graceSeconds} more seconds, then skip`],
+                          ['pause', 'Pause the game', 'The host decides what happens'],
+                        ] as Array<[TimerExpiry, string, string]>
+                      ).map(([v, label, hint]) => (
+                        <Pick key={v} on={rules.timer.onExpire === v} onClick={() => setTimer({ onExpire: v })}>
+                          <span className="block text-sm font-black leading-tight">{label}</span>
+                          <span className="block text-xs text-slate">{hint}</span>
+                        </Pick>
+                      ))}
+                    </div>
+                    <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                       <Num label="Detective turn" value={rules.timer.detectiveSeconds} onChange={(n) => setTimer({ detectiveSeconds: n })} min={5} max={600} suffix="sec" />
                       <Num label="Mr. X turn" value={rules.timer.mrxSeconds} onChange={(n) => setTimer({ mrxSeconds: n })} min={5} max={600} suffix="sec" />
                       <Num label="Double move" value={rules.timer.doubleMoveSeconds} onChange={(n) => setTimer({ doubleMoveSeconds: n })} min={5} max={900} suffix="sec" />
+                      <Num label="Warn at" value={rules.timer.warningSeconds} onChange={(n) => setTimer({ warningSeconds: n })} min={0} max={120} suffix="sec left" />
+                      {rules.timer.onExpire === 'grace' && <Num label="Extra time" value={rules.timer.graceSeconds} onChange={(n) => setTimer({ graceSeconds: n })} min={1} max={120} suffix="sec" />}
                     </div>
-                  )}
-                  <div className="eyebrow mt-4">If a player does not move in time</div>
-                  <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                    {(
-                      [
-                        ['end_turn', 'Skip their turn', 'Mr. X gets an automatic move'],
-                        ['grace', 'Give extra time', `${rules.timer.graceSeconds}s more, then skip`],
-                        ['pause', 'Pause the game', 'The host decides'],
-                      ] as Array<[TimerExpiry, string, string]>
-                    ).map(([v, label, hint]) => (
-                      <button key={v} type="button" onClick={() => setTimer({ onExpire: v })} className={`border-[3px] border-[#11100f] px-2 py-2 text-left ${rules.timer.onExpire === v ? 'bg-[#ffe500] shadow-[3px_3px_0_#11100f]' : 'bg-[#fffaf0]'}`}>
-                        <span className="block text-sm font-black uppercase leading-tight">{label}</span>
-                        <span className="block text-[12px] font-semibold leading-tight">{hint}</span>
-                      </button>
-                    ))}
                   </div>
-                  {rules.timer.onExpire === 'grace' && (
-                    <div className="mt-3 max-w-[10rem]">
-                      <Num label="Extra time" value={rules.timer.graceSeconds} onChange={(n) => setTimer({ graceSeconds: n })} min={1} max={120} suffix="sec" />
-                    </div>
-                  )}
-                  <details className="mt-3">
-                    <summary className="cursor-pointer text-sm font-extrabold uppercase">Warning time</summary>
-                    <div className="mt-3 max-w-[10rem]">
-                      <Num label="Warning at" value={rules.timer.warningSeconds} onChange={(n) => setTimer({ warningSeconds: n })} min={0} max={120} suffix="sec left" />
-                    </div>
-                  </details>
-                </>
-              )}
-            </Section>
-          </div>
+                )}
 
-          <div className="flex flex-col gap-5">
-            <Section title="Rounds" hint="How long Mr. X's travel log is, and when he shows himself.">
-              <div className="flex flex-wrap gap-2">
-                {PRESETS.map(([label, p]) => (
-                  <button
-                    key={label}
-                    type="button"
-                    className={`chip hover:bg-night-4 ${rules.rounds === p.rounds ? '!border-brass !bg-brass/25' : ''}`}
-                    onClick={() => {
-                      patch(p);
-                      setReveals((p.revealRounds ?? []).join(', '));
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <div className="mt-4 grid grid-cols-2 gap-3">
-                <Num label="Number of rounds" value={rules.rounds} onChange={(n) => patch({ rounds: n })} min={3} max={40} />
-                <label className="block">
-                  <span className="eyebrow">Reveal rounds</span>
-                  <input className="input mt-1" value={reveals} onChange={(e) => setReveals(e.target.value)} placeholder="3, 8, 13, 18, 24" />
-                </label>
-              </div>
-              <p className="mt-2 text-xs text-slate">On a reveal round the detectives are shown the station Mr. X has just left.</p>
-            </Section>
-
-            <Section title="Tickets" hint="What each side starts with. The official game is 10 taxi, 8 bus, 4 underground for detectives.">
-              <div className="eyebrow">Each detective</div>
-              <div className="mt-1 grid grid-cols-3 gap-3">
-                <Num label="Taxi" value={rules.detectiveTickets.taxi} onChange={(n) => setTickets('detectiveTickets', 'taxi', n)} />
-                <Num label="Bus" value={rules.detectiveTickets.bus} onChange={(n) => setTickets('detectiveTickets', 'bus', n)} />
-                <Num label="Metro" value={rules.detectiveTickets.underground} onChange={(n) => setTickets('detectiveTickets', 'underground', n)} />
-              </div>
-              <div className="eyebrow mt-4">Mr. X</div>
-              <div className="mt-1 grid grid-cols-3 gap-3 sm:grid-cols-5">
-                <Num label="Taxi" value={rules.mrxTickets.taxi} onChange={(n) => setTickets('mrxTickets', 'taxi', n)} />
-                <Num label="Bus" value={rules.mrxTickets.bus} onChange={(n) => setTickets('mrxTickets', 'bus', n)} />
-                <Num label="Metro" value={rules.mrxTickets.underground} onChange={(n) => setTickets('mrxTickets', 'underground', n)} />
-                <Num label="Black" value={rules.mrxTickets.black} onChange={(n) => setTickets('mrxTickets', 'black', n)} />
-                <Num label="Double" value={rules.mrxTickets.double} onChange={(n) => setTickets('mrxTickets', 'double', n)} />
-              </div>
-              <label className="mt-4 flex items-start gap-2 text-sm">
-                <input className="mt-1" type="checkbox" checked={rules.blackTicketsPerDetective} onChange={(e) => patch({ blackTicketsPerDetective: e.target.checked })} />
-                <span>
-                  <b>One black ticket per detective</b> (classic rule). This replaces the black ticket number above.
-                </span>
-              </label>
-              <button
-                type="button"
-                className="btn btn-outline mt-4 !min-h-0 !px-3 !py-2 text-xs"
-                onClick={() => {
-                  const d = defaultRules();
-                  patch({ ...d });
-                  setReveals(d.revealRounds.join(', '));
-                }}
-              >
-                Reset rounds, tickets and timer to the official game
-              </button>
-            </Section>
-
-            <section className="panel p-5">
-              <h2 className="pop-tag">Ready? Players join here</h2>
-              <div className="mt-4 flex items-center gap-5">
-                <div className="qr-frame shrink-0">
-                  {joinUrl ? <QRCodeSVG value={joinUrl} size={132} bgColor="#ffffff" fgColor="#11100f" level="M" /> : <div className="h-[132px] w-[132px]" />}
-                  <div className="mt-1 text-center text-sm font-black uppercase">Scan me</div>
-                </div>
-                <ol className="space-y-2 text-sm font-semibold">
-                  <li>1. Point a phone camera at the code.</li>
-                  <li>2. Pick a name and a hat.</li>
-                  <li>3. Type the 4-letter room code from the TV.</li>
-                </ol>
-              </div>
-              {net && (
-                <div className={`mt-4 border-[3px] border-[#11100f] px-3 py-2 text-sm font-bold ${net.count > 0 ? 'bg-[#d9f2e3]' : 'bg-[#ffd9d4]'}`}>
-                  {net.count > 0 ? <>Phones on the same Wi-Fi can open <span className="font-mono">{net.joinBase.replace(/^https?:\/\//, '')}</span></> : 'This laptop is not on a Wi-Fi or network. Connect it first, then reload this page.'}
-                </div>
-              )}
-              {joinUrl && (
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    className="btn btn-outline !px-3 text-sm"
-                    onClick={() => {
-                      void navigator.clipboard?.writeText(joinUrl).then(() => {
-                        setCopied(true);
-                        setTimeout(() => setCopied(false), 2000);
-                      });
-                    }}
-                  >
-                    {copied ? 'Copied' : 'Copy the join link'}
-                  </button>
-                  {net && net.options.length > 1 && (
-                    <label className="flex items-center gap-2 text-sm font-bold">
-                      Network:
-                      <select
-                        className="input !w-auto !py-1 text-sm"
-                        aria-label="Which network phones should use"
-                        value={joinUrl.replace(/^https?:\/\//, '').replace(/[:/].*$/, '')}
-                        onChange={(e) => setJoinUrl(joinUrl.replace(/\/\/[^:/]+/, `//${e.target.value}`))}
-                      >
-                        {net.options.map((o) => (
-                          <option key={o.address} value={o.address}>
-                            {o.name} ({o.address})
-                          </option>
-                        ))}
-                      </select>
+                <div>
+                  <div className="eyebrow">Rounds</div>
+                  <div className="mt-2 grid grid-cols-2 gap-3">
+                    <Num label="Number of rounds" value={rules.rounds} onChange={(n) => patch({ rounds: n })} min={3} max={40} />
+                    <label className="block">
+                      <span className="eyebrow">Mr. X shows on rounds</span>
+                      <input className="input mt-1" value={reveals} onChange={(e) => setReveals(e.target.value)} placeholder="3, 8, 13, 18, 24" />
                     </label>
-                  )}
+                  </div>
+                  <p className="mt-1 text-xs text-slate">On those rounds the detectives see the station Mr. X has just left.</p>
                 </div>
-              )}
-              <details className="mt-2">
-                <summary className="cursor-pointer text-sm font-extrabold uppercase">Phone cannot open the page?</summary>
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm font-semibold">
-                  <li>The phone and this laptop must be on the same Wi-Fi (not a guest network, and mobile data off).</li>
-                  <li>If Windows asked about the firewall and you pressed Cancel, open Windows Security, Firewall and network protection, Allow an app through firewall, and tick Private for this game (or Node.js).</li>
-                  <li>If the QR code does not work, pick another network above (the one with your Wi-Fi name) or copy the link and send it to the phone.</li>
-                  <li>Some routers block phones from talking to computers (called AP or client isolation). Try a phone hotspot or switch it off in the router.</li>
-                  <li>Type the address by hand with http, not https.</li>
-                  <li>Switch off any VPN on the laptop.</li>
-                </ul>
-              </details>
-              <div className="mt-5 flex flex-col items-stretch gap-2">
-                {!connected && <p className="text-xs font-bold">Connecting to the game server</p>}
-                <button className="pop-cta w-full" onClick={create} disabled={!connected || busy}>
-                  {busy ? <Spinner /> : <><Icon name="qr" size={30} /> Create room</>}
+
+                <div>
+                  <div className="eyebrow">Starting tickets</div>
+                  <p className="text-sm text-slate">The box game gives each detective 10 taxi, 8 bus and 4 underground.</p>
+                  <div className="mt-2 text-sm font-bold">Each detective</div>
+                  <div className="mt-1 grid grid-cols-3 gap-3">
+                    <Num label="Taxi" value={rules.detectiveTickets.taxi} onChange={(n) => setTickets('detectiveTickets', 'taxi', n)} />
+                    <Num label="Bus" value={rules.detectiveTickets.bus} onChange={(n) => setTickets('detectiveTickets', 'bus', n)} />
+                    <Num label="Underground" value={rules.detectiveTickets.underground} onChange={(n) => setTickets('detectiveTickets', 'underground', n)} />
+                  </div>
+                  <div className="mt-3 text-sm font-bold">Mr. X</div>
+                  <div className="mt-1 grid grid-cols-3 gap-3 sm:grid-cols-5">
+                    <Num label="Taxi" value={rules.mrxTickets.taxi} onChange={(n) => setTickets('mrxTickets', 'taxi', n)} />
+                    <Num label="Bus" value={rules.mrxTickets.bus} onChange={(n) => setTickets('mrxTickets', 'bus', n)} />
+                    <Num label="Underground" value={rules.mrxTickets.underground} onChange={(n) => setTickets('mrxTickets', 'underground', n)} />
+                    <Num label="Black" value={rules.mrxTickets.black} onChange={(n) => setTickets('mrxTickets', 'black', n)} />
+                    <Num label="Double move" value={rules.mrxTickets.double} onChange={(n) => setTickets('mrxTickets', 'double', n)} />
+                  </div>
+                  <label className="mt-3 flex items-start gap-2 text-sm">
+                    <input className="mt-1" type="checkbox" checked={rules.blackTicketsPerDetective} onChange={(e) => patch({ blackTicketsPerDetective: e.target.checked })} />
+                    <span>
+                      <b>One black ticket for every detective</b> in the game (the classic rule). This replaces the black ticket number above.
+                    </span>
+                  </label>
+                </div>
+
+                <button
+                  type="button"
+                  className="btn btn-outline self-start !min-h-0 !px-3 !py-2 text-sm"
+                  onClick={() => {
+                    const d = defaultRules();
+                    patch({ ...d });
+                    setReveals(d.revealRounds.join(', '));
+                    setSetup((s) => ({ ...s, seasonGames: 0 }));
+                  }}
+                >
+                  Put everything back to the box game
                 </button>
               </div>
-            </section>
+            </details>
           </div>
-        </div>
 
+          <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
+            <section className="panel p-5">
+              <h2 className="text-xl font-black leading-tight">Your game</h2>
+              <dl className="mt-3 grid gap-2 text-sm">
+                {summary.map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-3 border-b border-[#11100f]/15 pb-2 last:border-0 last:pb-0">
+                    <dt className="font-bold text-slate">{k}</dt>
+                    <dd className="text-right font-semibold">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="mt-4 hidden lg:block">
+                {createButton}
+                {!connected && <p className="mt-2 text-center text-xs font-bold">Connecting to the game server...</p>}
+              </div>
+            </section>
+
+            <section className="panel p-5">
+              <h2 className="text-xl font-black leading-tight">Getting phones in</h2>
+              <p className="mt-1 text-sm text-slate">After you create the room, the TV shows a code and a QR code. Players need to be on the same Wi-Fi as this laptop.</p>
+              <div className="mt-3 flex items-center gap-4">
+                <div className="shrink-0 border-[3px] border-[#11100f] bg-white p-1.5">{joinUrl ? <QRCodeSVG value={joinUrl} size={96} bgColor="#ffffff" fgColor="#11100f" level="M" /> : <div className="h-[96px] w-[96px]" />}</div>
+                <div className="min-w-0 text-sm">
+                  {net && net.options.length === 0 ? (
+                    <p className="font-bold text-bus">This laptop is not on a network. Connect to Wi-Fi, then reload.</p>
+                  ) : (
+                    <>
+                      <p className="font-semibold">Phones open</p>
+                      <p className="break-all font-mono text-xs">{joinUrl.replace(/^https?:\/\//, '')}</p>
+                    </>
+                  )}
+                  {joinUrl && (
+                    <button
+                      type="button"
+                      className="mt-2 text-sm font-extrabold underline"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(joinUrl).then(() => {
+                          setCopied(true);
+                          setTimeout(() => setCopied(false), 2000);
+                        });
+                      }}
+                    >
+                      {copied ? 'Copied' : 'Copy link'}
+                    </button>
+                  )}
+                </div>
+              </div>
+              {net && net.options.length > 1 && (
+                <label className="mt-3 block text-sm font-bold">
+                  Network
+                  <select className="input mt-1 text-sm" aria-label="Which network phones should use" value={joinUrl.replace(/^https?:\/\//, '').replace(/[:/].*$/, '')} onChange={(e) => setJoinUrl(joinUrl.replace(/\/\/[^:/]+/, `//${e.target.value}`))}>
+                    {net.options.map((o) => (
+                      <option key={o.address} value={o.address}>
+                        {o.name} ({o.address})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <details className="mt-3">
+                <summary className="cursor-pointer text-sm font-extrabold underline">A phone cannot open it</summary>
+                <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm">
+                  <li>Phone and laptop must be on the same Wi-Fi, not a guest network, with mobile data off.</li>
+                  <li>If Windows asked about the firewall and you pressed Cancel: Windows Security, Firewall and network protection, Allow an app through firewall, and tick Private for this game.</li>
+                  <li>If the QR code fails, choose the other network above (the one with your Wi-Fi name) or send the link by message.</li>
+                  <li>Some routers stop phones reaching computers (AP or client isolation). A phone hotspot works around it.</li>
+                  <li>Switch off any VPN on the laptop, and use http, not https.</li>
+                </ul>
+              </details>
+            </section>
+          </aside>
+        </div>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-[#11100f] bg-[#fffaf0] px-4 py-3 lg:hidden">
+        <div className="mx-auto max-w-md">{createButton}</div>
       </div>
     </div>
   );

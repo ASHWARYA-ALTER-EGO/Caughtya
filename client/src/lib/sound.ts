@@ -108,19 +108,32 @@ function playClipElement(name: string): boolean {
   }
 }
 /** Recorded file if available, else a plain audio element when Web Audio is not running. False means use the built-in synth. */
-export function playClip(name: string): boolean {
-  if (playSample(name)) return true;
+export function playClip(name: string, opts?: ClipOpts): boolean {
+  if (playSample(name, opts)) return true;
   if (!audioReady()) return playClipElement(name);
   return false;
 }
-function playSample(name: string): boolean {
+/** `gain` scales the recording; `seconds` cuts a long recording short with a fade, so repeated sounds never drag on. */
+export interface ClipOpts {
+  gain?: number;
+  seconds?: number;
+}
+function playSample(name: string, opts?: ClipOpts): boolean {
   const buf = samples[name];
   const c = ac();
   if (!buf || !c) return false;
   const src = c.createBufferSource();
   src.buffer = buf;
-  src.connect(out(c));
-  src.start();
+  const g = c.createGain();
+  const len = Math.min(buf.duration, opts?.seconds ?? buf.duration);
+  const level = opts?.gain ?? 1;
+  g.gain.setValueAtTime(level, c.currentTime);
+  if (len < buf.duration) {
+    g.gain.setValueAtTime(level, c.currentTime + Math.max(0, len - 0.25));
+    g.gain.linearRampToValueAtTime(0.0001, c.currentTime + len);
+  }
+  src.connect(g).connect(out(c));
+  src.start(0, 0, len);
   return true;
 }
 
@@ -181,7 +194,7 @@ export function sweep(from: number, to: number, dur: number, type: OscillatorTyp
 export const transportSfx = {
   /** Cab: two taxi honks, then an engine pulling away. */
   taxi: () => {
-    if (playClip('taxi')) return;
+    if (playClip('taxi', { gain: 0.5, seconds: 0.9 })) return;
     tone(440, 0.16, 'square', 0.07);
     tone(554, 0.16, 'square', 0.06);
     tone(440, 0.2, 'square', 0.07, 0.24);
@@ -191,7 +204,7 @@ export const transportSfx = {
   },
   /** Bus: low horn, air-brake hiss, diesel idle. */
   bus: () => {
-    if (playClip('bus')) return;
+    if (playClip('bus', { gain: 0.65, seconds: 1.5 })) return;
     tone(147, 0.7, 'sawtooth', 0.09);
     tone(185, 0.7, 'sawtooth', 0.07);
     noise(0.6, 0.75, 0.13, 6500, 3000, 0.6, 'highpass');
@@ -200,7 +213,7 @@ export const transportSfx = {
   },
   /** Underground: door chime, rising rumble and whoosh. */
   underground: () => {
-    if (playClip('underground')) return;
+    if (playClip('underground', { gain: 0.65, seconds: 1.6 })) return;
     tone(988, 0.22, 'sine', 0.09);
     tone(740, 0.34, 'sine', 0.09, 0.25);
     sweep(35, 130, 1.4, 'sawtooth', 0.09, 0.6);
@@ -208,7 +221,7 @@ export const transportSfx = {
   },
   /** Ferry: deep ship horn and a water wash. */
   ferry: () => {
-    if (playClip('ferry')) return;
+    if (playClip('ferry', { gain: 0.7, seconds: 1.8 })) return;
     tone(98, 1.6, 'sawtooth', 0.1);
     tone(147, 1.6, 'sawtooth', 0.07);
     tone(49, 1.6, 'sine', 0.12);
@@ -216,13 +229,51 @@ export const transportSfx = {
   },
 };
 
-/** Sound for a move by ticket. Black tickets keep the mode secret, so they get the muted sound. */
-export function playTransport(ticket: string) {
+/** How much of the vehicle sound you want: everything, a quiet tick per move, or none. Voices and alerts are not affected. */
+export type SoundMix = 'full' | 'calm' | 'off';
+export function soundMix(): SoundMix {
+  try {
+    const v = localStorage.getItem('sy.mix');
+    if (v === 'full' || v === 'calm' || v === 'off') return v;
+  } catch {
+    /* ignore */
+  }
+  return 'calm';
+}
+export function setSoundMix(m: SoundMix) {
+  try {
+    localStorage.setItem('sy.mix', m);
+  } catch {
+    /* ignore */
+  }
+}
+
+const lastVehicle: Record<string, number> = {};
+const SOFT: Record<string, number> = { taxi: 520, bus: 420, underground: 330, ferry: 260 };
+
+/**
+ * Sound for a move by ticket. Black tickets keep the mode secret, so they get the muted sound.
+ * The full recordings are for a move you care about; when the same vehicle repeats within a few seconds it drops to a
+ * soft tick, so a round of taxis does not become a wall of honking.
+ */
+export function playTransport(ticket: string, own = true) {
+  const mix = soundMix();
+  if (ticket === 'black') return sfx.hidden();
+  if (mix === 'off') return;
+  const now = Date.now();
+  const recent = now - (lastVehicle[ticket] ?? 0) < 6000;
+  lastVehicle[ticket] = now;
+  const soft = mix === 'calm' || recent || !own;
+  if (soft) {
+    const f = SOFT[ticket];
+    if (f) tone(f, 0.09, 'triangle', 0.035);
+    else sfx.move();
+    return;
+  }
   if (ticket === 'taxi') transportSfx.taxi();
   else if (ticket === 'bus') transportSfx.bus();
   else if (ticket === 'underground') transportSfx.underground();
   else if (ticket === 'ferry') transportSfx.ferry();
-  else if (ticket === 'black') sfx.hidden();
   else sfx.move();
 }
 
