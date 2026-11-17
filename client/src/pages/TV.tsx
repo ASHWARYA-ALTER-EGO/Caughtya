@@ -7,6 +7,7 @@ import { Champion, SeasonBoard } from '../components/Season';
 import type { ClientView, GameEvent, PlayerPublic, Role, Rules, Ticket, TimerRules, Transport } from '@sy/shared';
 import { Board, DEFAULT_DISPLAY, Legend, StationLegend, type BoardHandle, type DisplaySettings, type TokenSpec } from '../components/Board';
 import { ClockRing, turnTotal } from '../components/Timer';
+import { TicketTrail } from '../components/TicketTrail';
 import { StartDraw, type DrawItem } from '../components/StartDraw';
 import { fun } from '../lib/fun';
 import { Avatar, Icon, type IconName } from '../components/icons';
@@ -751,6 +752,7 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
             )}
             {game.turnDeadline !== null && (
               <div className="panel-dark flex items-center gap-3 px-4 py-2">
+                <TicketTrail log={game.mrx.log} max={6} className="max-w-[9rem] flex-wrap" />
                 <ClockRing deadline={game.turnDeadline} serverTime={view.serverTime} pausedAt={game.pausedAt} warning={room.rules.timer.warningSeconds} total={turnTotal(room.rules.timer, game.turn, game.mrx.doubleMoveInProgress, false)} label="turn clock" size={84} sound />
               </div>
             )}

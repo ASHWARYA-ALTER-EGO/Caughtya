@@ -259,11 +259,20 @@ export class RoomManager {
     return this.rooms.get(String(code ?? '').toUpperCase().trim());
   }
 
-  join(room: Room, name: unknown, avatar: unknown, requestedRole: unknown, color?: unknown): { ok: true; player: Player } | { ok: false; error: string } {
+  join(room: Room, name: unknown, avatar: unknown, requestedRole: unknown, color?: unknown, oldToken?: unknown): { ok: true; player: Player } | { ok: false; error: string } {
     if (room.players.size >= MAX_PLAYERS) return { ok: false, error: 'This room is full' };
     const cleanName = sanitizeName(name, `Player ${room.players.size + 1}`);
-    if ([...room.players.values()].some((p) => p.name.toLowerCase() === cleanName.toLowerCase()))
-      return { ok: false, error: 'That name is already taken in this room' };
+    const same = [...room.players.values()].find((p) => p.name.toLowerCase() === cleanName.toLowerCase());
+    if (same) {
+      // The same friend coming back (lost their saved seat, new tab, cleared storage): hand the seat back
+      // when nobody is connected on it, or when they still hold its old token.
+      if (!same.bot &&(same.sockets.size === 0 || (typeof oldToken === 'string' && oldToken === same.token))) {
+        same.token = token();
+        this.scheduleSave(room);
+        return { ok: true, player: same };
+      }
+      return { ok: false, error: 'Someone is playing as that name right now. Pick another name.' };
+    }
     const role: Role | null = requestedRole === 'mrx' || requestedRole === 'detective' ? requestedRole : null;
     const player: Player = {
       id: token(9),

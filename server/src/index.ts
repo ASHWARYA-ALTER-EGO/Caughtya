@@ -231,7 +231,7 @@ export function createApp(dataDir = dataDirDefault()) {
       guarded(async (p) => {
         const room = rooms.get(p.code);
         if (!room) return fail('No room with that code');
-        const r = rooms.join(room, p.name, p.avatar, p.requestedRole, p.color);
+        const r = rooms.join(room, p.name, p.avatar, p.requestedRole, p.color, p.oldToken);
         if (!r.ok) return r;
         attach(socket, room, { kind: 'player', playerId: r.player.id });
         await broadcast(room);

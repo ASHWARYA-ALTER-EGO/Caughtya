@@ -708,7 +708,35 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
     return m;
   }, [effectiveOptions]);
 
+  // Momentum: a quick flick keeps gliding and slows down smoothly, like a native map.
+  const vel = useRef({ vx: 0, vy: 0, t: 0, x: 0, y: 0 });
+  const glide = useRef<number | null>(null);
+  const stopGlide = () => {
+    if (glide.current !== null) cancelAnimationFrame(glide.current);
+    glide.current = null;
+  };
+  useEffect(() => stopGlide, []);
+  const startGlide = (vx: number, vy: number) => {
+    stopGlide();
+    let last = performance.now();
+    const step = (t: number) => {
+      const dt = Math.min(40, t - last);
+      last = t;
+      const decay = Math.exp(-dt / 325);
+      vx *= decay;
+      vy *= decay;
+      const c = cur.current;
+      const next = clampT({ s: c.s, tx: c.tx + vx * dt, ty: c.ty + vy * dt });
+      cur.current = next;
+      paint();
+      if (Math.hypot(vx, vy) > 0.02 && (next.tx !== c.tx || next.ty !== c.ty)) glide.current = requestAnimationFrame(step);
+      else glide.current = null;
+    };
+    glide.current = requestAnimationFrame(step);
+  };
   const onPointerDown = (e: React.PointerEvent) => {
+    stopGlide();
+    vel.current = { vx: 0, vy: 0, t: performance.now(), x: e.clientX, y: e.clientY };
     cancelCamera();
     setLegendOpen(false);
     try {
@@ -736,6 +764,14 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
       if (Math.abs(dx) + Math.abs(dy) > 5) g.moved = true;
       if (g.moved) {
         interacted.current = true;
+        const now = performance.now();
+        const v = vel.current;
+        const dt = Math.max(1, now - v.t);
+        v.vx = v.vx * 0.6 + ((pts[0].x - v.x) / dt) * 0.4;
+        v.vy = v.vy * 0.6 + ((pts[0].y - v.y) / dt) * 0.4;
+        v.t = now;
+        v.x = pts[0].x;
+        v.y = pts[0].y;
         setNow({ s: g.start.s, tx: g.start.tx + dx, ty: g.start.ty + dy });
       }
     } else {
@@ -774,6 +810,8 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
           zoomAt(e.clientX - r.left, e.clientY - r.top, 1.9);
         } else setTokenSel(null);
         lastTap.current = now;
+      } else if (g && e.pointerType !== 'mouse' && performance.now() - vel.current.t < 90 && Math.hypot(vel.current.vx, vel.current.vy) > 0.15) {
+        startGlide(vel.current.vx, vel.current.vy);
       }
       gesture.current = null;
     } else {

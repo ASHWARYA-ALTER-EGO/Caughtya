@@ -101,7 +101,7 @@ export interface ClientToServerEvents {
   'host:auth': (p: { code: string; hostToken: string }, ack: Ack) => void;
   'host:action': (p: HostAction, ack: Ack) => void;
   'player:join': (
-    p: { code: string; name: string; avatar?: string; color?: string; requestedRole?: Role },
+    p: { code: string; name: string; avatar?: string; color?: string; requestedRole?: Role; oldToken?: string },
     ack: Ack<{ playerId: string; token: string }>,
   ) => void;
   'player:auth': (p: { code: string; playerId: string; token: string }, ack: Ack) => void;

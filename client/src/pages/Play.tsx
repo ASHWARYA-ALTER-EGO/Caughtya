@@ -19,6 +19,7 @@ import { Board, Legend, type BoardHandle, type TokenSpec } from '../components/B
 import { Avatar, Icon, type IconName } from '../components/icons';
 import { RulesGuide } from '../components/RulesGuide';
 import { ClockRing, turnTotal } from '../components/Timer';
+import { TicketTrail } from '../components/TicketTrail';
 import { ConnectionDot, Logo, Spinner, TicketCard } from '../components/ui';
 import { detectiveColor, playerName, TICKET_HELP, TICKET_ICON, TICKET_LABEL } from '../lib/format';
 import { playTransport, sfx, transportSfx } from '../lib/sound';
@@ -123,6 +124,14 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
           {view.room.players.length} in the room · {view.room.players.filter((p) => p.role === 'detective' && p.approved).length} detectives
         </div>
       </div>
+      {!finished && me.approved && (
+        <ol className="mb-3 grid gap-2 border-[3px] border-line bg-night-2 p-3 text-left text-base font-bold" aria-label="How a turn works">
+          <li className="flex gap-3"><span className="display text-2xl text-brass">1</span> Wait until the top bar says <b>Your turn</b>.</li>
+          <li className="flex gap-3"><span className="display text-2xl text-brass">2</span> Tap a glowing station on the map, then choose a ticket.</li>
+          <li className="flex gap-3"><span className="display text-2xl text-brass">3</span> Press <b>Confirm</b>. That is your whole turn.</li>
+          <li className="text-sm font-semibold text-slate">Detectives work together to catch Mr. X, who hides. You have 45 seconds per turn.</li>
+        </ol>
+      )}
       {!finished && (
         <details className="panel mb-3 p-3">
           <summary className="eyebrow cursor-pointer">While you wait: how to play</summary>
@@ -480,6 +489,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
         </div>
         <div className={`mt-2 flex items-center gap-2 rounded-lg px-3 py-2.5 text-lg font-black leading-tight ${myTurn ? 'bg-brass text-[#1a1407]' : 'border border-line-dark bg-night-3 text-ivory'}`}>
           <Icon name={status[0]} size={26} /> <span className="flex-1">{status[1]}</span>
+          <TicketTrail log={game.mrx.log} max={4} className="max-w-[6rem] flex-wrap" />
           {game.turnDeadline !== null && <ClockRing deadline={game.turnDeadline} serverTime={view.serverTime} pausedAt={game.pausedAt} warning={room.rules.timer.warningSeconds} total={turnTotal(room.rules.timer, game.turn, game.mrx.doubleMoveInProgress, false)} label={myTurn ? 'your clock' : 'turn clock'} size={myTurn ? 60 : 46} sound={myTurn} />}
         </div>
       </header>
@@ -591,12 +601,8 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                         </div>
                       ))}
                     </div>
-                    {pending ? (
-                      <button className="btn btn-danger mt-2 w-full !min-h-[56px] text-lg" onClick={() => { setPending(false); haptic('tap'); }}>
-                        <Icon name="undo" /> Sending in a moment. Tap to undo
-                      </button>
-                    ) : (
-                      <button className="btn btn-primary mt-2 w-full !min-h-[56px] text-lg" disabled={busy || !ticket} onClick={() => { haptic('confirm'); setPending(true); }}>
+                    {(
+                      <button className="btn btn-primary mt-2 w-full !min-h-[56px] text-lg" disabled={busy || !ticket} onClick={() => { haptic('confirm'); void submit(); }}>
                         {busy ? <><Spinner /> Sending move</> : ticket ? <><Icon name="confirm" /> Confirm: go to {dest}</> : 'Choose a ticket'}
                       </button>
                     )}

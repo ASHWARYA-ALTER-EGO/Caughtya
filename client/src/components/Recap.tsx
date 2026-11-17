@@ -4,7 +4,6 @@ import { Board, type BoardHandle, type TokenSpec } from './Board';
 import { Avatar, Icon, type IconName } from './icons';
 import { burst, burstCentre } from './Magic';
 import { detectiveColor, playerName, TICKET_COLOR, TICKET_ICON, TICKET_LABEL } from '../lib/format';
-import { playTransport } from '../lib/sound';
 import { fun } from '../lib/fun';
 import { recapText, renderShareCard } from '../lib/shareCard';
 import { SeasonBoard } from './Season';
@@ -60,19 +59,28 @@ export function Recap({ game, players, records, roomName, code, compact = false,
       return;
     }
     const t = window.setTimeout(() => {
-      const step = recap.steps[i];
       setI(i + 1);
-      if (step) playTransport(step.kind === 'mrx' && !step.revealed ? 'black' : step.ticket);
     }, 1150 / speed);
     return () => clearTimeout(t);
   }, [playing, i, last, speed, recap.steps]);
 
+  const [full, setFull] = useState(false);
   const frame = frames[i];
   const step = i > 0 ? recap.steps[i - 1] : null;
   useEffect(() => {
-    if (follow && step) boardRef.current?.focus(step.to, compact ? 0.55 : 0.7);
-    else if (follow && !step) boardRef.current?.fit();
-  }, [i, follow]); // eslint-disable-line react-hooks/exhaustive-deps
+    // Wait a beat so the map has its final size (after a full-screen toggle or first paint), then follow the move.
+    const t = window.setTimeout(() => {
+      if (follow && step) boardRef.current?.focus(step.to, full ? 1.0 : compact ? 0.55 : 0.7);
+      else if (!step || !follow) boardRef.current?.fit();
+    }, 60);
+    return () => clearTimeout(t);
+  }, [i, follow, full]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!full) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setFull(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [full]);
 
   const tokens: TokenSpec[] = [
     ...game.detectiveOrder.map<TokenSpec>((id, n) => ({ id, station: frame.dets[id], color: detectiveColor(game.detectiveOrder, id), label: String(n + 1), kind: 'detective', name: nameOf(id), role: `Detective ${n + 1}` })),
@@ -84,7 +92,7 @@ export function Recap({ game, players, records, roomName, code, compact = false,
 
   return (
     <div className={`flex min-h-0 flex-1 gap-5 ${compact ? 'flex-col' : 'lg:flex-row flex-col'}`}>
-      <div className={`flex min-h-0 flex-col gap-3 ${compact ? 'h-[40vh] shrink-0' : 'lg:w-[58%] min-h-[50vh] lg:min-h-0'}`}>
+      <div className={`flex min-h-0 flex-col gap-3 ${full ? 'fixed inset-0 z-[70] bg-night p-3' : compact ? 'h-[40vh] shrink-0' : 'lg:w-[58%] min-h-[50vh] lg:min-h-0'}`}>
         <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-line-dark">
           <Board ref={boardRef} tokens={tokens} trail={frame.trail} highlight={step?.to ?? null} touch={compact} cover className="h-full w-full" />
           <div className="pointer-events-none absolute left-3 top-3 max-w-[85%]">
@@ -123,8 +131,11 @@ export function Recap({ game, players, records, roomName, code, compact = false,
           <button className="chip !px-2 text-xs" onClick={() => setSpeed((s) => (s >= 4 ? 1 : s * 2))} aria-label="Replay speed">
             {speed}x
           </button>
-          <button className="chip !px-2 text-xs" aria-pressed={follow} onClick={() => { setFollow((f) => !f); if (follow) boardRef.current?.fit(); }}>
+          <button className="chip !px-2 text-xs" aria-pressed={follow} onClick={() => setFollow((f) => !f)}>
             Follow
+          </button>
+          <button className="btn-icon" aria-label={full ? 'Exit full screen' : 'Full-screen map'} title={full ? 'Exit full screen (Esc)' : 'Full-screen map'} onClick={() => setFull((f) => !f)}>
+            <Icon name="fullscreen" size={18} />
           </button>
         </div>
       </div>

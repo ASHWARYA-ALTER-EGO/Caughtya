@@ -84,6 +84,25 @@ describe('saved games', () => {
     }
   });
 
+  it('gives a returning player their seat back instead of "name taken"', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sy-'));
+    try {
+      const rm = new RoomManager(dir);
+      const made = rm.create('Back', 'classic');
+      if (!made.ok) throw new Error(made.error);
+      const first = rm.join(made.room, 'Asha', 'cat', 'detective');
+      if (!first.ok) throw new Error(first.error);
+      const again = rm.join(made.room, 'asha', 'cat', 'detective');
+      expect(again.ok).toBe(true);
+      if (again.ok) expect(again.player.id).toBe(first.player.id);
+      // Someone connected on that seat cannot be taken over by name alone.
+      first.player.sockets.add('live');
+      expect(rm.join(made.room, 'Asha', 'cat', 'detective').ok).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('remembers the computer difficulty', () => {
     const dir = mkdtempSync(join(tmpdir(), 'sy-'));
     try {
