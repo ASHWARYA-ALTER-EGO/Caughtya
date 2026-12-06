@@ -9,6 +9,7 @@ import {
   chooseMrXMove,
   toRecord,
   type GameRecord,
+  applyDecoy,
   applyDoubleMove,
   applyMove,
   BOARDS,
@@ -53,6 +54,11 @@ export interface Player {
   /** Computer player: never connects, the server plays its turns. */
   bot?: boolean;
   color?: string;
+  /** No phone: always plays on the TV. */
+  tvSeat?: boolean;
+  /** Selfie badge as a small JPEG data URL, and a counter so screens fetch the new one. */
+  photo?: string;
+  photoV?: number;
 }
 
 export interface Room {
@@ -72,6 +78,11 @@ export interface Room {
   /** Game night: games in a season (0 = single games). */
   seasonGames: number;
   botLevel: BotLevel;
+  squadName: string;
+  /** One device only: the TV plays every turn and the phones rest. */
+  oneDevice: boolean;
+  /** One-device mode: the player whose phone is passed round, or null for the TV. */
+  mainDevice: string | null;
   createdAt: number;
   updatedAt: number;
 }
@@ -120,8 +131,8 @@ export class RoomManager {
           continue;
         }
         // Migrate rules saved by older versions (new fields get their defaults).
-        const rules = { ...defaultRules(), ...s.rules, timer: { ...defaultRules().timer, ...(s.rules?.timer ?? {}) } } as Rules;
-        let game = s.game ? ({ ...s.game, rules: { ...rules, ...s.game.rules, timer: { ...rules.timer, ...(s.game.rules?.timer ?? {}) } }, pausedAt: s.game.pausedAt ?? null, graceUsed: s.game.graceUsed ?? false } as EngineState) : null;
+        const rules = { ...defaultRules(), ...s.rules, timer: { ...defaultRules().timer, ...(s.rules?.timer ?? {}) }, variety: { ...defaultRules().variety, ...(s.rules?.variety ?? {}) } } as Rules;
+        let game = s.game ? ({ ...s.game, rules: { ...rules, ...s.game.rules, timer: { ...rules.timer, ...(s.game.rules?.timer ?? {}) }, variety: { ...rules.variety, ...(s.game.rules?.variety ?? {}) } }, pausedAt: s.game.pausedAt ?? null, graceUsed: s.game.graceUsed ?? false } as EngineState) : null;
         if (game && game.phase === 'playing') {
           game = setPaused(game, true);
           // The time the server was down must not eat the turn clock: count the pause from the last save.
@@ -133,6 +144,9 @@ export class RoomManager {
           mapId: s.mapId === 'illustrated' ? 'illustrated' : 'classic',
           seasonGames: Number.isInteger(s.seasonGames) ? s.seasonGames : 0,
           botLevel: s.botLevel === 'easy' || s.botLevel === 'hard' ? s.botLevel : 'normal',
+          squadName: typeof s.squadName === 'string' ? s.squadName : '',
+          oneDevice: !!s.oneDevice,
+          mainDevice: typeof s.mainDevice === 'string' ? s.mainDevice : null,
           rules,
           game,
           hostSockets: new Set(),
@@ -189,6 +203,9 @@ export class RoomManager {
       mapId: room.mapId,
       seasonGames: room.seasonGames,
       botLevel: room.botLevel,
+      squadName: room.squadName,
+      oneDevice: room.oneDevice,
+      mainDevice: room.mainDevice,
       createdAt: room.createdAt,
       updatedAt: room.updatedAt,
       players: [...room.players.values()].map(({ sockets: _s, ...p }) => p),
@@ -239,6 +256,9 @@ export class RoomManager {
       mapId: mapId === 'illustrated' ? 'illustrated' : 'classic',
       seasonGames: Math.max(0, Math.min(20, Math.round(Number(seasonGames) || 0))),
       botLevel: 'normal',
+      squadName: '',
+      oneDevice: false,
+      mainDevice: null,
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
@@ -266,7 +286,7 @@ export class RoomManager {
     if (same) {
       // The same friend coming back (lost their saved seat, new tab, cleared storage): hand the seat back
       // when nobody is connected on it, or when they still hold its old token.
-      if (!same.bot &&(same.sockets.size === 0 || (typeof oldToken === 'string' && oldToken === same.token))) {
+      if (!same.bot && !same.tvSeat && (same.sockets.size === 0 || (typeof oldToken === 'string' && oldToken === same.token))) {
         same.token = token();
         this.scheduleSave(room);
         return { ok: true, player: same };
@@ -361,7 +381,7 @@ export class RoomManager {
     const g = room.game;
     if (!g || !g.startedAt) return true;
     if (g.round > 1 || g.mrx.log.length > 1 || now - g.startedAt > 45_000) return true;
-    const humans = [...room.players.values()].filter((p) => !p.bot && p.approved && (p.id === g.mrxPlayerId || g.detectives[p.id]));
+    const humans = room.oneDevice ? [] : [...room.players.values()].filter((p) => !p.bot && !p.tvSeat && p.approved && (p.id === g.mrxPlayerId || g.detectives[p.id]));
     if (!humans.length) return now - g.startedAt > 7000; // long enough for the TV draw
     const ready = this.readyPlayers.get(`${room.code}:${g.startedAt}`);
     return humans.every((h) => ready?.has(h.id));
@@ -596,6 +616,61 @@ export class RoomManager {
         room.game = null;
         room.history = [];
         return { ok: true };
+      case 'setOneDevice': {
+        if (a.device !== undefined) {
+          if (a.device === null) room.mainDevice = null;
+          else {
+            const p = room.players.get(String(a.device));
+            if (!p || p.bot || p.tvSeat) return { ok: false, error: 'Pick a player who has a phone here' };
+            room.mainDevice = p.id;
+          }
+        }
+        room.oneDevice = !!a.on;
+        return { ok: true };
+      }
+      case 'setSquad':
+        room.squadName = sanitizeName(a.name, '', 30);
+        return { ok: true };
+      case 'addTvPlayer': {
+        if (!inLobby) return { ok: false, error: 'Add players in the lobby, between games' };
+        if (room.players.size >= MAX_PLAYERS) return { ok: false, error: 'This room is full' };
+        this.clearFinished(room);
+        const name = sanitizeName(a.name, '', 24);
+        if (!name) return { ok: false, error: 'Type a name first' };
+        if ([...room.players.values()].some((p) => p.name.toLowerCase() === name.toLowerCase())) return { ok: false, error: 'Somebody already has that name' };
+        const avatars = AVATARS as readonly string[];
+        const role: Role = a.role === 'mrx' ? 'mrx' : 'detective';
+        if (role === 'mrx') for (const o of room.players.values()) if (o.role === 'mrx') o.role = 'detective';
+        const p: Player = {
+          id: token(9),
+          name,
+          avatar: avatars.includes(String(a.avatar)) ? String(a.avatar) : avatars[(room.players.size * 5) % avatars.length],
+          role,
+          approved: true,
+          token: token(),
+          sockets: new Set(),
+          joinedAt: Date.now(),
+          tvSeat: true,
+          color: this.pickColor(room, undefined),
+        };
+        room.players.set(p.id, p);
+        return { ok: true };
+      }
+      case 'seatMove': {
+        const err = this.seatCheck(room, a.playerId);
+        if (err) return { ok: false, error: err };
+        return this.move(room, a.playerId, a.version, a.to, a.ticket);
+      }
+      case 'seatDouble': {
+        const err = this.seatCheck(room, a.playerId);
+        if (err) return { ok: false, error: err };
+        return this.doubleMove(room, a.playerId, a.version);
+      }
+      case 'seatDecoy': {
+        const err = this.seatCheck(room, a.playerId);
+        if (err) return { ok: false, error: err };
+        return this.decoy(room, a.playerId, a.station);
+      }
       case 'resetTickets':
         if (!room.game) return { ok: false, error: 'No game' };
         this.pushHistory(room);
@@ -612,6 +687,78 @@ export class RoomManager {
       room.game = null;
       room.history = [];
     }
+  }
+
+  /** The TV plays this player's turns (one-device mode, or a player with no phone). */
+  seatControlled(room: Room, playerId: string): boolean {
+    return this.seatHolder(room, playerId) !== null;
+  }
+
+  /** Which screen plays this player's turns: 'tv', the id of the shared main phone, or null (their own phone). */
+  seatHolder(room: Room, playerId: string): string | null {
+    const p = room.players.get(playerId);
+    if (!p || p.bot) return null;
+    if (room.oneDevice) {
+      const main = room.mainDevice ? room.players.get(room.mainDevice) : undefined;
+      return main ? main.id : 'tv';
+    }
+    return p.tvSeat ? 'tv' : null;
+  }
+
+  /** A seat action from the shared main phone. */
+  deviceAction(room: Room, fromPlayer: string, a: { type: string; playerId: string; version?: unknown; to?: unknown; ticket?: unknown; station?: unknown }): MoveResult {
+    if (!room.oneDevice || room.mainDevice !== fromPlayer) return { ok: false, error: 'This phone is not the one being passed round' };
+    if (a?.type !== 'seatMove' && a?.type !== 'seatDouble' && a?.type !== 'seatDecoy') return { ok: false, error: 'Bad action' };
+    return this.applyHostAction(room, a as HostAction);
+  }
+
+  private seatCheck(room: Room, playerId: unknown): string | null {
+    const id = String(playerId);
+    if (!this.seatControlled(room, id)) return 'That player plays on their own phone';
+    if (room.game?.activePlayerId !== id) return 'It is not their turn';
+    return null;
+  }
+
+  decoy(room: Room, playerId: string, station: unknown): MoveResult {
+    if (!room.game) return { ok: false, error: 'No game' };
+    const r = applyDecoy(room.game, this.boardOf(room), playerId, Number(station));
+    if (!r.result.ok) return r.result;
+    this.pushHistory(room);
+    room.game = r.state;
+    this.scheduleSave(room);
+    return { ok: true };
+  }
+
+  /** Stores a selfie badge. Only small JPEG/PNG/WebP data URLs are accepted. */
+  setPhoto(room: Room, playerId: string, data: unknown): MoveResult {
+    const p = room.players.get(playerId);
+    if (!p) return { ok: false, error: 'No such player' };
+    if (data === null) {
+      delete p.photo;
+      p.photoV = (p.photoV ?? 0) + 1;
+    } else {
+      if (typeof data !== 'string' || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(data)) return { ok: false, error: 'That picture could not be used' };
+      if (data.length > 14_000) return { ok: false, error: 'That picture is too big' };
+      p.photo = data;
+      p.photoV = (p.photoV ?? 0) + 1;
+    }
+    this.scheduleSave(room);
+    return { ok: true };
+  }
+
+  photoOf(room: Room, playerId: string): { type: string; bytes: Buffer } | null {
+    const d = room.players.get(playerId)?.photo;
+    const m = d?.match(/^data:(image\/[a-z]+);base64,(.+)$/);
+    return m ? { type: m[1], bytes: Buffer.from(m[2], 'base64') } : null;
+  }
+
+  setSquad(room: Room, playerId: string, name: unknown): MoveResult {
+    const p = room.players.get(playerId);
+    if (!p?.approved) return { ok: false, error: 'Wait for the host to let you in' };
+    if (p.role === 'mrx') return { ok: false, error: 'Only detectives name the squad' };
+    room.squadName = sanitizeName(name, '', 30);
+    this.scheduleSave(room);
+    return { ok: true };
   }
 
   // ---------- player actions ----------
@@ -672,9 +819,11 @@ export class RoomManager {
       avatar: p.avatar,
       role: p.role,
       approved: p.approved,
-      connected: p.sockets.size > 0 || !!p.bot,
+      connected: p.sockets.size > 0 || !!p.bot || !!p.tvSeat,
       ...(p.bot ? { bot: true } : {}),
+      ...(p.tvSeat ? { tvSeat: true } : {}),
       ...(p.color ? { color: p.color } : {}),
+      ...(p.photo ? { photo: `/api/photo/${room.code}/${p.id}?v=${p.photoV ?? 0}` } : {}),
     }));
     return {
       code: room.code,
@@ -691,6 +840,9 @@ export class RoomManager {
       mapId: room.mapId,
       seasonGames: room.seasonGames,
       botLevel: room.botLevel,
+      squadName: room.squadName,
+      oneDevice: room.oneDevice,
+      mainDevice: room.mainDevice,
     };
   }
 
@@ -705,6 +857,18 @@ export class RoomManager {
       }
       if (g.phase === 'playing' && g.activePlayerId === identity.playerId) {
         view.legalMoves = legalMoves(g, this.boardOf(room), identity.playerId);
+      }
+    }
+    // The TV (or the shared main phone) plays the turn of anyone not using their own phone right now.
+    const holder = room.game?.activePlayerId ? this.seatHolder(room, room.game.activePlayerId) : null;
+    const mine = holder !== null && ((identity.kind === 'host' && holder === 'tv') || (identity.kind === 'player' && holder === identity.playerId && room.oneDevice));
+    if (mine && room.game && room.game.phase === 'playing' && room.game.activePlayerId) {
+      const g = room.game;
+      const pid = g.activePlayerId!;
+      view.seat = { playerId: pid, legalMoves: legalMoves(g, this.boardOf(room), pid) };
+      if (pid === g.mrxPlayerId) {
+        view.seat.mrxPrivate = toMrXPrivate(g);
+        view.seat.canDoubleMove = canUseDoubleMove(g);
       }
     }
     return view;

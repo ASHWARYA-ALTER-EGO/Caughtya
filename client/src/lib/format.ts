@@ -1,3 +1,4 @@
+import { TWISTS } from '@sy/shared';
 import type { GameEvent, PlayerPublic, Ticket, Transport } from '@sy/shared';
 import type { IconName } from '../components/icons';
 
@@ -17,9 +18,9 @@ export const TICKET_ICON: Record<Ticket, IconName> = {
 };
 export const TRANSPORT_COLOR: Record<Transport, string> = {
   taxi: '#ffd600',
-  bus: '#0f6b3e',
+  bus: '#22b85f',
   underground: '#2f7ff0',
-  ferry: '#f3e9d6',
+  ferry: '#4fe3f0',
 };
 export const TICKET_COLOR: Record<Ticket, string> = {
   taxi: '#ffd600',
@@ -82,6 +83,10 @@ export function describeEvent(e: GameEvent, players: PlayerPublic[]): string {
       return playerName(players, e.playerId) + ' ran out of time; ' + e.seconds + ' seconds of grace granted.';
     case 'timer_expired':
       return e.action === 'end_turn' ? playerName(players, e.playerId) + ' ran out of time and the turn was ended.' : playerName(players, e.playerId) + ' ran out of time; the game is paused for the host to decide.';
+    case 'twist':
+      return `Twist! ${TWISTS[e.kind].title}: ${TWISTS[e.kind].text}`;
+    case 'sighting':
+      return `A witness says Mr. X was seen at station ${e.station}. True, or a trick?`;
   }
 }
 

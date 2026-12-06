@@ -55,7 +55,7 @@ export function createApp(dataDir = dataDirDefault()) {
   const http = createServer(app);
   const io: IoServer = new Server(http, {
     cors: { origin: true },
-    maxHttpBufferSize: 16 * 1024,
+    maxHttpBufferSize: 24 * 1024, // room for one small selfie badge
     pingInterval: 10_000,
     pingTimeout: 20_000,
   });
@@ -70,6 +70,16 @@ export function createApp(dataDir = dataDirDefault()) {
     const room = rooms.get(req.params.code);
     if (!room) return res.status(404).json({ ok: false, error: 'Room not found' });
     res.json({ ok: true, name: room.name, phase: room.game?.phase ?? 'lobby', players: room.players.size, mapId: room.mapId });
+  });
+
+  // Selfie badges: served by address so the room view stays small.
+  app.get('/api/photo/:code/:id', (req, res) => {
+    const room = rooms.get(req.params.code);
+    const photo = room ? rooms.photoOf(room, req.params.id) : null;
+    if (!photo) return res.status(404).end();
+    res.setHeader('Content-Type', photo.type);
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.send(photo.bytes);
   });
 
   if (existsSync(CLIENT_DIST)) {
@@ -265,6 +275,7 @@ export function createApp(dataDir = dataDirDefault()) {
         const room = code ? rooms.get(code) : undefined;
         const id = socket.data.identity;
         if (!room || id?.kind !== 'player') return fail('You are not seated in a game');
+        if (rooms.seatControlled(room, id.playerId)) return fail('This game is played on the TV right now');
         const res = rooms.move(room, id.playerId, p?.version, p?.to, p?.ticket);
         if (res.ok) await broadcast(room);
         return res;
@@ -278,7 +289,61 @@ export function createApp(dataDir = dataDirDefault()) {
         const room = code ? rooms.get(code) : undefined;
         const id = socket.data.identity;
         if (!room || id?.kind !== 'player') return fail('You are not seated in a game');
+        if (rooms.seatControlled(room, id.playerId)) return fail('This game is played on the TV right now');
         const res = rooms.doubleMove(room, id.playerId, p?.version);
+        if (res.ok) await broadcast(room);
+        return res;
+      }),
+    );
+
+    socket.on(
+      'player:decoy',
+      guarded(async (p: { station: number }) => {
+        const code = socket.data.code;
+        const room = code ? rooms.get(code) : undefined;
+        const id = socket.data.identity;
+        if (!room || id?.kind !== 'player') return fail('You are not seated in a game');
+        if (rooms.seatControlled(room, id.playerId)) return fail('This game is played on the TV right now');
+        const res = rooms.decoy(room, id.playerId, p?.station);
+        if (res.ok) await broadcast(room);
+        return res;
+      }),
+    );
+
+    socket.on(
+      'device:act',
+      guarded(async (p: { type: 'seatMove' | 'seatDouble' | 'seatDecoy'; playerId: string }) => {
+        const code = socket.data.code;
+        const room = code ? rooms.get(code) : undefined;
+        const id = socket.data.identity;
+        if (!room || id?.kind !== 'player') return fail('Join the room first');
+        const res = rooms.deviceAction(room, id.playerId, p);
+        if (res.ok) await broadcast(room);
+        return res;
+      }),
+    );
+
+    socket.on(
+      'player:photo',
+      guarded(async (p: { data: string | null }) => {
+        const code = socket.data.code;
+        const room = code ? rooms.get(code) : undefined;
+        const id = socket.data.identity;
+        if (!room || id?.kind !== 'player') return fail('Join the room first');
+        const res = rooms.setPhoto(room, id.playerId, p?.data ?? null);
+        if (res.ok) await broadcast(room);
+        return res;
+      }),
+    );
+
+    socket.on(
+      'player:squad',
+      guarded(async (p: { name: string }) => {
+        const code = socket.data.code;
+        const room = code ? rooms.get(code) : undefined;
+        const id = socket.data.identity;
+        if (!room || id?.kind !== 'player') return fail('Join the room first');
+        const res = rooms.setSquad(room, id.playerId, p?.name);
         if (res.ok) await broadcast(room);
         return res;
       }),

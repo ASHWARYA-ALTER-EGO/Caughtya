@@ -30,7 +30,7 @@ function slides(isX: boolean): Slide[] {
           <p>Each numbered circle is a station. You are the pin marked <b>YOU</b>. Drag to move the map, pinch or use the buttons to zoom. <b>Find me</b> brings you back.</p>
           <ul className="mt-3 space-y-2">
             <Line t="taxi" text="Yellow line: taxi" />
-            <Line t="bus" text="Red dashed line: bus" />
+            <Line t="bus" text="Green dashed line: bus" />
             <Line t="underground" text="Blue line: underground" />
             <Line t="ferry" text="Cyan dots: ferry (Mr. X only)" />
           </ul>

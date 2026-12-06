@@ -19,6 +19,21 @@ export interface RoomPublicView {
   /** Game night: how many games make a season (0 = single games, no season). */
   seasonGames: number;
   botLevel: BotLevel;
+  /** The detectives' squad name, shown on the TV and cheered when they win. */
+  squadName: string;
+  /** One device only: every turn is played on the TV and the phones rest. */
+  oneDevice: boolean;
+  /** In one-device mode: the player whose phone is passed round, or null for the TV. */
+  mainDevice: string | null;
+}
+
+/** What the TV needs to play a turn for someone who is not using a phone right now. */
+export interface SeatTurn {
+  playerId: string;
+  legalMoves: MoveOption[];
+  /** Only when that player is Mr. X. The TV keeps it behind a "look away" screen. */
+  mrxPrivate?: MrXPrivateState;
+  canDoubleMove?: boolean;
 }
 
 export type Identity = { kind: 'host' } | { kind: 'player'; playerId: string } | { kind: 'spectator' };
@@ -32,6 +47,8 @@ export interface ClientView {
   canDoubleMove?: boolean;
   /** Server clock at send time, so phones can count down without trusting their own clocks. */
   serverTime: number;
+  /** The turn this screen plays for someone else: the TV (one-device mode, TV seats) or the shared main phone. */
+  seat?: SeatTurn;
 }
 
 export type HostAction =
@@ -56,7 +73,13 @@ export type HostAction =
   | { type: 'skipTurn' }
   | { type: 'end'; winner?: 'mrx' | 'detectives' }
   | { type: 'restart' }
-  | { type: 'resetTickets' };
+  | { type: 'resetTickets' }
+  | { type: 'setOneDevice'; on: boolean; device?: string | null }
+  | { type: 'addTvPlayer'; name: string; avatar?: string; role?: Role }
+  | { type: 'setSquad'; name: string }
+  | { type: 'seatMove'; playerId: string; version: number; to: number; ticket: Ticket }
+  | { type: 'seatDouble'; playerId: string; version: number }
+  | { type: 'seatDecoy'; playerId: string; station: number };
 
 /** Table-talk stickers phones can fire at the TV. Mr. X also has a taunt. */
 export const REACTIONS = [
@@ -113,6 +136,14 @@ export interface ClientToServerEvents {
   /** The player has finished the role card and starting-station draw. Computer players wait for everyone. */
   'player:ready': (ack: Ack) => void;
   'team:mark': (p: { station: number; mark: TeamMark | null }, ack: Ack) => void;
+  /** Mr. X plants his one decoy sighting (decoy rule). */
+  'player:decoy': (p: { station: number }, ack: Ack) => void;
+  /** A small JPEG selfie as a data URL, or null to remove it. */
+  'player:photo': (p: { data: string | null }, ack: Ack) => void;
+  /** The shared main phone plays the turn of whoever holds it (one-device mode). */
+  'device:act': (p: { type: 'seatMove' | 'seatDouble' | 'seatDecoy'; playerId: string; version?: number; to?: number; ticket?: Ticket; station?: number }, ack: Ack) => void;
+  /** A detective names the squad. */
+  'player:squad': (p: { name: string }, ack: Ack) => void;
   spectate: (p: { code: string }, ack: Ack) => void;
 }
 

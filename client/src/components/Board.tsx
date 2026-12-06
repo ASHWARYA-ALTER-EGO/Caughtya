@@ -20,6 +20,8 @@ export interface TokenSpec {
   status?: string;
   /** Always-visible caption above the pin, e.g. YOU. */
   callout?: string;
+  /** Selfie badge shown in the pin head. */
+  photo?: string;
 }
 
 /** A teammate's ping: a pulsing ring with a short label. */
@@ -57,6 +59,8 @@ export interface DisplaySettings {
   names: boolean;
   moveHighlight: boolean;
   nightMap: boolean;
+  /** Draw clear coloured route lines over the picture map too (its own painted routes are hard to tell apart). */
+  routeColors: boolean;
   transports: Record<Transport, boolean>;
 }
 
@@ -66,6 +70,7 @@ export const DEFAULT_DISPLAY: DisplaySettings = {
   names: false,
   moveHighlight: true,
   nightMap: true,
+  routeColors: true,
   transports: { taxi: true, bus: true, underground: true, ferry: true },
 };
 
@@ -98,7 +103,24 @@ export interface BoardProps {
   insets?: { top: number; bottom: number };
   /** Seconds a pin takes to slide to a new station (slower for cinematic replays). */
   moveDuration?: number;
+  /** Junior mode: only these stations are in play; the rest of the map is shaded. */
+  zone?: number[] | null;
 }
+
+/** Shades every station outside the junior play area, so the smaller board is obvious. */
+const ZoneLayer = memo(function ZoneLayer({ zone }: { zone: number[] }) {
+  const inside = new Set(zone);
+  return (
+    <g pointerEvents="none">
+      {board.data.stations.filter((s) => !inside.has(s.id)).map((s) => (
+        <circle key={s.id} cx={s.x} cy={s.y} r={R + 16} fill="#11100f" opacity={0.62} />
+      ))}
+      {board.data.stations.filter((s) => inside.has(s.id)).map((s) => (
+        <circle key={s.id} cx={s.x} cy={s.y} r={R + 6} fill="none" stroke="#ffe500" strokeWidth={4} opacity={0.55} />
+      ))}
+    </g>
+  );
+});
 
 const W = board.data.width;
 const H = board.data.height;
@@ -139,16 +161,17 @@ function linkPath(a: number, b: number, t: Transport): string {
   return `M ${p.x} ${p.y} Q ${mx} ${my} ${q.x} ${q.y}`;
 }
 
-const RouteLayer = memo(function RouteLayer({ illumination, visible, subdued, easy, lite }: { illumination: boolean; visible: Record<Transport, boolean>; subdued: boolean; easy: boolean; lite: boolean }) {
+const RouteLayer = memo(function RouteLayer({ illumination, visible, subdued, easy, lite, printed = false }: { illumination: boolean; visible: Record<Transport, boolean>; subdued: boolean; easy: boolean; lite: boolean; printed?: boolean }) {
   const paths = useMemo(() => {
     const by: Record<Transport, string> = { taxi: '', bus: '', underground: '', ferry: '' };
     for (const l of board.data.links) by[l.transport] += linkPath(l.a, l.b, l.transport) + ' ';
     return by;
   }, []);
   return (
-    <g fill="none" strokeLinejoin="round" opacity={subdued ? (easy ? 0.28 : 0.4) : easy ? 0.82 : 1} style={{ transition: 'opacity 200ms' }}>
+    <g fill="none" strokeLinejoin="round" opacity={subdued ? (easy ? 0.28 : 0.4) : printed ? 0.92 : easy ? 0.82 : 1} style={{ transition: 'opacity 200ms' }}>
       {ORDER.filter((t) => visible[t]).map((t) => (
         <g key={t} strokeLinecap={CAP[t]} strokeDasharray={DASH[t]}>
+          {printed && <path d={paths[t]} stroke="#11100f" strokeWidth={WIDTH[t] + 7} opacity={0.55} />}
           {illumination && (lite ? BLOOM[t].slice(1) : BLOOM[t]).map(([w, o]) => <path key={w} d={paths[t]} stroke={TRANSPORT_COLOR[t]} strokeWidth={WIDTH[t] + w} opacity={o} />)}
           <path d={paths[t]} stroke="#03100b" strokeWidth={WIDTH[t] + 4} opacity={0.7} />
           <path d={paths[t]} stroke={TRANSPORT_COLOR[t]} strokeWidth={WIDTH[t]} />
@@ -409,11 +432,30 @@ function Pin({ t, index, count, showName, selected, duration }: { t: TokenSpec; 
   const covers = pinCoversNumber(s.x + spread, s.y, t.station);
   return (
     <motion.g initial={false} animate={{ x: s.x + spread, y: s.y, opacity: covers && !selected && !t.active ? 0.5 : 1 }} transition={{ type: 'tween', ease: [0.22, 1, 0.36, 1], duration }} style={{ cursor: 'pointer' }} data-token={t.id}>
+      {!isX && (
+        <>
+          <circle r={R + 14} fill={t.color} opacity={0.28} />
+          <circle r={R + 10} fill="none" stroke={t.color} strokeWidth={8} />
+          <circle r={R + 10} fill="none" stroke="#11100f" strokeWidth={2} opacity={0.8} />
+        </>
+      )}
       <ellipse cx={0} cy={6} rx={18} ry={6} fill="#000" opacity={0.45} />
       <path d={PIN} fill="#05100b" transform="scale(1.1)" />
       <path d={PIN} fill={t.kind === 'ghost' ? '#cfc8ad' : '#f4efdc'} stroke={selected || t.active ? '#d4b36f' : '#05100b'} strokeWidth={selected || t.active ? 5 : 3} strokeDasharray={t.kind === 'ghost' ? '8 6' : undefined} />
       <circle cx={0} cy={head} r={30} fill={isX ? '#0a0a0a' : t.color} stroke="#05100b" strokeWidth={2.5} />
-      {isX ? (
+      {t.photo && !isX ? (
+        <>
+          <clipPath id={`pin-clip-${t.id}`}>
+            <circle cx={0} cy={head} r={27} />
+          </clipPath>
+          <image href={t.photo} x={-27} y={head - 27} width={54} height={54} clipPath={`url(#pin-clip-${t.id})`} preserveAspectRatio="xMidYMid slice" />
+          <circle cx={0} cy={head} r={27} fill="none" stroke={t.color} strokeWidth={5} />
+          <g transform={`translate(22 ${head + 20})`}>
+            <circle r={14} fill={t.color} stroke="#05100b" strokeWidth={2.5} />
+            <text y={6} textAnchor="middle" fontFamily="Inter, system-ui, sans-serif" fontSize={17} fontWeight={800} fill="#fbf7ea">{t.label}</text>
+          </g>
+        </>
+      ) : isX ? (
         <Glyph name="mrx" x={0} y={head} size={38} color="#d4b36f" strokeWidth={2.2} />
       ) : (
         <text x={0} y={head + 11} textAnchor="middle" fontFamily="Inter, system-ui, sans-serif" fontSize={32} fontWeight={700} fill="#fbf7ea">
@@ -434,7 +476,7 @@ function Pin({ t, index, count, showName, selected, duration }: { t: TokenSpec; 
 
 // ------------------------------------------------------------------ board
 export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
-  { tokens, options, from, selected, onSelect, explore = false, highlight, trail, locateStation, className = '', extraControls, touch = false, display, cover = false, pings, marks, possible, moveDuration = 0.6, bare = false, insets },
+  { tokens, options, from, selected, onSelect, explore = false, highlight, trail, locateStation, className = '', extraControls, touch = false, display, cover = false, pings, marks, possible, moveDuration = 0.6, bare = false, insets, zone },
   ref,
 ) {
   const disp: DisplaySettings = { ...DEFAULT_DISPLAY, ...display, transports: { ...DEFAULT_DISPLAY.transports, ...(display?.transports ?? {}) } };
@@ -1010,7 +1052,7 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
       <div ref={layerRef} className="map-layer" style={{ width: W, height: H }}>
         <img src={night ? IMG_NIGHT : IMG_DAY} width={W} height={H} alt="" draggable={false} decoding="async" />
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
-          {!PRINTED && <RouteLayer illumination={disp.illumination} visible={disp.transports} subdued={subdued} easy={easy} lite />}
+          {(!PRINTED || disp.routeColors) && <RouteLayer illumination={disp.illumination && !PRINTED} visible={disp.transports} subdued={subdued} easy={easy} lite printed={PRINTED} />}
           {peek !== null && board.stations.get(peek) && (
             <g pointerEvents="none">
               <circle cx={board.stations.get(peek)!.x} cy={board.stations.get(peek)!.y} r={R + 14} fill="none" stroke="#ffffff" strokeWidth={7} />
@@ -1037,6 +1079,7 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
           ))}
           {routeFrom && effectiveOptions.length > 0 && <ActiveRoutes from={routeFrom} options={effectiveOptions} selected={explore ? null : selected} />}
           <MarkerLayer reachable={reachable} selected={selected} highlight={highlight} hubs={disp.hubs} subdued={subdued} explore={explore} easy={easy} />
+          {zone && zone.length > 0 && <ZoneLayer zone={zone} />}
           <ClueLayer marks={marks} possible={possible} />
           {grouped.map((list) => list.map((t, i) => <Pin key={t.id} t={t} index={i} count={list.length} showName={disp.names || easy} selected={tokenSel === t.id} duration={moveDuration} />))}
           <OccupiedNumbers groups={grouped} />

@@ -28,6 +28,7 @@ import './styles.css';
 import './pop-landing.css';
 import './pop.css';
 import './styles/fresh.css';
+import './styles/extras.css';
 import { installTapSparks } from './components/Flare';
 import { applyPrefs } from './lib/prefs';
 

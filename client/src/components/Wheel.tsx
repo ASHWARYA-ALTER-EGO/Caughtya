@@ -108,8 +108,20 @@ export function Wheel({ players, onResult, onClose }: { players: PlayerPublic[];
                   <g key={p.id} className={won ? 'wheel-win' : winner ? 'wheel-lose' : ''}>
                     <path d={arc(i)} fill={bg} stroke="#11100f" strokeWidth={4} strokeLinejoin="round" />
                     <g transform={`translate(${lx} ${ly}) rotate(${(i + 0.5) * slice})`}>
-                      <circle r={17} cy={-14} fill="#fff9ed" stroke="#11100f" strokeWidth={3} />
-                      <Glyph name={p.avatar as IconName} x={0} y={-14} size={20} color="#11100f" strokeWidth={2.2} />
+                      {p.photo ? (
+                        <>
+                          <clipPath id={`wheel-face-${p.id}`}>
+                            <circle r={21} cy={-16} />
+                          </clipPath>
+                          <image href={p.photo} x={-21} y={-37} width={42} height={42} clipPath={`url(#wheel-face-${p.id})`} preserveAspectRatio="xMidYMid slice" />
+                          <circle r={21} cy={-16} fill="none" stroke="#11100f" strokeWidth={3} />
+                        </>
+                      ) : (
+                        <>
+                          <circle r={17} cy={-14} fill="#fff9ed" stroke="#11100f" strokeWidth={3} />
+                          <Glyph name={p.avatar as IconName} x={0} y={-14} size={20} color="#11100f" strokeWidth={2.2} />
+                        </>
+                      )}
                       <text textAnchor="middle" y={20} fontFamily="'Barlow Condensed', sans-serif" fontWeight={900} fontSize={n > 8 ? 13 : 17} fill={ink} style={{ textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                         {p.name.slice(0, 11)}
                       </text>

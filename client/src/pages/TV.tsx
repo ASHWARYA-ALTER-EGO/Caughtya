@@ -3,7 +3,7 @@ import { HomeLink } from '../components/ui';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
-import { board as activeBoard, BOT_LEVELS, MAP_OPTIONS, nextMrx } from '@sy/shared';
+import { board as activeBoard, BOT_LEVELS, MAP_OPTIONS, nextMrx, TWISTS, type MoveOption } from '@sy/shared';
 import { Champion, SeasonBoard } from '../components/Season';
 import type { ClientView, GameEvent, PlayerPublic, Role, Rules, Ticket, TimerRules, Transport } from '@sy/shared';
 import { Board, DEFAULT_DISPLAY, Legend, StationLegend, type BoardHandle, type DisplaySettings, type TokenSpec } from '../components/Board';
@@ -23,13 +23,16 @@ import { ReactionLayer } from '../components/Reactions';
 import { HatIcon } from '../components/Hat';
 import { ComfortButton } from '../components/Comfort';
 import { ChaseOverlay, useChaseCamera } from '../components/ChaseCamera';
-import { describeEvent, detectiveColor, playerName, publicJoinUrl, TICKET_ICON, TICKET_LABEL, timeAgo } from '../lib/format';
+import { describeEvent, detectiveColor, playerName, publicJoinUrl, TICKET_ICON, TICKET_LABEL, timeAgo, TRANSPORT_COLOR } from '../lib/format';
 import { playTransport, setSoundEnabled, sfx, soundEnabled } from '../lib/sound';
 import { useGame } from '../socket';
 import { useKeepAwake } from '../lib/wake';
 import london from '../assets/london.jpg';
 import wanted from '../assets/wanted.jpg';
 import '../styles/lobby.css';
+import { NarratorPicker, OneDevicePanel, playChant, SeatBadge, SeatPanel, squadLabel, useNarrator, VarietyPanel } from '../components/TvExtras';
+import { TwistFlash } from '../components/Extras';
+const Reel = lazy(() => import('../components/Reel').then((m) => ({ default: m.Reel })));
 
 type Act = (a: Parameters<ReturnType<typeof useGame>['hostAction']>[0]) => Promise<boolean>;
 
@@ -193,6 +196,15 @@ function Lobby({ view, isHost, act }: { view: ClientView; isHost: boolean; act: 
           )}
         </section>
 
+        <motion.div className="lb-embed" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 200, damping: 22, delay: 0.15 }}>
+          <VarietyPanel view={view} act={act} isHost={isHost} />
+        </motion.div>
+        {isHost && (
+          <motion.div className="lb-embed" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 200, damping: 22, delay: 0.25 }}>
+            <OneDevicePanel view={view} act={act} isHost={isHost} />
+          </motion.div>
+        )}
+
         {room.seasonGames > 0 && room.records.length > 0 && (
           <div className="lb-embed">
             <SeasonBoard records={room.records} seasonGames={room.seasonGames} />
@@ -319,7 +331,7 @@ function PlayerRow({ p, isHost, act, order }: { p: PlayerPublic; isHost: boolean
   return (
     <motion.li layout initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} className="lb-player">
       <span className="lb-avatar">
-        <Avatar id={p.avatar} size={40} tone={p.role === 'mrx' ? 'dark' : 'light'} />
+        <Avatar id={p.avatar} photo={p.photo} size={40} tone={p.role === 'mrx' ? 'dark' : 'light'} />
         {p.role === 'detective' && (
           <span className="lb-hat">
             <HatIcon color={detectiveColor(order, p.id)} size={24} />
@@ -330,6 +342,7 @@ function PlayerRow({ p, isHost, act, order }: { p: PlayerPublic; isHost: boolean
         <div className="lb-name">
           <span>{p.name}</span>
           {p.bot && <span className="lb-bot">Bot</span>}
+          <SeatBadge p={p} />
           <ConnectionDot on={p.connected} />
         </div>
         <div className="lb-role">{!p.approved ? 'Waiting for approval' : p.role === 'mrx' ? 'Mr. X' : p.role === 'detective' ? 'Detective' : 'No role yet'}</div>
@@ -478,6 +491,8 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
   const [disp, setDispState] = useState<DisplaySettings>(loadDisplay);
   const [explore, setExplore] = useState(false);
   const [exploreStation, setExploreStation] = useState<number | null>(null);
+  const [seatOpts, setSeatOpts] = useState<{ from: number; options: MoveOption[] } | null>(null);
+  useNarrator(view);
   const lastEventCount = useRef(game.events.length);
   const drawKey = `sy.draw.${room.code}.${game.startedAt}`;
   const [drawn, setDrawn] = useState(() => {
@@ -643,21 +658,6 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const spoken = useRef(game.events.length);
-  useEffect(() => {
-    if (game.events.length < spoken.current) spoken.current = game.events.length;
-    const fresh = game.events.slice(spoken.current);
-    spoken.current = game.events.length;
-    for (const e of fresh) {
-      const how = (t: string) => (t === 'underground' ? 'by underground' : t === 'black' ? 'using a hidden ticket' : `by ${t}`);
-      if (e.type === 'detective_moved') speak(`${playerName(room.players, e.playerId)} moved ${how(e.ticket)}`);
-      else if (e.type === 'mrx_moved') speak(`Mr. X moved ${how(e.ticket)}`);
-      else if (e.type === 'mrx_revealed') speak(`Mr. X was seen at station ${e.station}`);
-      else if (e.type === 'game_over') speak(e.winner === 'mrx' ? 'Mr. X escapes' : 'The detectives win');
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [game.events.length]);
-
   const tokens: TokenSpec[] = game.detectiveOrder.map((id, i) => ({
     id,
     station: game.detectives[id].station,
@@ -668,7 +668,9 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
     name: playerName(room.players, id),
     role: `Detective ${i + 1}`,
     status: game.activePlayerId === id ? 'to move' : game.movedThisRound.includes(id) ? 'moved this round' : 'waiting',
+    photo: room.players.find((p) => p.id === id)?.photo,
   }));
+  if (game.mrx.sighting) tokens.push({ id: 'sighting', station: game.mrx.sighting.station, color: '#1b1b1b', label: '?', kind: 'ghost', callout: 'WITNESS?', name: 'Witness report', role: `Round ${game.mrx.sighting.round}: true, or a trick?` });
   if (game.mrx.lastRevealed) tokens.push({ id: 'mrx', station: game.mrx.lastRevealed.station, color: '#1b1b1b', label: 'X', kind: 'ghost', name: playerName(room.players, game.mrxPlayerId), role: `Mr. X, last revealed round ${game.mrx.lastRevealed.round}` });
   const trail = game.mrx.log.filter((e) => e.revealed && typeof e.from === 'number').map((e) => e.from!);
   const active = game.activePlayerId ? room.players.find((p) => p.id === game.activePlayerId) : null;
@@ -684,6 +686,8 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
   return (
     <div className="flex h-dvh flex-col bg-forest-2 text-ivory">
       <RevealBanner reveal={reveal} near={near} />
+      <TwistFlash twist={game.twist} />
+      {view.seat && game.phase === 'playing' && !showDraw && <SeatPanel key={`${view.seat.playerId}:${game.turn}`} view={view} act={act} onOptions={setSeatOpts} />}
       {game.phase === 'paused' && (
         <div className="pointer-events-none fixed inset-x-0 top-24 z-40 flex justify-center px-4">
           <div className="panel-dark pointer-events-auto border-2 !border-brass px-6 py-4 text-center">
@@ -720,6 +724,7 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
             <ComfortButton />
             <TbToggle on={sound} icon="sound" label="Sound" hint="Game sounds" onClick={() => { setSound((s) => { setSoundEnabled(!s); return !s; }); }} />
             <TbToggle on={cineOn} icon="camera" label="Camera" hint="Cinematic camera follows the moves" onClick={() => { const v = !cineOn; setCineOn(v); try { localStorage.setItem('sy.cine', v ? '1' : '0'); } catch { /* ignore */ } if (!v) chase.stop(); }} />
+            {isHost && <TbToggle on={room.oneDevice} icon="tv" label="1 device" hint="One device only: every turn on one screen, phones rest" onClick={() => void act({ type: 'setOneDevice', on: !room.oneDevice })} />}
             {speechSupported() && <TbToggle on={speaking} icon="speak" label="Voice" hint="Spoken announcements" onClick={() => { setSpeakEnabled(!speaking); setSpeaking(!speaking); if (!speaking) speak('Announcements on'); }} />}
             <button type="button" className="tb-pill" onClick={enterMapFocus} aria-label="Full-screen map" title="Show only the map">
               <Icon name="fullscreen" size={18} /><span className="tb-label">Map only</span>
@@ -734,6 +739,9 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
             ref={boardRef}
             tokens={tokens}
             trail={trail}
+            zone={game.zone}
+            options={seatOpts?.options}
+            from={seatOpts?.from ?? null}
             highlight={chase.shot?.station ?? reveal?.station ?? null}
             moveDuration={cineOn ? 1 : 0.6}
             display={{ ...disp, names: true }}
@@ -752,6 +760,16 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
             <div className="pointer-events-none absolute left-1/2 top-4 z-[60] -translate-x-1/2 border-[3px] border-[#11100f] bg-[#ffd600] px-5 py-2 text-lg font-black uppercase text-[#11100f] shadow-[5px_5px_0_#11100f]">{cineNote}</div>
           )}
           <ChaseOverlay shot={chase.shot} cine={chase.cine} wipe={chase.wipe} onSkip={chase.stop} />
+          {!chase.cine && (
+            <div className="tv-key" aria-label="Route colours">
+              {([['taxi', 'Taxi'], ['bus', 'Bus'], ['underground', 'Underground'], ['ferry', 'Ferry']] as Array<[Transport, string]>).map(([t, l]) => (
+                <span key={t} className={`tv-key-item is-${t}`}>
+                  <i style={{ ['--c' as string]: TRANSPORT_COLOR[t] }} />
+                  {l}
+                </span>
+              ))}
+            </div>
+          )}
           <div className={`pointer-events-none absolute left-16 top-3 flex max-w-[62%] flex-col items-start gap-2.5 ${chase.cine ? 'opacity-0' : ''}`}>
             {!hudOpen ? (
               <button type="button" onClick={toggleHud} aria-expanded={false} aria-label="Show turn details" className={`panel-dark pointer-events-auto flex items-center gap-3 px-4 py-2 text-left ${slow ? 'turn-pulse !border-brass' : ''}`}>
@@ -794,6 +812,8 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
                   </>
                 )}
                 {nextReveal && game.phase !== 'paused' && <div className="mt-1.5 text-sm font-semibold text-ivory/70">Mr. X shows himself on round {nextReveal}</div>}
+                {game.twist && <div className="tv-twist mt-2"><b>Twist:</b> {TWISTS[game.twist.kind].title}. {TWISTS[game.twist.kind].text}</div>}
+                {game.mrx.sighting && <div className="mt-1.5 text-sm font-bold text-brass-2">Witness: Mr. X seen at {game.mrx.sighting.station}? True, or a trick?</div>}
                 {game.mrx.log.length > 0 && (
                   <div className="mt-2 flex items-center gap-2 border-t border-ivory/15 pt-2">
                     <span className="text-xs font-bold uppercase tracking-widest text-ivory/70">Mr. X used</span>
@@ -949,6 +969,9 @@ function DisplayPanel({ disp, setDisp, explore, setExplore }: { disp: DisplaySet
   ];
   return (
     <>
+      <Section dark title="Narrator">
+        <NarratorPicker dark />
+      </Section>
       <Section dark title="Demonstrate for the table">
         <Toggle label="Station explorer (tap any station)" on={explore} onChange={setExplore} />
         <p className="mt-2 text-xs text-ivory/60">Tap any station to show everyone the taxi, bus, underground and ferry links from it. Players can do the same on their own phones with Plan ahead, so everyone can plan their own routes.</p>
@@ -964,6 +987,7 @@ function DisplayPanel({ disp, setDisp, explore, setExplore }: { disp: DisplaySet
         <div className="grid gap-1.5">
           <Toggle label="Neon route glow" on={disp.illumination} onChange={(v) => setDisp({ illumination: v })} />
           <Toggle label="Night map (dims the board so routes glow)" on={disp.nightMap} onChange={(v) => setDisp({ nightMap: v })} />
+          <Toggle label="Coloured routes on the picture map" on={disp.routeColors} onChange={(v) => setDisp({ routeColors: v })} />
                     <Toggle label="Major station markers" on={disp.hubs} onChange={(v) => setDisp({ hubs: v })} />
           <Toggle label="Player names on map" on={disp.names} onChange={(v) => setDisp({ names: v })} />
         </div>
@@ -1133,6 +1157,8 @@ function HostControls({ view, act, onFit }: { view: ClientView; act: Act; onFit:
             <Icon name="stop" /> End game
           </button>
         )}
+        <div className="my-1 h-px bg-forest-3" />
+        <OneDevicePanel view={view} act={act} isHost inGame />
         <div className="mt-2 text-xs text-ivory/60">Disconnected players keep their seat; their phone rejoins automatically. Skip a detective if they cannot return.</div>
       </div>
     </Section>
@@ -1149,8 +1175,12 @@ function GameOver({ view, isHost, act }: { view: ClientView; isHost: boolean; ac
     if (played.current) return;
     played.current = true;
     if (game.winner === 'mrx') sfx.lose();
-    else sfx.win();
+    else {
+      sfx.win();
+      setTimeout(playChant, 900);
+    }
   }, [game.winner]);
+  const [reel, setReel] = useState(false);
   const mrxName = playerName(view.room.players, game.mrxPlayerId);
   const [show, setShow] = useState(true);
   const [champ, setChamp] = useState(false);
@@ -1165,9 +1195,13 @@ function GameOver({ view, isHost, act }: { view: ClientView; isHost: boolean; ac
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 z-30 flex flex-col overflow-y-auto bg-night p-5 scrollbar-thin lg:overflow-hidden">
       <div className="mx-auto mb-4 w-full max-w-7xl">
         <div className="eyebrow">Case closed</div>
-        <h1 className="display magic-text mt-1 text-4xl md:text-5xl">{game.winner === 'mrx' ? `${mrxName} escapes` : 'The detectives win'}</h1>
-        <p className="mt-1 text-slate">{game.winReason}</p>
+        <h1 className="display magic-text mt-1 text-4xl md:text-5xl">{game.winner === 'mrx' ? `${mrxName} escapes` : `${squadLabel(view.room.squadName)} win!`}</h1>
+        <p className="mt-1 text-slate">{game.winReason}{game.mrx.decoyUsed ? ` The round ${game.mrx.decoyUsed.round} sighting at ${game.mrx.decoyUsed.station} was Mr. X's decoy!` : ''}</p>
+        <button className="btn btn-primary mt-3 text-base reel-cta" onClick={() => setReel(true)}>
+          <Icon name="play" /> Watch the highlight reel
+        </button>
       </div>
+      <AnimatePresence>{reel && <Suspense fallback={null}><Reel game={game} players={view.room.players} squad={squadLabel(view.room.squadName)} onClose={() => setReel(false)} /></Suspense>}</AnimatePresence>
       <AnimatePresence>{champ && <Champion records={view.room.records} onNewSeason={isHost ? () => { setChamp(false); void act({ type: 'newSeason' }); } : undefined} onClose={() => setChamp(false)} />}</AnimatePresence>
       <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col">
         <Suspense fallback={<div className="p-8 text-center font-black uppercase">Loading recap…</div>}>
@@ -1210,16 +1244,24 @@ function GameOver({ view, isHost, act }: { view: ClientView; isHost: boolean; ac
 function PlayerStrip({ game, room }: { game: NonNullable<ClientView['room']['game']>; room: ClientView['room'] }) {
   const mrx = room.players.find((p) => p.id === game.mrxPlayerId);
   return (
-    <div className="pointer-events-none absolute bottom-3 left-16 z-20 flex max-w-[calc(100%-24rem)] flex-nowrap gap-2 overflow-hidden">
+    <div className="pointer-events-none absolute bottom-3 left-16 z-20 flex max-w-[calc(100%-24rem)] flex-nowrap items-end gap-2 overflow-hidden">
+      {room.squadName && <div className="squad-tag">{squadLabel(room.squadName)}</div>}
       {game.detectiveOrder.map((id, i) => {
         const d = game.detectives[id];
         const p = room.players.find((x) => x.id === id);
         const on = game.activePlayerId === id;
         return (
           <div key={id} className={`panel-dark flex items-center gap-2.5 px-3 py-2 ${on ? '!border-brass shadow-[0_0_0_2px_var(--color-brass)]' : 'opacity-90'}`}>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-ivory text-base font-black text-white" style={{ background: detectiveColor(game.detectiveOrder, id), textShadow: '0 0 3px #000' }}>
-              {i + 1}
-            </span>
+            {p?.photo ? (
+              <span className="relative shrink-0">
+                <img src={p.photo} alt="" className="h-9 w-9 rounded-full border-[3px] object-cover" style={{ borderColor: detectiveColor(game.detectiveOrder, id) }} />
+                <b className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full text-[10px] text-white" style={{ background: detectiveColor(game.detectiveOrder, id) }}>{i + 1}</b>
+              </span>
+            ) : (
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-ivory text-base font-black text-white" style={{ background: detectiveColor(game.detectiveOrder, id), textShadow: '0 0 3px #000' }}>
+                {i + 1}
+              </span>
+            )}
             <div className="min-w-0 leading-tight">
               <div className="flex items-center gap-1.5 text-sm font-extrabold">
                 <span className="max-w-[8rem] truncate">{p?.name ?? '?'}</span>

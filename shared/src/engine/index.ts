@@ -14,6 +14,7 @@ import type {
   TicketSet,
   TimerRules,
   Transport,
+  TwistKind,
   Winner,
 } from '../types';
 
@@ -38,6 +39,12 @@ export interface EngineState {
   pausedAt: number | null;
   /** Grace already granted for the current turn. */
   graceUsed: boolean;
+  /** Fixed per game, so twists and witness reports replay identically after an undo. */
+  seed?: number;
+  /** The twist in force (only for twist.round). */
+  twist?: { round: number; kind: TwistKind } | null;
+  /** Junior mode: the stations in play. */
+  zone?: number[] | null;
 }
 
 export interface DetectiveState {
@@ -55,6 +62,12 @@ export interface MrXState {
   doubleMoveInProgress: boolean;
   /** 0 = no double move pending, 1 = first move pending, 2 = second move pending. */
   doubleStep: 0 | 1 | 2;
+  /** Witness report for one round (true, or the decoy). */
+  sighting?: { round: number; station: number } | null;
+  /** Decoy chosen for his next move, waiting to be shown. */
+  decoyPending?: number | null;
+  /** The decoy he planted this game (one per game). */
+  decoy?: { round: number; station: number } | null;
 }
 
 /** Official Ravensburger start cards. */
@@ -75,7 +88,57 @@ export function defaultRules(): Rules {
     mrxStartStations: [...OFFICIAL_MRX_STARTS],
     detectiveStartStations: [...OFFICIAL_DETECTIVE_STARTS],
     timer: { enabled: true, detectiveSeconds: 45, mrxSeconds: 45, doubleMoveSeconds: 45, warningSeconds: 15, onExpire: 'end_turn', graceSeconds: 15 },
+    variety: { twists: false, decoy: false, junior: false },
   };
+}
+
+/** Junior mode settings: a short game with Mr. X shown often and plenty of tickets. */
+export function juniorRules(base: Rules): Rules {
+  return {
+    ...base,
+    rounds: 12,
+    revealRounds: [2, 4, 6, 8, 10, 12],
+    detectiveTickets: { taxi: 14, bus: 10, underground: 5, black: 0, double: 0 },
+    mrxTickets: { taxi: 6, bus: 4, underground: 2, black: 2, double: 1 },
+    blackTicketsPerDetective: false,
+    timer: { ...base.timer, enabled: false },
+    variety: { ...base.variety, junior: true },
+  };
+}
+
+const TWIST_KINDS: TwistKind[] = ['tube_strike', 'rush_hour', 'taxi_rank', 'fog', 'spotlight'];
+
+/** A number in [0,1) fixed by the game's seed and a round, so undo and replays agree. */
+function roll(state: EngineState, round: number, salt: number): number {
+  let h = ((state.seed ?? 7) ^ Math.imul(round + 1, 2654435761) ^ Math.imul(salt + 3, 40503)) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 2246822507) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+function activeTwist(state: EngineState): TwistKind | null {
+  return state.twist && state.twist.round === state.round ? state.twist.kind : null;
+}
+
+/** Junior mode play area: the stations within a few taxi hops of the middle of the map. */
+export function juniorZone(board: Board): number[] {
+  const all = board.data.stations;
+  const mid = all.reduce((best, s) => ((s.nx - 0.5) ** 2 + (s.ny - 0.5) ** 2 < (best.nx - 0.5) ** 2 + (best.ny - 0.5) ** 2 ? s : best), all[0]);
+  for (let depth = 5; depth < 12; depth++) {
+    const seen = new Map<number, number>([[mid.id, 0]]);
+    const q = [mid.id];
+    for (let i = 0; i < q.length; i++) {
+      const d = seen.get(q[i])!;
+      if (d >= depth) continue;
+      for (const n of board.neighbours(q[i])) {
+        if (n.transport !== 'taxi' || seen.has(n.to)) continue;
+        seen.set(n.to, d + 1);
+        q.push(n.to);
+      }
+    }
+    if (seen.size >= Math.min(70, all.length)) return [...seen.keys()].sort((a, b) => a - b);
+  }
+  return all.map((s) => s.id);
 }
 
 export function validateTimer(t: TimerRules): string | null {
@@ -148,6 +211,8 @@ export function validateRules(r: Rules): string | null {
   if (!Array.isArray(r.detectiveStartStations) || r.detectiveStartStations.length < 1) return 'Need at least one detective start station';
   const terr = validateTimer(r.timer);
   if (terr) return terr;
+  if (!r.variety || typeof r.variety !== 'object' || !['twists', 'decoy', 'junior'].every((k) => typeof (r.variety as unknown as Record<string, unknown>)[k] === 'boolean'))
+    return 'Bad game variety settings';
   return null;
 }
 
@@ -177,8 +242,17 @@ export function createGame(opts: CreateGameOptions): EngineState {
   const err = validateRules(rules);
   if (err) throw new Error(err);
 
-  const detectivePool = rules.detectiveStartStations.filter((s) => board.has(s));
-  const mrxPool = rules.mrxStartStations.filter((s) => board.has(s));
+  const zone = rules.variety?.junior ? juniorZone(board) : null;
+  const inZone = (s: number) => !zone || zone.includes(s);
+  let detectivePool = rules.detectiveStartStations.filter((s) => board.has(s) && inZone(s));
+  let mrxPool = rules.mrxStartStations.filter((s) => board.has(s) && inZone(s));
+  if (zone) {
+    // The start cards may miss the small area: deal from the area itself, keeping Mr. X a little apart.
+    if (detectivePool.length < detectiveIds.length + 2) detectivePool = zone.filter((s) => s % 3 === 0);
+    if (detectivePool.length < detectiveIds.length) detectivePool = [...zone];
+    if (mrxPool.length < 2) mrxPool = zone.filter((s) => s % 3 === 1);
+    if (!mrxPool.length) mrxPool = [...zone];
+  }
   if (detectivePool.length < detectiveIds.length) throw new Error('Not enough detective start stations for this many detectives');
   if (mrxPool.length === 0) throw new Error('No valid Mr. X start stations');
 
@@ -218,6 +292,9 @@ export function createGame(opts: CreateGameOptions): EngineState {
     turnStartedAt: now,
     pausedAt: null,
     graceUsed: false,
+    seed: Math.floor(random() * 2 ** 31),
+    twist: null,
+    zone,
   };
   return checkMrXCornered(state, board, now);
 }
@@ -234,11 +311,28 @@ export function legalMoves(state: EngineState, board: Board, playerId: string): 
   const out: MoveOption[] = [];
   for (const n of board.neighbours(d.station)) {
     if (n.transport === 'ferry') continue;
-    if (d.tickets[n.transport] <= 0) continue;
+    if (!linkOpen(state, n.transport, n.to)) continue;
+    const cost = rideCost(state, n.transport, true);
+    if (d.tickets[n.transport] < Math.max(1, cost)) continue;
     if (occupiedByDetective(state, n.to)) continue;
-    out.push({ to: n.to, transport: n.transport, tickets: [n.transport] });
+    out.push({ to: n.to, transport: n.transport, tickets: [n.transport], ...(cost !== 1 ? { cost } : {}) });
   }
   return out;
+}
+
+/** Twists and junior mode can close links for this round. */
+function linkOpen(state: EngineState, transport: Transport, to: number): boolean {
+  if (state.zone && !state.zone.includes(to)) return false;
+  if (activeTwist(state) === 'tube_strike' && transport === 'underground') return false;
+  return true;
+}
+
+/** Tickets a ride takes this round: rush hour buses cost two, free taxis cost nothing for detectives. */
+export function rideCost(state: EngineState, ticket: Ticket | Transport, detective: boolean): number {
+  const tw = activeTwist(state);
+  if (tw === 'rush_hour' && ticket === 'bus') return 2;
+  if (tw === 'taxi_rank' && detective && ticket === 'taxi') return 0;
+  return 1;
 }
 
 function mrxMoves(state: EngineState, board: Board): MoveOption[] {
@@ -246,10 +340,11 @@ function mrxMoves(state: EngineState, board: Board): MoveOption[] {
   const t = state.mrx.tickets;
   for (const n of board.neighbours(state.mrx.station)) {
     if (state.rules.mrxCannotEnterDetectiveStation && occupiedByDetective(state, n.to)) continue;
+    if (!linkOpen(state, n.transport, n.to)) continue;
     const tickets: Ticket[] = [];
-    if (n.transport !== 'ferry' && t[n.transport] > 0) tickets.push(n.transport);
+    if (n.transport !== 'ferry' && t[n.transport] >= rideCost(state, n.transport, false)) tickets.push(n.transport);
     if (t.black > 0) tickets.push('black');
-    if (tickets.length) out.push({ to: n.to, transport: n.transport, tickets });
+    if (tickets.length) out.push({ to: n.to, transport: n.transport, tickets, ...(n.transport === 'bus' && rideCost(state, 'bus', false) !== 1 ? { cost: rideCost(state, 'bus', false) } : {}) });
   }
   return out;
 }
@@ -316,7 +411,22 @@ function advanceDetectives(state: EngineState, board: Board, now: number): Engin
   state.turnStartedAt = now;
   state.graceUsed = false;
   for (const d of Object.values(state.detectives)) d.stuck = false;
+  rollTwist(state, now);
   return checkMrXCornered(state, board, now);
+}
+
+/** About one round in three brings a twist, never the same one twice running. */
+function rollTwist(state: EngineState, now: number) {
+  const prev = state.twist?.kind ?? null;
+  state.twist = null;
+  if (!state.rules.variety?.twists || state.round < 2) return;
+  if (roll(state, state.round, 1) >= 0.34) return;
+  const reveal = state.rules.revealRounds.includes(state.round);
+  const last = state.round >= state.rules.rounds;
+  const pool = TWIST_KINDS.filter((k) => k !== prev && !(k === 'spotlight' && reveal) && !(k === 'fog' && last));
+  const kind = pool[Math.floor(roll(state, state.round, 2) * pool.length)];
+  state.twist = { round: state.round, kind };
+  pushEvent(state, { type: 'twist', at: now, round: state.round, kind });
 }
 
 /** Apply a move. Returns a new state on success (the input is never mutated). */
@@ -341,22 +451,39 @@ export function applyMove(
   state.version += 1;
 
   if (playerId === state.mrxPlayerId) {
-    state.mrx.tickets[ticket] -= 1;
+    state.mrx.tickets[ticket] -= ticket === 'black' ? 1 : rideCost(state, ticket, false);
     const from = state.mrx.station;
     state.mrx.station = to;
+    const tw = activeTwist(state);
+    const fog = tw === 'fog';
     // Reveal rule: on a reveal round the public learns the station Mr. X is LEAVING (his position before this move),
     // never the destination. Captured in the same state transition as the move, so reconnecting clients see the same thing.
-    const revealed = state.rules.revealRounds.includes(state.round);
-    state.mrx.log.push({ round: state.round, ticket, station: to, from, revealed });
+    const revealed = (state.rules.revealRounds.includes(state.round) && !fog) || tw === 'spotlight';
+    state.mrx.log.push({ round: state.round, ticket, station: to, from, revealed, fog });
     pushEvent(state, {
       type: 'mrx_moved',
       at: now,
       round: state.round,
-      ticket: state.rules.showMrXTicketType ? ticket : 'black',
+      ticket: state.rules.showMrXTicketType && !fog ? ticket : 'black',
       revealed,
       ...(revealed ? { station: from } : {}),
     });
     if (revealed) pushEvent(state, { type: 'mrx_revealed', at: now, round: state.round, station: from });
+    // Witness reports (decoy rule): his planted decoy, or now and then a true sighting of where he just left.
+    state.mrx.sighting = null;
+    if (state.rules.variety?.decoy && !revealed) {
+      const pending = state.mrx.decoyPending ?? null;
+      let seen: number | null = null;
+      if (pending !== null) {
+        seen = pending;
+        state.mrx.decoy = { round: state.round, station: pending };
+        state.mrx.decoyPending = null;
+      } else if (!fog && state.round >= 2 && roll(state, state.round, 3) < 0.25) seen = from;
+      if (seen !== null) {
+        state.mrx.sighting = { round: state.round, station: seen };
+        pushEvent(state, { type: 'sighting', at: now, round: state.round, station: seen });
+      }
+    }
 
     if (occupiedByDetective(state, to)) {
       return { state: finish(state, 'detectives', 'Mr. X walked into a detective', now), result: { ok: true } };
@@ -379,8 +506,9 @@ export function applyMove(
 
   const d = state.detectives[playerId];
   const from = d.station;
-  d.tickets[ticket] -= 1;
-  if (state.rules.detectiveTicketsToMrX) state.mrx.tickets[ticket] += 1;
+  const cost = rideCost(state, ticket, true);
+  d.tickets[ticket] -= cost;
+  if (state.rules.detectiveTicketsToMrX) state.mrx.tickets[ticket] += cost;
   d.station = to;
   state.movedThisRound.push(playerId);
   pushEvent(state, { type: 'detective_moved', at: now, round: state.round, playerId, from, to, ticket });
@@ -402,6 +530,25 @@ export function applyDoubleMove(input: EngineState, playerId: string, now: numbe
   state.mrx.doubleMoveInProgress = true;
   state.mrx.doubleStep = 1;
   pushEvent(state, { type: 'mrx_double_move', at: now, round: state.round });
+  return { state, result: { ok: true } };
+}
+
+/** Decoy rule: once per game, on his turn, Mr. X picks a station a "witness" will report after his next move. */
+export function applyDecoy(input: EngineState, board: Board, playerId: string, station: number): { state: EngineState; result: MoveResult } {
+  const fail = (error: string) => ({ state: input, result: { ok: false, error } as MoveResult });
+  if (input.phase !== 'playing') return fail('The game is not in progress');
+  if (playerId !== input.mrxPlayerId || input.activePlayerId !== playerId) return fail('Only Mr. X may do that, on his turn');
+  if (!input.rules.variety?.decoy) return fail('The decoy rule is off in this game');
+  if (input.mrx.decoy || input.mrx.decoyPending != null) return fail('You have already used your decoy');
+  if (!Number.isInteger(station) || !board.has(station)) return fail('Unknown station');
+  if (input.zone && !input.zone.includes(station)) return fail('That station is outside the play area');
+  if (station === input.mrx.station) return fail('Pick somewhere you are not');
+  if (occupiedByDetective(input, station)) return fail('A detective is standing there');
+  const tw = activeTwist(input);
+  if ((input.rules.revealRounds.includes(input.round) && tw !== 'fog') || tw === 'spotlight') return fail('Everyone sees you this round, so a decoy would not work');
+  const state = clone(input);
+  state.version += 1;
+  state.mrx.decoyPending = station;
   return { state, result: { ok: true } };
 }
 
@@ -456,8 +603,9 @@ export function toPublic(state: EngineState): PublicGameState {
   const finished = state.phase === 'finished';
   const log: MrXLogEntry[] = state.mrx.log.map((e) => ({
     round: e.round,
-    ticket: state.rules.showMrXTicketType ? e.ticket : 'black',
+    ticket: state.rules.showMrXTicketType && (!e.fog || finished) ? e.ticket : 'black',
     revealed: e.revealed,
+    ...(e.fog ? { fog: true } : {}),
     ...(e.revealed || finished ? { from: e.from } : {}),
     ...(finished ? { station: e.station } : {}),
   }));
@@ -488,7 +636,11 @@ export function toPublic(state: EngineState): PublicGameState {
       lastRevealed: last ? { round: last.round, station: last.from } : null,
       doubleMoveInProgress: state.mrx.doubleMoveInProgress,
       finalStation: finished ? state.mrx.station : null,
+      sighting: state.mrx.sighting && state.mrx.sighting.round >= state.round - (state.turn === 'mrx' ? 1 : 0) ? { ...state.mrx.sighting } : null,
+      decoyUsed: finished && state.mrx.decoy ? { ...state.mrx.decoy } : null,
     },
+    twist: activeTwist(state) ? { round: state.round, kind: activeTwist(state)! } : null,
+    zone: state.zone ? [...state.zone] : null,
     revealRounds: [...state.rules.revealRounds],
     rounds: state.rules.rounds,
     winner: state.winner,
@@ -509,5 +661,7 @@ export function toMrXPrivate(state: EngineState): MrXPrivateState {
     log: state.mrx.log.map((e) => ({ ...e })),
     nextReveal: next,
     doubleMoveInProgress: state.mrx.doubleMoveInProgress,
+    decoyAvailable: !!state.rules.variety?.decoy && !state.mrx.decoy && state.mrx.decoyPending == null,
+    decoy: state.mrx.decoy ? { ...state.mrx.decoy } : state.mrx.decoyPending != null ? { round: state.round, station: state.mrx.decoyPending } : null,
   };
 }

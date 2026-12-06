@@ -12,7 +12,7 @@ import { Stamp } from '../components/Stamp';
 import { RoleReveal } from '../components/RoleReveal';
 import { MrXHelper, threatsTo } from '../components/MrXHelper';
 import { haptic } from '../lib/haptics';
-import { board, possibleFromPublic, stationOn } from '@sy/shared';
+import { board, possibleFromPublic, stationOn, TWISTS } from '@sy/shared';
 import { fun } from '../lib/fun';
 import type { ClientView, MoveOption, Ticket } from '@sy/shared';
 import { Board, Legend, type BoardHandle, type TokenSpec } from '../components/Board';
@@ -29,6 +29,9 @@ import { playTransport, sfx, transportSfx } from '../lib/sound';
 import { useGame } from '../socket';
 import { useKeepAwake } from '../lib/wake';
 import { EventLog } from './TV';
+import { emitAuthed } from '../socket';
+import { MainPhone } from '../components/MainPhone';
+import { DecoyPicker, Screensaver, SelfieButton, SquadName, TwistBadge, TwistFlash, useAutoPhoto } from '../components/Extras';
 
 type Tab = 'map' | 'tickets' | 'team' | 'log' | 'trail';
 
@@ -63,6 +66,8 @@ export default function Play() {
   const me = view.room.players.find((p) => p.id === (view.you as { playerId: string }).playerId);
   const game = view.room.game;
   if (!me) return <Center><p>You were removed from this room.</p></Center>;
+  // One device only: the TV plays every turn, so the phone rests.
+  if (view.room.oneDevice) return view.room.mainDevice === me.id ? <MainPhone view={view} me={me} /> : <Screensaver me={me} where={view.room.players.find((p) => p.id === view.room.mainDevice)?.name} />;
   if (!game || game.phase === 'finished' || !(game.mrxPlayerId === me.id || game.detectives[me.id])) {
     return <WaitingRoom view={view} meId={me.id} leave={leave} />;
   }
@@ -79,6 +84,7 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
   const game = view.room.game;
   const finished = game?.phase === 'finished';
   const [recapOpen, setRecapOpen] = useState(false);
+  useAutoPhoto(me);
   const iWon = finished && ((game.winner === 'mrx' && game.mrxPlayerId === meId) || (game.winner === 'detectives' && !!game.detectives[meId]));
   if (recapOpen && game && finished) {
     return (
@@ -105,7 +111,7 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
       <div className="relative z-[1] flex flex-1 flex-col items-center justify-center text-center">
         <div className="sy-radar grid place-items-center">
           <motion.span initial={{ scale: 0.4, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 14 }} className="relative">
-            <Avatar id={me.avatar} size={92} tone={me.role === 'mrx' ? 'dark' : 'brass'} />
+            <Avatar id={me.avatar} photo={me.photo} size={92} tone={me.role === 'mrx' ? 'dark' : 'brass'} />
             {me.color && <span className="absolute -bottom-3 -right-4 rotate-12"><HatIcon color={me.color} size={44} /></span>}
           </motion.span>
         </div>
@@ -127,9 +133,14 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
               You will play as <Icon name={me.role === 'mrx' ? 'mrx' : 'detective'} size={16} /> <b className="text-ivory">{me.role === 'mrx' ? 'Mr. X' : 'a detective'}</b>
             </p>
             <p className="sy-dots mt-4 text-base font-bold">Look at the TV. Starting soon</p>
+            <SelfieButton me={me} />
+            {me.role === 'detective' && <SquadName view={view} />}
           </>
         ) : (
-          <p className="mt-2 text-slate">You are in. The host will give you a role.</p>
+          <>
+            <p className="mt-2 text-slate">You are in. The host will give you a role.</p>
+            <SelfieButton me={me} />
+          </>
         )}
         <div className="mt-7 flex max-w-full flex-wrap justify-center gap-2" aria-label="Who is here">
           <AnimatePresence>
@@ -145,9 +156,9 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
       </div>
       {!finished && me.approved && (
         <ol className="mb-3 grid gap-2 border-[3px] border-line bg-night-2 p-3 text-left text-base font-bold" aria-label="How a turn works">
-          <li className="flex gap-3"><span className="display text-2xl text-brass">1</span> Wait until your phone buzzes and turns yellow: <b>Your turn</b>.</li>
-          <li className="flex gap-3"><span className="display text-2xl text-brass">2</span> Tap a big number at the bottom to choose where to go.</li>
-          <li className="flex gap-3"><span className="display text-2xl text-brass">3</span> Press the yellow <b>Confirm</b> button. That is your whole turn.</li>
+          <li className="flex gap-3"><span className="display text-2xl text-brass">1</span><span>Wait until your phone buzzes and turns yellow: <b>Your turn</b>.</span></li>
+          <li className="flex gap-3"><span className="display text-2xl text-brass">2</span><span>Tap a big number at the bottom to choose where to go.</span></li>
+          <li className="flex gap-3"><span className="display text-2xl text-brass">3</span><span>Press the yellow <b>Confirm</b> button. That is your whole turn.</span></li>
           <li className="text-sm font-semibold text-slate">Detectives work together to catch Mr. X, who hides. You have 45 seconds per turn.</li>
         </ol>
       )}
@@ -181,6 +192,8 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
   const options = view.legalMoves ?? [];
   const boardRef = useRef<BoardHandle>(null);
   const [tab, setTab] = useState<Tab>('map');
+  useAutoPhoto(room.players.find((p) => p.id === meId));
+  const photoOf = (id: string) => room.players.find((p) => p.id === id)?.photo;
   const [dest, setDest] = useState<number | null>(null);
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [busy, setBusy] = useState(false);
@@ -366,10 +379,12 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
       callout: id === meId ? 'YOU' : undefined,
       name: playerName(room.players, id),
       role: id === meId ? 'You' : `Detective ${game.detectiveOrder.indexOf(id) + 1}`,
+      photo: photoOf(id),
       status: game.activePlayerId === id ? 'to move' : game.movedThisRound.includes(id) ? 'moved this round' : 'waiting',
     }));
   if (isX && myStation) tokens.push({ id: 'me-x', station: myStation, color: '#0a0a0a', label: 'X', kind: 'mrx', active: true, callout: 'YOU', name: 'You (Mr. X)' });
   else if (!isX && game.mrx.lastRevealed) tokens.push({ id: 'ghost', station: game.mrx.lastRevealed.station, color: '#0a0a0a', label: 'X', kind: 'ghost', name: playerName(room.players, game.mrxPlayerId), role: `Mr. X, last revealed round ${game.mrx.lastRevealed.round}` });
+  if (!isX && game.mrx.sighting) tokens.push({ id: 'sighting', station: game.mrx.sighting.station, color: '#0a0a0a', label: '?', kind: 'ghost', callout: 'WITNESS?', name: 'A witness report', role: `Round ${game.mrx.sighting.round}: true, or a trick?` });
   const trail = game.mrx.log.filter((e) => e.revealed && typeof e.from === 'number').map((e) => e.from!);
   const activeName = game.activePlayerId ? playerName(room.players, game.activePlayerId) : '';
   const nextReveal = isX ? view.mrxPrivate?.nextReveal : game.revealRounds.filter((r) => r >= game.round)[0];
@@ -500,8 +515,10 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
           />
         )}
       </AnimatePresence>
+      <TwistFlash twist={game.twist} />
       <div className="play-map relative min-h-0 flex-1">
         <Board
+          zone={game.zone}
           ref={boardRef}
           touch
           bare
@@ -549,7 +566,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
         >
           <div className="flex items-center gap-2.5">
             <span className="hud-avatar">
-              <Avatar id={myAvatar} size={30} tone={isX ? 'dark' : 'brass'} />
+              <Avatar id={myAvatar} photo={photoOf(meId)} size={30} tone={isX ? 'dark' : 'brass'} />
               <b>{isX ? 'X' : game.detectiveOrder.indexOf(meId) + 1}</b>
             </span>
             <button type="button" className="min-w-0 flex-1 text-left" onClick={() => { haptic('select'); setHudOpen((o) => !o); }} aria-expanded={hudOpen} aria-label={hudOpen ? 'Hide game details' : 'Show game details'}>
@@ -576,6 +593,8 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
             <span className="hud-chip">Round <b>{game.round}</b>/{game.rounds}</span>
             {nextReveal ? <span className="hud-chip"><Icon name="eye" size={14} />{isX ? 'You show on' : 'X seen on'} <b>{nextReveal}</b></span> : null}
             {isX && threats.length > 0 && <span className="hud-chip hud-chip-danger">Danger! {threats.length} can reach you</span>}
+            {game.twist && <span className="hud-chip hud-chip-twist">Twist: <b>{TWISTS[game.twist.kind].title}</b></span>}
+            {!isX && game.mrx.sighting && <span className="hud-chip">Witness: <b>{game.mrx.sighting.station}</b>?</span>}
           </div>
         </motion.div>
           <AnimatePresence initial={false}>
@@ -587,6 +606,9 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                   ))}
                 </div>
                 <div className="mt-1 flex justify-between text-[11px] font-bold uppercase tracking-wide text-slate"><span>Round 1</span><span>Eye = Mr. X shows himself</span><span>{game.rounds}</span></div>
+                {game.twist && <div className="mt-2"><TwistBadge kind={game.twist.kind} /></div>}
+                {!isX && game.mrx.sighting && <p className="mt-2 text-sm">A witness says Mr. X was seen at <b>{game.mrx.sighting.station}</b> on round {game.mrx.sighting.round}. It could be true, or one of his tricks.</p>}
+                {isX && view.mrxPrivate?.decoy && <p className="mt-2 text-sm">Your decoy: station <b>{view.mrxPrivate.decoy.station}</b> (round {view.mrxPrivate.decoy.round}).</p>}
                 {!isX && game.mrx.lastRevealed && <p className="mt-2 text-sm">Mr. X was last seen at <b>{game.mrx.lastRevealed.station}</b> on round {game.mrx.lastRevealed.round}.</p>}
                 {game.mrx.log.length > 0 && (
                   <div className="mt-2 flex flex-wrap items-center gap-1.5 text-sm">
@@ -677,6 +699,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                                     <Stamp key={t} kind={t} size={20} />
                                   ))}
                                 </span>
+                                {g.cost !== undefined && g.cost !== 1 && <span className="text-[11px] font-extrabold uppercase text-brass-2">{g.cost === 0 ? 'Free' : `Costs ${g.cost}`}</span>}
                               </motion.button>
                             ))}
                             {options.length === 0 && <div className="text-sm text-slate">No legal moves. The host may skip your turn.</div>}
@@ -709,6 +732,21 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                                   <span className="block text-[13px] text-slate">{view.canDoubleMove ? 'Tap: two moves in a row' : game.mrx.doubleMoveInProgress ? 'In use now' : 'Not available'}</span>
                                 </span>
                               </button>
+                            </div>
+                          )}
+                          {isX && view.mrxPrivate?.decoyAvailable && myStation !== null && (
+                            <div className="mt-2">
+                              <DecoyPicker
+                                myStation={myStation}
+                                blocked={game.detectiveOrder.map((id) => game.detectives[id].station)}
+                                zone={game.zone}
+                                onPlant={async (station) => {
+                                  const r = await emitAuthed('player:decoy', { station });
+                                  if (!r.ok) toast('error', r.error);
+                                  else toast('success', `Decoy planted at ${station}. Now make your move.`);
+                                  return r.ok;
+                                }}
+                              />
                             </div>
                           )}
                         </>
@@ -905,14 +943,16 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
   );
 }
 
-function groupOptions(options: MoveOption[]): Array<{ to: number; tickets: Ticket[] }> {
+function groupOptions(options: MoveOption[]): Array<{ to: number; tickets: Ticket[]; cost?: number }> {
   const m = new Map<number, Set<Ticket>>();
+  const cost = new Map<number, number>();
   for (const o of options) {
     const s = m.get(o.to) ?? new Set<Ticket>();
     for (const t of o.tickets) s.add(t);
     m.set(o.to, s);
+    if (o.cost !== undefined && o.cost !== 1) cost.set(o.to, o.cost);
   }
-  return [...m.entries()].map(([to, set]) => ({ to, tickets: [...set] })).sort((a, b) => a.to - b.to);
+  return [...m.entries()].map(([to, set]) => ({ to, tickets: [...set], ...(cost.has(to) ? { cost: cost.get(to) } : {}) })).sort((a, b) => a.to - b.to);
 }
 
 /** The visible height of the phone screen, following rotation and the browser bars sliding in and out. */
