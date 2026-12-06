@@ -1,0 +1,30 @@
+# Render Blueprint for the ONLINE game (the code in ./online).
+# On render.com: New > Blueprint > pick this GitHub repo. Render reads this file and builds the Docker image.
+# Full walkthrough: online-multiplayer/DEPLOY.md
+services:
+  - type: web
+    name: scotland-yard-online
+    runtime: docker
+    dockerfilePath: ./online/Dockerfile
+    dockerContext: ./online
+    # free: costs nothing, sleeps after 15 minutes with nobody playing (the first visit then takes about a minute)
+    #       and forgets rooms when it restarts.
+    # starter: about 7 US dollars a month, always awake. To keep rooms across restarts, switch to starter and
+    #       uncomment the disk block below (and set DATA_DIR to /data).
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - online/**
+    envVars:
+      - key: PUBLIC_URL
+        sync: false # your https address, e.g. https://scotland-yard-online.onrender.com
+      - key: ALLOWED_ORIGIN
+        sync: false # the same address again; stops other websites opening game connections
+      - key: DATA_DIR
+        value: /tmp/rooms
+    # disk:
+    #   name: rooms
+    #   mountPath: /data
+    #   sizeGB: 1
