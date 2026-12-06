@@ -45,4 +45,5 @@ jobs:
           GH_TOKEN: ${{ secrets.DOWNLOADS_TOKEN }}
           REPO: ${{ vars.DOWNLOADS_REPO }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" dist/* --repo "$REPO" --title "Scotland Yard ${TAG#offline-}" --notes "Download the installer for your computer below. Windows: the .exe. Mac: the .dmg. Linux: the .AppImage."
+        run: |
+          gh release create "$TAG" dist/* --repo "$REPO" --title "Scotland Yard ${TAG#offline-}" --notes "Download the installer for your computer below. Windows: the .exe. Mac: the .dmg. Linux: the .AppImage."

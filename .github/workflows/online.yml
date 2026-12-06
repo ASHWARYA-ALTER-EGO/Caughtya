@@ -4,6 +4,7 @@ on:
     paths: ['online/**', '.github/workflows/online.yml']
   pull_request:
     paths: ['online/**']
+  workflow_dispatch:
 defaults:
   run:
     working-directory: online
