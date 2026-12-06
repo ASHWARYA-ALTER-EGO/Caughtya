@@ -14,7 +14,8 @@
     "start": "npm run start -w server",
     "test": "npm run test -w shared && npm run test -w server",
     "smoke": "node scripts/smoke.mjs",
-    "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w client"
+    "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w client",
+    "rename": "node scripts/rename.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",

@@ -34,7 +34,12 @@ export function lanAddress(): string | null {
       if (/wi-?fi|wlan|wireless/i.test(name)) score += 3;
       if (/^ethernet$|^eth|^end/i.test(name)) score += 2;
       if (/vmware|vmnet|virtual|vbox|hyper-v|wsl|docker|vethernet|tailscale|zerotier|bluetooth/i.test(name)) score -= 5;
-      if (/^192.168.137./.test(n.address)) score -= 3; // Windows mobile hotspot
+      // Windows Mobile Hotspot normally uses 192.168.137.1. When the laptop
+      // is also connected to library Wi-Fi, players are on this network, so
+      // advertise the hotspot address instead of the library address.
+      if (/^192.168.137./.test(n.address)) score += 1;
+      // A real Wi-Fi adapter joined to a phone hotspot (iPhone 172.20.10.x, Android 192.168.43.x / 10.x) is where the phones are.
+      if (/^wi-?fi/i.test(name) && !/^192.168.137./.test(n.address)) score += 3;
       candidates.push({ address: n.address, score });
     }
   }

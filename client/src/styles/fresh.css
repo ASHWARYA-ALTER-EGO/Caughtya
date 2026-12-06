@@ -1,0 +1,124 @@
+/* Fresh coat: one consistent collage look across the menu screens, plus the moving details.
+   Loaded last so it wins over the older Victorian layer that still sits underneath. */
+
+/* ---------- Wordmark ---------- */
+.syk .syk-mark { padding: 0; margin-top: 8px; background: none; border: 0; box-shadow: none; }
+.wm-collage { display: inline-flex; align-items: center; gap: 6px; font: 900 28px/1 'Barlow Condensed', sans-serif; letter-spacing: .02em; text-transform: uppercase; color: #11100f; text-decoration: none; }
+.wm-collage span { display: inline-block; padding: 3px 9px 2px; background: #ffe500; border: 2.5px solid #11100f; box-shadow: 3px 3px 0 #00503a; transform: rotate(-2.5deg); transition: transform .25s cubic-bezier(.34, 1.56, .64, 1); }
+.wm-collage:hover span, .wm-collage:focus-visible span { transform: rotate(3deg) scale(1.06); }
+
+/* ---------- Type ---------- */
+.syk.syk .page-lede { font-family: 'Space Grotesk', sans-serif; font-style: normal; font-weight: 600; font-size: 1.08rem; }
+.syk.syk .input { font-family: 'Space Grotesk', sans-serif; font-weight: 600; }
+.syk.syk .page-title { animation: sy-title-in .6s cubic-bezier(.22, 1, .36, 1) backwards; }
+@keyframes sy-title-in { from { opacity: 0; transform: translateY(14px) skewY(2deg); } }
+
+/* ---------- Buttons: one family, no more wine red ---------- */
+.syk.syk.syk .pop-cta { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 62px; padding: 10px 22px; border: 3px solid #11100f; border-radius: 0; background: #fff9ed; color: #11100f; box-shadow: 6px 6px 0 #11100f; font: 900 22px/1 'Barlow Condensed', sans-serif; letter-spacing: .04em; text-transform: uppercase; filter: none; transition: transform .12s, box-shadow .12s, background-color .2s; }
+.syk.syk.syk .pop-cta.yellow { background: #ffe500; box-shadow: 6px 6px 0 #11100f, 11px 11px 0 #00503a; }
+.syk.syk.syk .pop-cta.yellow::after { content: ''; position: absolute; top: 0; bottom: 0; left: -40%; width: 22%; background: rgb(255 255 255 / .7); transform: skewX(-20deg); animation: sy-shine 3.6s ease-in-out infinite; pointer-events: none; }
+.syk.syk.syk .pop-cta:active:not(:disabled) { transform: translate(5px, 5px); box-shadow: 1px 1px 0 #11100f; }
+.syk.syk.syk .pop-cta:disabled { background: #d6d0c3; color: #6b665b; box-shadow: 3px 3px 0 #a8a294; border-color: #8d877d; }
+.syk.syk.syk .pop-cta:disabled::after { display: none; }
+.syk.syk .btn:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #11100f; }
+
+/* ---------- Settings button in the corner ---------- */
+:root .syk .comfort-dock .btn-icon, :root .comfort-dock .btn-icon { background: #fff9ed; border: 2.5px solid #11100f; border-radius: 0; box-shadow: 3px 3px 0 #00503a; color: #11100f; }
+:root .comfort-dock .btn-icon:hover { transform: rotate(-6deg); }
+
+/* ---------- Panels drop in one after another ---------- */
+.syk .pop-content > * { animation: sy-in .5s cubic-bezier(.22, 1, .36, 1) backwards; }
+.syk .pop-content > :nth-child(2) { animation-delay: .05s; }
+.syk .pop-content > :nth-child(3) { animation-delay: .1s; }
+.syk .pop-content > :nth-child(4) { animation-delay: .15s; }
+.syk .pop-content > :nth-child(5) { animation-delay: .2s; }
+.syk .pop-content > :nth-child(6) { animation-delay: .25s; }
+.syk .pop-content > :nth-child(n+7) { animation-delay: .3s; }
+
+/* ---------- Footprints ---------- */
+.sy-feet { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.sy-feet-trail { position: absolute; left: -4%; width: 108%; height: 90px; }
+.sy-feet-trail.t0 { top: 62%; transform: rotate(-9deg); }
+.sy-feet-trail.t1 { top: 20%; transform: rotate(7deg) scaleX(-1); }
+.sy-foot { position: absolute; width: 15px; height: 26px; fill: #11100f; opacity: 0; transform: rotate(90deg); animation: sy-step 14s linear infinite; animation-delay: calc(var(--i) * .42s); }
+.sy-feet-trail.t1 .sy-foot { animation-delay: calc(7s + var(--i) * .42s); }
+@keyframes sy-step { 0% { opacity: 0; } 1% { opacity: .2; } 30% { opacity: .2; } 45%, 100% { opacity: 0; } }
+
+/* ---------- Code tiles ---------- */
+.sy-tiles { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 6px; cursor: text; }
+.sy-tiles input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; color: transparent; caret-color: transparent; z-index: 2; letter-spacing: 3em; }
+.sy-tile { position: relative; display: grid; place-items: center; aspect-ratio: 1 / 1.12; background: #fff; border: 3px solid #11100f; box-shadow: 4px 4px 0 #11100f; font: 400 clamp(34px, 11vw, 46px)/1 'Archivo Black', sans-serif; color: #11100f; transition: transform .2s, background-color .2s, box-shadow .2s; }
+.sy-tile:nth-child(odd) { transform: rotate(-1.5deg); }
+.sy-tile:nth-child(even) { transform: rotate(1.5deg); }
+.sy-tile.is-full { background: #ffe500; }
+.sy-tile b { display: block; animation: sy-flip .38s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes sy-flip { from { transform: rotateX(90deg) scale(.6); opacity: 0; } }
+.sy-tiles:focus-within .sy-tile.is-next { box-shadow: 4px 4px 0 #ff287f; border-color: #ff287f; }
+.sy-tiles:focus-within .sy-tile.is-next:not(.is-full)::after { content: ''; width: 4px; height: 46%; background: #ff287f; animation: sy-caret 1s steps(1) infinite; }
+@keyframes sy-caret { 50% { opacity: 0; } }
+
+/* ---------- Detective pass (welcome back) ---------- */
+.sy-pass { position: relative; margin-top: 22px; background: #fff9ed; border: 3px solid #11100f; box-shadow: 8px 8px 0 #00503a, 14px 14px 0 #11100f; overflow: hidden; transform: rotate(-1deg); animation: sy-pass-in .7s cubic-bezier(.34, 1.4, .64, 1) backwards; }
+@keyframes sy-pass-in { from { opacity: 0; transform: translateY(30px) rotate(-6deg) scale(.92); } }
+.sy-pass::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / .55) 45%, rgb(255 229 0 / .25) 50%, transparent 60%); background-size: 260% 100%; animation: sy-holo 5s ease-in-out infinite; pointer-events: none; }
+@keyframes sy-holo { 0%, 55% { background-position: 130% 0; } 100% { background-position: -130% 0; } }
+.sy-pass-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px; background: #00503a; color: #fff9ed; border-bottom: 3px solid #11100f; font: 500 11px 'DM Mono', monospace; letter-spacing: 1.6px; text-transform: uppercase; }
+.sy-pass-head i { width: 9px; height: 9px; border-radius: 50%; background: #ffe500; box-shadow: 0 0 0 0 rgb(255 229 0 / .7); animation: sy-live 1.6s infinite; }
+@keyframes sy-live { 70% { box-shadow: 0 0 0 9px rgb(255 229 0 / 0); } 100% { box-shadow: 0 0 0 0 rgb(255 229 0 / 0); } }
+.sy-pass-body { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; padding: 16px 16px 12px; }
+.sy-photo { position: relative; display: grid; place-items: center; width: 92px; height: 108px; background: var(--hat, #ffe500); border: 3px solid #11100f; box-shadow: 4px 4px 0 #11100f; transform: rotate(-3deg); }
+.sy-photo::before { content: ''; position: absolute; inset: 6px; border: 2px dashed rgb(17 16 15 / .35); }
+.sy-photo .sy-photo-hat { position: absolute; bottom: -12px; right: -14px; transform: rotate(12deg); filter: drop-shadow(2px 2px 0 #11100f); animation: sy-hat 3.2s ease-in-out infinite; }
+@keyframes sy-hat { 50% { transform: rotate(-4deg) translateY(-4px); } }
+.sy-pass-name { font: 400 clamp(26px, 8vw, 34px)/1 'Archivo Black', sans-serif; text-transform: uppercase; word-break: break-word; }
+.sy-pass-meta { margin-top: 6px; font: 500 11px/1.5 'DM Mono', monospace; letter-spacing: 1px; text-transform: uppercase; color: #4a463d; }
+.sy-pass-meta b { color: #11100f; }
+.sy-pass-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 16px 14px; }
+.sy-barcode { flex: 1; height: 30px; max-width: 150px; background: repeating-linear-gradient(90deg, #11100f 0 2px, transparent 2px 4px, #11100f 4px 7px, transparent 7px 9px, #11100f 9px 10px, transparent 10px 13px); }
+.sy-notyou { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; padding: 0 4px; }
+
+/* ---------- Live room pill ---------- */
+.sy-live-pill { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; padding: 6px 12px; background: #11100f; color: #fff9ed; font: 500 12px 'DM Mono', monospace; letter-spacing: 1px; text-transform: uppercase; box-shadow: 3px 3px 0 #ff287f; }
+.sy-live-pill i { width: 9px; height: 9px; border-radius: 50%; background: #3ddc84; animation: sy-live 1.6s infinite; }
+
+/* ---------- Steps ---------- */
+.sy-steps { display: flex; align-items: center; gap: 6px; margin-bottom: 16px; }
+.sy-steps span { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border: 2.5px solid #11100f; background: #fff; font: 400 15px 'Archivo Black', sans-serif; transition: background-color .3s, transform .3s; }
+.sy-steps span.is-done { background: #00503a; color: #fff9ed; }
+.sy-steps span.is-now { background: #ffe500; transform: rotate(-6deg) scale(1.12); box-shadow: 3px 3px 0 #11100f; }
+.sy-steps em { flex: 1; height: 3px; background: repeating-linear-gradient(90deg, #11100f 0 6px, transparent 6px 10px); }
+.sy-steps em.is-done { background: #00503a; }
+.sy-pick { position: relative; display: grid; place-items: center; border: 2.5px solid #11100f; background: #fff; transition: transform .18s cubic-bezier(.34, 1.56, .64, 1), background-color .2s, box-shadow .2s; }
+.sy-pick:active { transform: scale(.9); }
+.sy-pick[aria-pressed='true'], .sy-pick[aria-checked='true'] { background: #ffe500; box-shadow: 3px 3px 0 #11100f; transform: rotate(-4deg) scale(1.08); z-index: 1; }
+
+/* ---------- Joined stamp ---------- */
+.sy-stampburst { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: rgb(255 229 0 / .92); animation: sy-fade-in .2s ease-out; }
+@keyframes sy-fade-in { from { opacity: 0; } }
+.sy-stampburst-ink { display: grid; place-items: center; gap: 6px; padding: 18px 26px; border: 7px solid #e0234f; color: #e0234f; transform: rotate(-12deg); animation: sy-thump .45s cubic-bezier(.2, 1.6, .4, 1) .05s backwards; mix-blend-mode: multiply; }
+.sy-stampburst-ink b { font: 400 clamp(40px, 13vw, 72px)/0.95 'Archivo Black', sans-serif; text-transform: uppercase; letter-spacing: -.02em; }
+.sy-stampburst-ink small { font: 500 13px 'DM Mono', monospace; letter-spacing: 2px; text-transform: uppercase; }
+@keyframes sy-thump { from { transform: rotate(-12deg) scale(2.6); opacity: 0; } 60% { opacity: 1; } }
+
+/* ---------- Tap sparks ---------- */
+.sy-sparks { position: fixed; z-index: 9999; width: 0; height: 0; pointer-events: none; }
+.sy-sparks i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border: 1.5px solid #11100f; animation: sy-spark .6s cubic-bezier(.22, 1, .36, 1) forwards; }
+@keyframes sy-spark { to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(.3); opacity: 0; } }
+
+/* ---------- Waiting room ---------- */
+.sy-radar { position: relative; width: 180px; height: 180px; margin: 0 auto; border-radius: 50%; background: radial-gradient(circle, #fff9ed 0 30%, transparent 31%), repeating-radial-gradient(circle, transparent 0 22px, rgb(0 80 58 / .25) 22px 24px), #e9e3d7; border: 3px solid #11100f; box-shadow: 6px 6px 0 #00503a; overflow: hidden; }
+.sy-radar::before { content: ''; position: absolute; inset: 0; background: conic-gradient(from 0deg, rgb(255 229 0 / .85), transparent 70deg); animation: sy-spin 2.8s linear infinite; }
+.sy-radar > * { position: relative; }
+.sy-dots::after { content: ''; animation: sy-dots 1.4s steps(4) infinite; }
+@keyframes sy-dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+.sy-tip { animation: sy-in .45s cubic-bezier(.22, 1, .36, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sy-foot, .sy-pass, .sy-pass::after, .sy-photo-hat, .sy-tile b, .sy-radar::before, .sy-stampburst-ink, .syk .pop-content > *, .syk.syk .page-title, .syk.syk.syk .pop-cta.yellow::after { animation: none !important; }
+}
+@keyframes sy-spin { to { transform: rotate(360deg); } }
+@keyframes sy-shine { 0%, 60% { left: -40%; } 85%, 100% { left: 130%; } }
+@keyframes sy-in { from { opacity: 0; translate: 0 14px; } }
+.syk.syk.case .syk-mark, .syk.syk .case-hero .syk-mark { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; transform: none !important; }
+.syk.case-host .wm-collage { color: #fff9ed; }
+.syk.case-host .wm-collage span { color: #11100f; }

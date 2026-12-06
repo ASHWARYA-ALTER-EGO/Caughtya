@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { board, type PlayerPublic, type PublicGameState } from '@sy/shared';
+import { board, type PlayerPublic, type PublicGameState, type Ticket } from '@sy/shared';
+import { Stamp } from './Stamp';
 import { Board, type BoardHandle, type TokenSpec } from './Board';
 import { Icon } from './icons';
 import { detectiveColor, playerName } from '../lib/format';
@@ -48,7 +49,7 @@ function Plate({ children, delay = 0.2 }: { children: React.ReactNode; delay?: n
 }
 
 /** Cinematic reveal: spotlight dim, letterbox, a solid title plate, a huge station badge and a close-call line. */
-export function RevealBanner({ reveal, near }: { reveal: { station: number; round: number } | null; near: { name: string; steps: number } | null }) {
+export function RevealBanner({ reveal, near }: { reveal: { station: number; round: number; since?: Ticket[] } | null; near: { name: string; steps: number } | null }) {
   return (
     <AnimatePresence>
       {reveal && (
@@ -77,6 +78,17 @@ export function RevealBanner({ reveal, near }: { reveal: { station: number; roun
               ) : (
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.2 }} className="mt-2 text-base font-semibold text-white/85">
                   He has already moved on. His new station stays hidden.
+                </motion.div>
+              )}
+              {reveal.since && reveal.since.length > 0 && (
+                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.6 }} className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                  <span className="text-sm font-extrabold uppercase tracking-widest text-white/80">Since he was last seen he used</span>
+                  {reveal.since.map((tk, i) => (
+                    <motion.span key={i} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.8 + i * 0.18, type: 'spring', stiffness: 300, damping: 16 }} className="flex items-center">
+                      {i > 0 && <span className="mx-1 text-white/60">→</span>}
+                      <Stamp kind={tk} size={36} />
+                    </motion.span>
+                  ))}
                 </motion.div>
               )}
             </Plate>

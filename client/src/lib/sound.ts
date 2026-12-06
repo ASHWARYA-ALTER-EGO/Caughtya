@@ -38,7 +38,7 @@ function ac(): AudioContext | null {
   if (!enabled) return null;
   try {
     ctx ??= new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-    if (ctx.state === 'suspended') void ctx.resume();
+    if (ctx.state !== 'running') void ctx.resume().catch(() => {});
     return ctx;
   } catch {
     return null;
@@ -55,7 +55,7 @@ export function unlockAudio() {
     // iOS: play through the media channel so the ringer / silent switch does not mute Web Audio.
     const nav = navigator as unknown as { audioSession?: { type: string } };
     if (nav.audioSession) nav.audioSession.type = 'playback';
-    if (ctx.state !== 'running') void ctx.resume();
+    if (ctx.state !== 'running') void ctx.resume().catch(() => {});
     const buf = ctx.createBuffer(1, 1, 22050);
     const src = ctx.createBufferSource();
     src.buffer = buf;

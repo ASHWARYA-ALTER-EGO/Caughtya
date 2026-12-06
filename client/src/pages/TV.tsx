@@ -19,13 +19,16 @@ import { setSpeakEnabled, speak, speakEnabled, speechSupported } from '../lib/sp
 import { nearMiss, RevealBanner } from '../components/CutScene';
 const Finale = lazy(() => import('../components/CutScene').then((m) => ({ default: m.Finale })));
 import { ReactionLayer } from '../components/Reactions';
-import { PopBackdrop } from '../components/Pop';
 import { HatIcon } from '../components/Hat';
 import { ComfortButton } from '../components/Comfort';
 import { ChaseOverlay, useChaseCamera } from '../components/ChaseCamera';
 import { describeEvent, detectiveColor, playerName, publicJoinUrl, TICKET_ICON, TICKET_LABEL, timeAgo } from '../lib/format';
 import { playTransport, setSoundEnabled, sfx, soundEnabled } from '../lib/sound';
 import { useGame } from '../socket';
+import { useKeepAwake } from '../lib/wake';
+import london from '../assets/london.jpg';
+import wanted from '../assets/wanted.jpg';
+import '../styles/lobby.css';
 
 type Act = (a: Parameters<ReturnType<typeof useGame>['hostAction']>[0]) => Promise<boolean>;
 
@@ -83,7 +86,7 @@ export default function TV({ spectator = false }: { spectator?: boolean }) {
     return (
       <div className="min-h-full">
         {game?.phase === 'finished' && <GameOver view={view} isHost={isHost} act={act} />}
-        <div className="fixed right-3 top-3 z-30">
+        <div className="pop comfort-dock fixed right-3 top-3 z-30">
           <ComfortButton />
         </div>
         <Lobby view={view} isHost={isHost} act={act} />
@@ -122,169 +125,187 @@ function Lobby({ view, isHost, act }: { view: ClientView; isHost: boolean; act: 
   }, [room.players.length]);
 
   return (
-    <div className="pop pop-page">
-      <PopBackdrop />
-      <div className="pop-content mx-auto grid min-h-full max-w-[1500px] gap-6 px-6 py-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-      <div className="flex flex-col gap-5">
-        <div className="flex items-center justify-between">
-          <img src="/pop/logo.png" alt="Scotland Yard" className="h-24 w-auto" draggable={false} />
-          <div className="flex items-center gap-2 border-[3px] border-[#11100f] bg-[#fffaf0] px-3 py-1.5 text-sm font-extrabold uppercase tracking-wide shadow-[4px_4px_0_#11100f]">
-            <ConnectionDot on={room.hostConnected} /> {isHost ? 'Hosting' : 'Watching'} : {room.name}
-          </div>
+    <div className="lb">
+      <header className="lb-top">
+        <div className="lb-brand">
+          Scotland <span>Yard</span>
         </div>
-        <div className="panel-dark flex flex-col items-center gap-6 p-6 text-center 2xl:flex-row 2xl:items-start 2xl:text-left">
-          <div className="qr-frame shrink-0">
-            <QRCodeSVG value={joinUrl} size={210} bgColor="#ffffff" fgColor="#11100f" level="M" />
-            <div className="mt-1 text-center text-lg font-black uppercase">Scan to join</div>
-          </div>
-          <div className="min-w-0 flex-1">
-            <span className="pop-tag">Room code</span>
-            <div className="mt-2 flex flex-nowrap justify-center gap-2 2xl:justify-start" aria-label={`Room code ${room.code}`}>
-              {room.code.split('').map((c, i) => (
-                <span key={i} className="keycap">
-                  {c}
-                </span>
-              ))}
-            </div>
-            <div className="mt-2 text-sm font-semibold">Scan the code or open</div>
-            <div className="link-pill mt-1 text-base">{joinUrl.replace(/^https?:\/\//, '')}</div>
-            <div className="mt-4">
-              <JoinHints dark />
-            </div>
-          </div>
+        <div className="lb-status">
+          <ConnectionDot on={room.hostConnected} /> {isHost ? 'Hosting' : 'Watching'} {room.name}
         </div>
-        <Section title="Rule pointers">
+      </header>
+      <div className="lb-grid">
+      <div className="lb-col">
+        <section className="lb-join">
+          <img className="lb-skyline" src={london} alt="" aria-hidden="true" />
+          <div className="lb-join-body">
+            <div className="lb-qr">
+              <QRCodeSVG value={joinUrl} size={210} bgColor="#ffffff" fgColor="#11100f" level="M" />
+              <div>Scan to join</div>
+            </div>
+            <div className="lb-codebox">
+              <span className="lb-tag">Room code</span>
+              <div className="lb-code" aria-label={`Room code ${room.code}`}>
+                {room.code.split('').map((c, i) => (
+                  <span key={i}>{c}</span>
+                ))}
+              </div>
+              <div className="lb-open">Scan the code or open</div>
+              <div className="lb-url">{joinUrl.replace(/^https?:\/\//, '')}</div>
+            </div>
+          </div>
+          <div className="lb-hints lb-embed">
+            <JoinHints dark />
+          </div>
+        </section>
+        <section className="lb-card lb-guide lb-embed">
+          <h2>Rule pointers</h2>
           <RulesGuide rules={room.rules} compact />
-        </Section>
+        </section>
       </div>
 
       <div className="flex flex-col gap-5">
-        <Section
-          title={`Players (${room.players.length})`}
-          right={
-            isHost && (
-              <button className="btn btn-outline !min-h-0 !px-3 !py-1.5 text-xs" onClick={() => setShowRules((s) => !s)}>
-                <Icon name="settings" size={14} /> Rules
+        <section className="lb-card lb-players">
+          <div className="lb-head">
+            <h2>{`Players (${room.players.length})`}</h2>
+            {isHost && (
+              <button className="lb-btn lb-small" onClick={() => setShowRules((s) => !s)}>
+                <Icon name="settings" size={16} /> Rules
               </button>
-            )
-          }
-        >
+            )}
+          </div>
           {room.players.length === 0 && (
-            <div className="flex flex-col items-center gap-2 border-2 border-dashed border-[#11100f] py-8 text-center">
+            <div className="lb-empty">
               <Icon name="users" size={46} />
-              <b className="text-xl font-extrabold">Waiting for phones to join</b>
+              <b>Waiting for phones to join</b>
             </div>
           )}
-          <ul className="grid gap-2">
+          <ul className="lb-list">
             {room.players.map((p) => (
               <PlayerRow key={p.id} p={p} isHost={isHost} act={act} order={detectives.map((d) => d.id)} />
             ))}
           </ul>
           {pending.length > 0 && isHost && (
-            <button className="btn btn-outline mt-3 w-full" onClick={async () => { for (const p of pending) await act({ type: 'approve', playerId: p.id }); }}>
+            <button className="lb-btn lb-wide" onClick={async () => { for (const p of pending) await act({ type: 'approve', playerId: p.id }); }}>
               <Icon name="check" /> Approve all waiting ({pending.length})
             </button>
           )}
-        </Section>
+        </section>
 
-        {room.seasonGames > 0 && room.records.length > 0 && <SeasonBoard records={room.records} seasonGames={room.seasonGames} />}
+        {room.seasonGames > 0 && room.records.length > 0 && (
+          <div className="lb-embed">
+            <SeasonBoard records={room.records} seasonGames={room.seasonGames} />
+          </div>
+        )}
 
-        <AnimatePresence>{showRules && isHost && <RulesPanel rules={room.rules} act={act} onClose={() => setShowRules(false)} />}</AnimatePresence>
-        <AnimatePresence>
-          {showWheel && (
-            <Wheel
-              players={approved}
-              onClose={() => setShowWheel(false)}
-              onResult={async (id) => {
-                await act({ type: 'assignRole', playerId: id, role: 'mrx' });
-                for (const p of approved) if (p.id !== id) await act({ type: 'assignRole', playerId: p.id, role: 'detective' });
-              }}
-            />
-          )}
-        </AnimatePresence>
+        <div className="lb-embed lb-slot">
+          <AnimatePresence>{showRules && isHost && <RulesPanel rules={room.rules} act={act} onClose={() => setShowRules(false)} />}</AnimatePresence>
+        </div>
+        <div className="lb-embed lb-slot">
+          <AnimatePresence>
+            {showWheel && (
+              <Wheel
+                players={approved}
+                onClose={() => setShowWheel(false)}
+                onResult={async (id) => {
+                  await act({ type: 'assignRole', playerId: id, role: 'mrx' });
+                  for (const p of approved) if (p.id !== id) await act({ type: 'assignRole', playerId: p.id, role: 'detective' });
+                }}
+              />
+            )}
+          </AnimatePresence>
+        </div>
 
         {isHost && (
-          <div className="panel flex flex-col gap-3 p-5">
-            <div className="flex items-center justify-between text-sm text-slate">
-              <span className="flex items-center gap-2">
-                <Icon name="mrx" size={16} /> {mrx ? <><b className="text-charcoal">{mrx.name}</b> is Mr. X</> : 'No Mr. X assigned yet'}
+          <div className="lb-card lb-controls">
+            <img className="lb-wanted" src={wanted} alt="" aria-hidden="true" />
+            <div className="lb-roles">
+              <span>
+                <Icon name="mrx" size={16} /> {mrx ? <><b>{mrx.name}</b> is Mr. X</> : 'No Mr. X assigned yet'}
               </span>
-              <span className="flex items-center gap-2">
+              <span>
                 <Icon name="detective" size={16} /> {detectives.length} detective{detectives.length === 1 ? '' : 's'}
               </span>
             </div>
+            <div className="lb-go">
+              {approved.length > 1 && (
+                <button className="lb-btn lb-yellow" onClick={() => setShowWheel(true)}>
+                  <Icon name="wheel" /> Spin the wheel for Mr. X
+                </button>
+              )}
+              <button className="lb-start" disabled={!mrx || detectives.length < 1} onClick={() => act({ type: 'start' })}>
+                <Icon name="play" size={36} strokeWidth={2.4} /> Start the game
+              </button>
+            </div>
+            <div className="lb-bots">
+              <button className="lb-btn lb-yellow lb-span" onClick={() => act({ type: 'fillBots' })}>
+                <Icon name="users" /> Fill the table with computer players
+              </button>
+            </div>
+            <details className="lb-more">
+              <summary className="lb-btn lb-wide">Change settings (map, game night, computer players)</summary>
+              <div className="lb-more-body">
             <div>
-              <div className="eyebrow mb-1.5">Map</div>
-              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Map">
+              <div className="lb-label">Map</div>
+              <div className="lb-maps" role="radiogroup" aria-label="Map">
                 {MAP_OPTIONS.map((m) => (
-                  <button key={m.id} role="radio" aria-checked={room.mapId === m.id} disabled={!isHost} onClick={() => act({ type: 'setMap', mapId: m.id })} className="map-card">
-                    <img src={m.id === 'illustrated' ? '/pop/prev-illustrated.png' : '/pop/prev-classic.png'} alt="" className="h-24 w-full object-cover" draggable={false} />
+                  <button key={m.id} role="radio" aria-checked={room.mapId === m.id} disabled={!isHost} onClick={() => act({ type: 'setMap', mapId: m.id })} className="lb-map">
+                    <img src={m.id === 'illustrated' ? '/pop/prev-illustrated.png' : '/pop/prev-classic.png'} alt="" draggable={false} />
                     {room.mapId === m.id && (
-                      <span className="tick">
+                      <span className="lb-tick">
                         <Icon name="check" size={18} strokeWidth={3} />
                       </span>
                     )}
-                    <span className="block px-2 pb-2 pt-1.5">
-                      <span className="block text-lg font-black uppercase italic leading-none">{m.label}</span>
-                      <span className="block text-xs font-semibold leading-tight">{m.hint}</span>
+                    <span className="lb-map-text">
+                      <b>{m.label}</b>
+                      <small>{m.hint}</small>
                     </span>
                   </button>
                 ))}
               </div>
             </div>
             <div>
-              <div className="eyebrow mb-1.5">Game night</div>
-              <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Season length">
+              <div className="lb-label">Game night</div>
+              <div className="lb-seg lb-four" role="radiogroup" aria-label="Season length">
                 {[
                   [0, 'Single'],
                   [3, '3 games'],
                   [5, '5 games'],
                   [8, '8 games'],
                 ].map(([n, label]) => (
-                  <button key={n} role="radio" aria-checked={room.seasonGames === n} onClick={() => act({ type: 'setSeason', games: n as number })} className={`btn !px-1 text-xs ${room.seasonGames === n ? 'btn-primary' : 'btn-outline'}`}>
+                  <button key={n} role="radio" aria-checked={room.seasonGames === n} onClick={() => act({ type: 'setSeason', games: n as number })} className="lb-btn">
                     {label}
                   </button>
                 ))}
               </div>
               {room.records.length > 0 && (
-                <button className="btn btn-outline mt-2 w-full !min-h-0 !py-1.5 text-xs" onClick={() => act({ type: 'newSeason' })}>
+                <button className="lb-btn lb-wide lb-small" onClick={() => act({ type: 'newSeason' })}>
                   <Icon name="restart" size={14} /> Start a new season (clear the points)
                 </button>
               )}
             </div>
             <div>
-              <div className="eyebrow mb-1.5">Computer players: difficulty</div>
-              <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Computer difficulty">
+              <div className="lb-label">Computer players: difficulty</div>
+              <div className="lb-seg lb-three" role="radiogroup" aria-label="Computer difficulty">
                 {BOT_LEVELS.map((l) => (
-                  <button key={l.id} role="radio" aria-checked={room.botLevel === l.id} disabled={!isHost} onClick={() => act({ type: 'setBotLevel', level: l.id })} className={`btn !px-1 text-sm ${room.botLevel === l.id ? 'btn-primary' : 'btn-outline'}`} title={l.hint}>
+                  <button key={l.id} role="radio" aria-checked={room.botLevel === l.id} disabled={!isHost} onClick={() => act({ type: 'setBotLevel', level: l.id })} className="lb-btn" title={l.hint}>
                     {l.label}
                   </button>
                 ))}
               </div>
-              <p className="mt-1 text-xs font-semibold">{BOT_LEVELS.find((l) => l.id === room.botLevel)?.hint}</p>
+              <p className="lb-note">{BOT_LEVELS.find((l) => l.id === room.botLevel)?.hint}</p>
             </div>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <button className="btn btn-outline" onClick={() => act({ type: 'addBot', role: 'detective' })}>
+            <div className="lb-bots">
+              <button className="lb-btn" onClick={() => act({ type: 'addBot', role: 'detective' })}>
                 <Icon name="detective" /> Add detective bot
               </button>
-              <button className="btn btn-outline" disabled={!!mrx} onClick={() => act({ type: 'addBot', role: 'mrx' })}>
+              <button className="lb-btn" disabled={!!mrx} onClick={() => act({ type: 'addBot', role: 'mrx' })}>
                 <Icon name="mrx" /> Add Mr. X bot
               </button>
-              <button className="btn btn-brass sm:col-span-2" onClick={() => act({ type: 'fillBots' })}>
-                <Icon name="users" /> Fill the table with computer players
-              </button>
             </div>
-            <div className="flex flex-col gap-3">
-              {approved.length > 1 && (
-                <button className="btn btn-brass flex-1" onClick={() => setShowWheel(true)}>
-                  <Icon name="wheel" /> Spin the wheel for Mr. X
-                </button>
-              )}
-              <button className="pop-cta w-full whitespace-nowrap" disabled={!mrx || detectives.length < 1} onClick={() => act({ type: 'start' })}>
-                <Icon name="play" size={36} strokeWidth={2.4} /> Start the chase
-              </button>
-            </div>
-            {detectives.length > 0 && detectives.length < 3 && <p className="text-xs text-slate">With fewer than 3 detectives, give them more tickets in the rules so they can keep up.</p>}
+              </div>
+            </details>
+            {detectives.length > 0 && detectives.length < 3 && <p className="lb-note">With fewer than 3 detectives, give them more tickets in the rules so they can keep up.</p>}
           </div>
         )}
       </div>
@@ -295,38 +316,38 @@ function Lobby({ view, isHost, act }: { view: ClientView; isHost: boolean; act: 
 
 function PlayerRow({ p, isHost, act, order }: { p: PlayerPublic; isHost: boolean; act: Act; order: string[] }) {
   return (
-    <motion.li layout initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} className="flex items-center gap-3 rounded border border-line bg-night-3/70 px-3 py-2">
-      <span className="relative">
+    <motion.li layout initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} className="lb-player">
+      <span className="lb-avatar">
         <Avatar id={p.avatar} size={40} tone={p.role === 'mrx' ? 'dark' : 'light'} />
         {p.role === 'detective' && (
-          <span className="absolute -bottom-2 -right-2">
+          <span className="lb-hat">
             <HatIcon color={detectiveColor(order, p.id)} size={24} />
           </span>
         )}
       </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2 font-semibold">
-          <span className="truncate">{p.name}</span>
-          {p.bot && <span className="chip !py-0 text-xs">Bot</span>}
+      <div className="lb-who">
+        <div className="lb-name">
+          <span>{p.name}</span>
+          {p.bot && <span className="lb-bot">Bot</span>}
           <ConnectionDot on={p.connected} />
         </div>
-        <div className="text-xs text-slate">{!p.approved ? 'Waiting for approval' : p.role === 'mrx' ? 'Mr. X' : p.role === 'detective' ? 'Detective' : 'No role yet'}</div>
+        <div className="lb-role">{!p.approved ? 'Waiting for approval' : p.role === 'mrx' ? 'Mr. X' : p.role === 'detective' ? 'Detective' : 'No role yet'}</div>
       </div>
       {isHost && (
-        <div className="flex items-center gap-1">
+        <div className="lb-actions">
           {!p.approved && (
-            <button className="btn btn-brass !min-h-0 !px-3 !py-1.5 text-xs" onClick={() => act({ type: 'approve', playerId: p.id })}>
+            <button className="lb-btn lb-yellow lb-small" onClick={() => act({ type: 'approve', playerId: p.id })}>
               Approve
             </button>
           )}
           {p.approved && (
-            <select className="input !min-h-0 !w-auto !px-2 !py-1.5 text-xs" value={p.role ?? ''} onChange={(e) => act({ type: 'assignRole', playerId: p.id, role: (e.target.value || null) as Role | null })}>
+            <select className="lb-select" value={p.role ?? ''} onChange={(e) => act({ type: 'assignRole', playerId: p.id, role: (e.target.value || null) as Role | null })}>
               <option value="">Role</option>
               <option value="detective">Detective</option>
               <option value="mrx">Mr. X</option>
             </select>
           )}
-          <button className="btn-icon !h-9 !w-9 !border-bus text-bus" onClick={() => act({ type: 'kick', playerId: p.id })} aria-label="Remove player">
+          <button className="lb-kick" onClick={() => act({ type: 'kick', playerId: p.id })} aria-label="Remove player">
             <Icon name="cancel" size={16} />
           </button>
         </div>
@@ -433,6 +454,9 @@ function loadDisplay(): DisplaySettings {
 function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; act: Act }) {
   const { room } = view;
   const game = room.game!;
+  const { toast } = useGame();
+  // The laptop/TV must not dim or sleep mid-game.
+  useKeepAwake();
   const boardRef = useRef<BoardHandle>(null);
   const [sound, setSound] = useState(soundEnabled());
   const [speaking, setSpeaking] = useState(speakEnabled());
@@ -448,7 +472,7 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
   const cineRef = useRef(cineOn);
   cineRef.current = cineOn;
   const [fs, setFs] = useState(!!document.fullscreenElement);
-  const [reveal, setReveal] = useState<{ station: number; round: number } | null>(null);
+  const [reveal, setReveal] = useState<{ station: number; round: number; since: Ticket[] } | null>(null);
   const [near, setNear] = useState<{ name: string; steps: number } | null>(null);
   const [disp, setDispState] = useState<DisplaySettings>(loadDisplay);
   const [explore, setExplore] = useState(false);
@@ -499,7 +523,9 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
     lastEventCount.current = game.events.length;
     for (const e of fresh) {
       if (e.type === 'mrx_revealed') {
-        setReveal({ station: e.station, round: e.round });
+        // The tickets he used since the previous sighting: the clue detectives reason with (his stations stay secret).
+        const prev = [...game.mrx.log].filter((l) => l.revealed && l.round < e.round).pop()?.round ?? 0;
+        setReveal({ station: e.station, round: e.round, since: game.mrx.log.filter((l) => l.round > prev && l.round < e.round).map((l) => l.ticket) });
         setNear(nearMiss(game, room.players, e.station));
         sfx.reveal();
         if (!cineRef.current) setTimeout(() => boardRef.current?.focus(e.station, 0.75), 450);
@@ -508,7 +534,10 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
           if (!cineRef.current) boardRef.current?.fit();
         }, 7000);
       } else if (e.type === 'mrx_moved' && !e.revealed) (game.revealRounds.includes(e.round + 1) ? sfx.sonar() : sfx.hidden());
-      else if (e.type === 'timer_grace') fun.warn();
+      else if (e.type === 'timer_grace') {
+        fun.warn();
+        toast('info', `Time is up. ${room.players.find((p) => p.id === e.playerId)?.name ?? 'The player'} gets ${e.seconds} more seconds.`);
+      }
       else if (e.type === 'paused') fun.bloop();
       else if (e.type === 'resumed') fun.magic();
       else if (e.type === 'detective_moved' || e.type === 'mrx_moved') playTransport(e.ticket);
@@ -578,6 +607,23 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
   }, [game.version]);
   // A gentle glow when a turn is taking long. No hard timer for casual players.
   const [slow, setSlow] = useState(false);
+  // The turn box can fold down to one line so it covers less of the map (remembered on this TV).
+  const [hudOpen, setHudOpen] = useState(() => {
+    try {
+      return localStorage.getItem('sy.hud') !== '0';
+    } catch {
+      return true;
+    }
+  });
+  const toggleHud = () =>
+    setHudOpen((v) => {
+      try {
+        localStorage.setItem('sy.hud', v ? '0' : '1');
+      } catch {
+        /* ignore */
+      }
+      return !v;
+    });
   useEffect(() => {
     setSlow(false);
     if (game.phase !== 'playing') return;
@@ -654,7 +700,7 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
         {showDraw && (
           <StartDraw
             title="Drawing starting positions"
-            subtitle="Randomised by the server"
+            subtitle="Picked at random"
             privateNote="Mr. X's station is drawn privately on his own phone."
             items={[
               ...game.detectiveOrder.map<DrawItem>((id) => ({ id, label: playerName(room.players, id), avatar: room.players.find((p) => p.id === id)?.avatar, color: detectiveColor(game.detectiveOrder, id), station: game.detectives[id].station })),
@@ -697,7 +743,7 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
             trail={trail}
             highlight={chase.shot?.station ?? reveal?.station ?? null}
             moveDuration={cineOn ? 1 : 0.6}
-            display={disp}
+            display={{ ...disp, names: true }}
             explore={explore}
             selected={explore ? exploreStation : null}
             onSelect={explore ? (s) => setExploreStation((cur) => (cur === s ? null : s)) : undefined}
@@ -714,7 +760,27 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
           )}
           <ChaseOverlay shot={chase.shot} cine={chase.cine} wipe={chase.wipe} onSkip={chase.stop} />
           <div className={`pointer-events-none absolute left-16 top-3 flex max-w-[62%] flex-col items-start gap-2.5 ${chase.cine ? 'opacity-0' : ''}`}>
-            <div className={`panel-dark flex items-center gap-5 px-5 py-3 ${slow ? 'turn-pulse !border-brass' : ''}`}>
+            {!hudOpen ? (
+              <button type="button" onClick={toggleHud} aria-expanded={false} aria-label="Show turn details" className={`panel-dark pointer-events-auto flex items-center gap-3 px-4 py-2 text-left ${slow ? 'turn-pulse !border-brass' : ''}`}>
+                {game.phase === 'paused' ? (
+                  <span className="display flex items-center gap-2 text-2xl text-brass-2"><Icon name="pause" /> Paused</span>
+                ) : game.turn === 'mrx' ? (
+                  <span className="display flex items-center gap-2 text-2xl leading-none"><Icon name="mrx" size={24} className="text-brass" /> Mr. X moves</span>
+                ) : (
+                  <span className="display flex items-center gap-2 text-2xl leading-none">
+                    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-ivory text-sm font-black text-white" style={{ background: active ? detectiveColor(game.detectiveOrder, active.id) : '#888', textShadow: '0 0 3px #000' }}>{active ? game.detectiveOrder.indexOf(active.id) + 1 : ''}</span>
+                    <span className="max-w-[12rem] truncate">{active?.name ?? ''}</span>
+                  </span>
+                )}
+                <span className="text-sm font-bold text-ivory/70">Round {game.round}/{game.rounds}</span>
+                {game.turnDeadline !== null && <ClockRing deadline={game.turnDeadline} serverTime={view.serverTime} pausedAt={game.pausedAt} warning={room.rules.timer.warningSeconds} total={turnTotal(room.rules.timer, game.turn, game.mrx.doubleMoveInProgress, false)} label="turn clock" size={56} sound />}
+                <Icon name="expand" size={18} className="text-ivory/80" />
+              </button>
+            ) : (
+            <div className={`panel-dark relative flex items-center gap-5 py-3 pl-5 pr-12 ${slow ? 'turn-pulse !border-brass' : ''}`}>
+              <button type="button" onClick={toggleHud} aria-expanded={true} aria-label="Hide turn details" title="Fold away" className="pointer-events-auto absolute right-2 top-2 flex h-9 w-9 items-center justify-center border border-ivory/30 text-ivory/80 hover:text-ivory">
+                <Icon name="collapse" size={18} />
+              </button>
               <div className="min-w-0">
                 {game.phase === 'paused' ? (
                   <div className="display flex items-center gap-2 text-3xl text-brass-2"><Icon name="pause" /> Paused</div>
@@ -735,20 +801,21 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
                   </>
                 )}
                 {nextReveal && game.phase !== 'paused' && <div className="mt-1.5 text-sm font-semibold text-ivory/70">Mr. X shows himself on round {nextReveal}</div>}
+                {game.mrx.log.length > 0 && (
+                  <div className="mt-2 flex items-center gap-2 border-t border-ivory/15 pt-2">
+                    <span className="text-xs font-bold uppercase tracking-widest text-ivory/70">Mr. X used</span>
+                    <TicketTrail log={game.mrx.log} max={8} className="max-w-[16rem] flex-wrap" />
+                  </div>
+                )}
+                {gap !== null && game.phase === 'playing' && (
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <span className="display text-3xl leading-none text-brass-2">{gap}</span>
+                    <span className="text-sm font-bold leading-tight">{gap === 0 ? 'A detective is where Mr. X was last seen' : `step${gap === 1 ? '' : 's'} between the nearest detective and where Mr. X was last seen`}</span>
+                  </div>
+                )}
               </div>
               {game.turnDeadline !== null && <ClockRing deadline={game.turnDeadline} serverTime={view.serverTime} pausedAt={game.pausedAt} warning={room.rules.timer.warningSeconds} total={turnTotal(room.rules.timer, game.turn, game.mrx.doubleMoveInProgress, false)} label="turn clock" size={76} sound />}
             </div>
-            {game.mrx.log.length > 0 && (
-              <div className="panel-dark flex items-center gap-3 px-4 py-2">
-                <span className="text-xs font-bold uppercase tracking-widest text-ivory/70">Mr. X used</span>
-                <TicketTrail log={game.mrx.log} max={8} className="max-w-[16rem] flex-wrap" />
-              </div>
-            )}
-            {gap !== null && game.phase === 'playing' && (
-              <div className="panel-dark flex items-center gap-3 px-4 py-2">
-                <span className="display text-5xl leading-none text-brass-2">{gap}</span>
-                <span className="text-base font-bold leading-tight">{gap === 0 ? 'A detective is on his last seen station' : `step${gap === 1 ? '' : 's'} from the nearest detective to where Mr. X was last seen`}</span>
-              </div>
             )}
             {explore && (
               <div className="panel border-2 !border-brass px-4 py-2 text-sm text-charcoal">
@@ -783,7 +850,7 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
             {railItems.map(([tab, icon, label]) => (
               <button key={tab} className="flex h-[3.4rem] w-[3.1rem] flex-col items-center justify-center gap-0.5 rounded-md border-2 border-transparent text-ivory/80 hover:bg-forest-3 aria-pressed:border-brass aria-pressed:bg-forest-3 aria-pressed:text-ivory" aria-pressed={open === tab} onClick={() => setOpen(open === tab ? null : tab)} aria-label={label} title={label}>
                 <Icon name={icon} size={20} />
-                <span className="text-[10px] font-extrabold uppercase leading-none">{label}</span>
+                <span className="text-[12px] font-extrabold uppercase leading-none">{label}</span>
               </button>
             ))}
           </nav>
@@ -1150,12 +1217,11 @@ function GameOver({ view, isHost, act }: { view: ClientView; isHost: boolean; ac
 function PlayerStrip({ game, room }: { game: NonNullable<ClientView['room']['game']>; room: ClientView['room'] }) {
   const mrx = room.players.find((p) => p.id === game.mrxPlayerId);
   return (
-    <div className="pointer-events-none absolute bottom-3 left-16 z-20 flex max-w-[calc(100%-26rem)] flex-wrap gap-2">
+    <div className="pointer-events-none absolute bottom-3 left-16 z-20 flex max-w-[calc(100%-24rem)] flex-nowrap gap-2 overflow-hidden">
       {game.detectiveOrder.map((id, i) => {
         const d = game.detectives[id];
         const p = room.players.find((x) => x.id === id);
         const on = game.activePlayerId === id;
-        const t = d.tickets;
         return (
           <div key={id} className={`panel-dark flex items-center gap-2.5 px-3 py-2 ${on ? '!border-brass shadow-[0_0_0_2px_var(--color-brass)]' : 'opacity-90'}`}>
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-ivory text-base font-black text-white" style={{ background: detectiveColor(game.detectiveOrder, id), textShadow: '0 0 3px #000' }}>
@@ -1168,7 +1234,6 @@ function PlayerStrip({ game, room }: { game: NonNullable<ClientView['room']['gam
               </div>
               <div className="text-xs font-semibold text-ivory/70">
                 {d.stuck ? 'Stuck' : `Station ${d.station}`}
-                {t ? ` · ${t.taxi} taxi ${t.bus} bus ${t.underground} metro` : ''}
               </div>
             </div>
           </div>

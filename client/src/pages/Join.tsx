@@ -1,13 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { activeMap, AVATARS, PLAYER_COLORS, type MapId, type Role } from '@sy/shared';
+import { activeMap, AVATARS, PLAYER_COLORS, setActiveMap, type MapId, type Role } from '@sy/shared';
 import { Avatar, Icon } from '../components/icons';
 import { HatIcon } from '../components/Hat';
 import { Spinner } from '../components/ui';
-import { PopBackdrop } from '../components/Pop';
+import { Wordmark } from '../components/Scenery';
 import { emitAck, useGame } from '../socket';
 import { SoundAndVibration } from '../components/Comfort';
 import { forgetProfile, loadProfile, saveProfile } from '../lib/profile';
+import { CodeTiles, Footprints, StampBurst, Ticker } from '../components/Flare';
+import { AnimatePresence, motion } from 'framer-motion';
+import { haptic } from '../lib/haptics';
+import '../styles/yard.css';
+import '../styles/skin.css';
 
 export default function Join() {
   const { code: codeParam } = useParams();
@@ -22,6 +27,7 @@ export default function Join() {
   // A returning friend sees a single "Join as ..." button; "Not you?" opens the full form.
   const [editing, setEditing] = useState(!saved);
   const [busy, setBusy] = useState(false);
+  const [stamped, setStamped] = useState(false);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [roomInfo, setRoomInfo] = useState<{ name: string; players: number; phase: string; mapId?: MapId } | null>(null);
 
@@ -42,6 +48,10 @@ export default function Join() {
     setBusy(false);
     if (!r.ok) return toast('error', r.error);
     saveProfile({ name, avatar, color, role });
+    // A rubber stamp thumps down before the game screen takes over.
+    haptic('confirm');
+    setStamped(true);
+    await new Promise((res) => setTimeout(res, 850));
     setSession({ kind: 'player', code, playerId: String(r.playerId), token: String(r.token), name });
     const wanted = roomInfo?.mapId;
     if (wanted && wanted !== activeMap) {
@@ -50,8 +60,7 @@ export default function Join() {
       } catch {
         /* storage blocked */
       }
-      window.location.assign('/play');
-      return;
+      setActiveMap(wanted);
     }
     nav('/play', { replace: true });
   };
@@ -60,52 +69,63 @@ export default function Join() {
   const canNext1 = code.length === 4 && name.trim().length > 0;
   const titles = ['Who are you?', 'Pick your look', 'Last thing'];
   return (
-    <div className="pop pop-page">
-      <PopBackdrop />
-      <div className="pop-content mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 py-6">
-        <img src="/pop/logo.png" alt="Scotland Yard" className="h-20 w-auto self-start" draggable={false} />
+    <div className="pop pop-page syk">
+      <Ticker />
+      <Footprints />
+      <AnimatePresence>{stamped && <motion.div key="stamp" exit={{ opacity: 0 }}><StampBurst text="On the case!" sub={`Room ${code}`} /></motion.div>}</AnimatePresence>
+      <div className="pop-content mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 py-8">
+        <span className="syk-mark"><Wordmark /></span>
+        <div className="syk-slash" aria-hidden="true" />
+        <h1 className="page-title">{roomInfo ? 'Join ' + roomInfo.name : 'Join a game'}</h1>
         {roomInfo ? (
-          <p className="mt-3 inline-block self-start border-[3px] border-[#11100f] bg-[#ffe500] px-3 py-1 text-sm font-extrabold uppercase shadow-[4px_4px_0_#11100f]">
-            {roomInfo.name} · {roomInfo.players} player{roomInfo.players === 1 ? '' : 's'}
-          </p>
+          <span className="sy-live-pill"><i aria-hidden />Room open · {roomInfo.players} player{roomInfo.players === 1 ? '' : 's'} in</span>
         ) : (
-          <p className="mt-3 text-sm font-semibold text-white/85">Enter the room code shown on the TV.</p>
+          <p className="page-lede">Enter the 4-letter code shown on the TV.</p>
         )}
 
         {returning ? (
-          <div className="panel mt-5 p-5">
-            <span className="pop-tag">Welcome back</span>
-            <div className="mt-3 flex items-center gap-3">
-              <span className="relative">
-                <Avatar id={saved!.avatar} size={56} tone="brass" />
-                <span className="absolute -bottom-2 -right-2"><HatIcon color={saved!.color} size={30} /></span>
+          <div className="sy-pass" style={{ ['--hat' as string]: saved!.color }}>
+            <div className="sy-pass-head"><span>Detective pass</span><i aria-hidden /></div>
+            <div className="sy-pass-body">
+              <span className="sy-photo">
+                <Avatar id={saved!.avatar} size={64} tone="light" />
+                <span className="sy-photo-hat"><HatIcon color={saved!.color} size={40} /></span>
               </span>
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-2xl font-black">{saved!.name}</div>
-                <button type="button" className="text-sm font-bold underline" onClick={() => { forgetProfile(); setEditing(true); }}>Not you?</button>
+              <div className="min-w-0">
+                <div className="eyebrow">Welcome back</div>
+                <div className="sy-pass-name">{saved!.name}</div>
+                <div className="sy-pass-meta">Case <b>{code || '----'}</b>{saved!.role ? <> · Wants <b>{saved!.role === 'mrx' ? 'Mr. X' : 'Detective'}</b></> : null}</div>
               </div>
             </div>
-            <label className="eyebrow mt-4 block">Room code</label>
-            <input className="input display mt-1 text-center text-3xl uppercase tracking-[0.4em]" value={code} maxLength={4} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} autoCapitalize="characters" autoCorrect="off" />
+            <div className="px-4 pb-3">
+              <div className="eyebrow">Room code on the TV</div>
+              <CodeTiles value={code} onChange={setCode} />
+            </div>
+            <div className="sy-pass-foot">
+              <span className="sy-barcode" aria-hidden />
+              <button type="button" className="sy-notyou" onClick={() => { forgetProfile(); setEditing(true); }}>Not you?</button>
+            </div>
           </div>
         ) : (
           <div className="panel mt-5 p-5">
-            <div className="mb-3 flex items-center justify-between">
-              <span className="pop-tag">{titles[step - 1]}</span>
-              <span className="font-mono text-xs font-bold">STEP {step} / 3</span>
-            </div>
-            <div className="mb-4 flex gap-1.5" aria-hidden>
+            <div className="sy-steps" aria-label={`Step ${step} of 3`}>
               {[1, 2, 3].map((n) => (
-                <span key={n} className="h-2 flex-1 border-2 border-[#11100f]" style={{ background: n <= step ? '#ffe500' : '#fffaf0' }} />
+                <span key={n} style={{ display: 'contents' }}>
+                  {n > 1 && <em className={n <= step ? 'is-done' : ''} />}
+                  <span className={n < step ? 'is-done' : n === step ? 'is-now' : ''}>{n < step ? '✓' : n}</span>
+                </span>
               ))}
             </div>
+            <span className="pop-tag">{titles[step - 1]}</span>
+            <AnimatePresence mode="wait" initial={false}>
+            <motion.div key={step} initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }} className="mt-4">
 
             {step === 1 && (
               <>
-                <label className="eyebrow block">Room code (on the TV)</label>
-                <input className="input display mt-1 text-center text-4xl uppercase tracking-[0.4em]" value={code} maxLength={4} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} autoCapitalize="characters" autoCorrect="off" />
+                <div className="eyebrow">Room code, shown on the TV</div>
+                <CodeTiles value={code} onChange={setCode} autoFocus={!codeParam} />
                 <label className="eyebrow mt-4 block">Your name</label>
-                <input className="input mt-1 text-lg" value={name} maxLength={24} placeholder="Inspector" onChange={(e) => setName(e.target.value)} autoComplete="nickname" />
+                <input className="input mt-1 !min-h-[54px] text-xl" value={name} maxLength={24} placeholder="Inspector" onChange={(e) => setName(e.target.value)} autoComplete="nickname" />
               </>
             )}
 
@@ -114,7 +134,7 @@ export default function Join() {
                 <label className="eyebrow block">Badge</label>
                 <div className="mt-1 grid grid-cols-6 gap-1.5">
                   {AVATARS.map((a) => (
-                    <button key={a} type="button" onClick={() => setAvatar(a)} aria-pressed={avatar === a} aria-label={a} className={`flex h-11 items-center justify-center border-[3px] border-[#11100f] ${avatar === a ? 'bg-[#ffe500] shadow-[3px_3px_0_#11100f]' : 'bg-[#fffaf0]'}`}>
+                    <button key={a} type="button" onClick={() => setAvatar(a)} aria-pressed={avatar === a} aria-label={a} className="sy-pick h-12">
                       <Icon name={a} size={22} />
                     </button>
                   ))}
@@ -122,7 +142,7 @@ export default function Join() {
                 <label className="eyebrow mt-4 block">Your hat colour</label>
                 <div className="mt-1 flex flex-wrap gap-2" role="radiogroup" aria-label="Your colour">
                   {PLAYER_COLORS.map((c) => (
-                    <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={`Colour ${c}`} onClick={() => setColor(c)} className={`flex h-12 w-12 items-center justify-center border-[3px] border-[#11100f] ${color === c ? 'bg-[#ffe500] shadow-[3px_3px_0_#11100f]' : 'bg-[#fffaf0]'}`}>
+                    <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={`Colour ${c}`} onClick={() => setColor(c)} className="sy-pick h-14 w-14">
                       <HatIcon color={c} size={36} />
                     </button>
                   ))}
@@ -134,7 +154,7 @@ export default function Join() {
               <>
                 <label className="eyebrow block">Sound and vibration</label>
                 <div className="mt-1"><SoundAndVibration /></div>
-                <label className="eyebrow mt-4 block">Preferred role (the host decides)</label>
+                <label className="eyebrow mt-4 block">Role you would like (the host decides)</label>
                 <div className="mt-1 grid grid-cols-3 gap-2">
                   {(
                     [
@@ -150,16 +170,18 @@ export default function Join() {
                 </div>
               </>
             )}
+            </motion.div>
+            </AnimatePresence>
           </div>
         )}
 
-        <div className="mt-6 flex items-center gap-3">
+        <div className="mt-7 flex items-center gap-3">
           {!returning && step > 1 && (
-            <button className="btn btn-outline" onClick={() => setStep((s) => (s - 1) as 1 | 2 | 3)}>Back</button>
+            <button className="btn " onClick={() => setStep((s) => (s - 1) as 1 | 2 | 3)}>Back</button>
           )}
           {returning || step === 3 ? (
             <button className="pop-cta yellow flex-1" disabled={!connected || busy || code.length !== 4 || name.trim().length < 1} onClick={join}>
-              {busy ? <Spinner /> : returning ? `Join as ${name}` : 'Join the chase'}
+              {busy ? <Spinner /> : returning ? <><Icon name="detective" size={22} /> Join as {name}</> : <><Icon name="confirm" size={22} /> Join the game</>}
             </button>
           ) : (
             <button className="pop-cta yellow flex-1" disabled={step === 1 && !canNext1} onClick={() => setStep((s) => (s + 1) as 1 | 2 | 3)}>
@@ -168,7 +190,7 @@ export default function Join() {
           )}
         </div>
         {session?.kind === 'player' && session.code === code && (
-          <button className="btn btn-outline mt-3 w-full" onClick={() => nav('/play')}>
+          <button className="btn mt-3 w-full " onClick={() => nav('/play')}>
             Resume as {session.name}
           </button>
         )}

@@ -75,7 +75,7 @@ try {
   // 1. Home screen and host setup
   await tv.goto(BASE, { waitUntil: 'networkidle2' });
   check('home screen shows the title', (await text(tv)).includes('scotland'));
-  check('home screen has a QR code', (await tv.$('.qr-box svg')) !== null);
+  check('home screen has a Play button', (await text(tv)).includes('play'));
   await tv.goto(`${BASE}/host`, { waitUntil: 'networkidle2' });
   check('setup offers 45 second turns', await tv.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim().toLowerCase() === '45 sec' && b.getAttribute('aria-checked') === 'true')));
 
@@ -92,8 +92,9 @@ try {
   await ph.type('input[placeholder="Inspector"]', 'Smoke');
   check('join step 1 to 2', await click(ph, 'Next'));
   check('join step 2 to 3', await click(ph, 'Next'));
+  await sleep(700); // the steps slide in
   check('join step 3 offers sound and vibration', (await text(ph)).includes('sound'));
-  check('join the chase', await click(ph, 'Join the chase'));
+  check('join the chase', await click(ph, 'Join the game'));
   await sleep(1200);
   check('host approves the player', await click(tv, 'Approve'));
 
@@ -101,7 +102,7 @@ try {
   await click(tv, 'Hard');
   check('fill the table with computer players', await click(tv, 'Fill the table'));
   await sleep(600);
-  check('start the chase', await click(tv, 'Start the chase'));
+  check('start the chase', await click(tv, 'Start the game'));
   await tv.waitForFunction(() => document.body.innerText.toLowerCase().includes('round 1 of'), { timeout: 15000 }).catch(() => {});
   check('TV shows the live board', (await text(tv)).includes('round'));
 

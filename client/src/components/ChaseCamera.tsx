@@ -53,7 +53,7 @@ function shotFor(e: GameEvent, game: PublicGameState, players: PlayerPublic[]): 
     };
   }
   if (e.type === 'mrx_moved' && !e.revealed) {
-    return { id: `x${e.at}`, kind: 'hidden', station: null, title: 'MR. X MOVES IN THE SHADOWS', sub: e.ticket === 'black' ? 'He used a hidden ticket' : `He took the ${TICKET_LABEL[e.ticket].toLowerCase()}`, ticket: e.ticket, color: '#11100f' };
+    return { id: `x${e.at}`, kind: 'hidden', station: null, title: 'MR. X MOVES IN THE SHADOWS', sub: e.ticket === 'black' ? 'He used a secret black ticket' : `He took the ${TICKET_LABEL[e.ticket].toLowerCase()}`, ticket: e.ticket, color: '#11100f' };
   }
   if (e.type === 'mrx_revealed') {
     return { id: `r${e.at}`, kind: 'reveal', station: e.station, title: 'MR. X REVEALED', sub: `He was at station ${e.station}`, ticket: 'black', color: '#ffd600' };
@@ -96,9 +96,27 @@ export function useChaseCamera(opts: { boardRef: RefObject<BoardHandle | null>; 
     const alive = () => run.current === my && live.current.enabled && !live.current.blocked;
     const quick = reduced();
     let first = true;
+    let usedCamera = false;
     while (queue.current.length && alive()) {
       const s = queue.current.shift()!;
       setShot(s);
+      // Ordinary moves only show the news banner over the normal TV view, so the turn, round and player info stay
+      // on screen. Only a reveal takes over the whole screen with the camera.
+      if (s.kind !== 'reveal') {
+        if (usedCamera) {
+          // Coming out of a reveal close-up: go back to the normal view first.
+          if (!quick) await boardRef.current?.cameraTo(null, 1, CAMERA.returnMs, false);
+          setCine(false);
+          setTimeout(() => boardRef.current?.fit(), 60);
+          usedCamera = false;
+          first = true;
+          if (!alive()) break;
+        }
+        await Promise.race([sleep((quick ? 0.7 : 1) * (queue.current.length ? 1400 : 2600)), new Promise<void>((r) => (holdSkip.current = r))]);
+        holdSkip.current = null;
+        continue;
+      }
+      usedCamera = true;
       if (first) {
         setCine(true);
         if (!quick) setWipe((n) => n + 1);
@@ -117,7 +135,8 @@ export function useChaseCamera(opts: { boardRef: RefObject<BoardHandle | null>; 
       await Promise.race([sleep(hold), new Promise<void>((r) => (holdSkip.current = r))]);
       holdSkip.current = null;
     }
-    if (run.current === my) {
+    if (run.current === my && !usedCamera) setShot(null);
+    else if (run.current === my) {
       setShot(null);
       if (!reduced()) await boardRef.current?.cameraTo(null, 1, CAMERA.returnMs, false);
       setCine(false);
@@ -189,7 +208,7 @@ export function ChaseOverlay({ shot, cine, wipe, onSkip }: { shot: Shot | null; 
       )}
       <AnimatePresence mode="wait">
         {shot && (
-          <motion.div key={shot.id} className="pointer-events-none absolute bottom-[9vh] left-0 z-[40] max-w-[78%]" initial={{ x: '-105%' }} animate={{ x: 0 }} exit={{ x: '-105%' }} transition={{ type: 'spring', stiffness: 220, damping: 26, delay: 0.5 }}>
+          <motion.div key={shot.id} className={`pointer-events-none absolute left-0 z-[40] max-w-[78%] ${cine ? 'bottom-[9vh]' : 'bottom-[4.75rem]'}`} initial={{ x: '-105%' }} animate={{ x: 0 }} exit={{ x: '-105%' }} transition={{ type: 'spring', stiffness: 220, damping: 26, delay: 0.5 }}>
             <div className="flex items-stretch border-[4px] border-[#11100f] bg-[#fffaf0] shadow-[8px_8px_0_#11100f]" style={{ clipPath: 'none' }}>
               <div className="flex w-3 shrink-0" style={{ background: shot.kind === 'reveal' ? '#ffd600' : shot.color }} />
               <div className="flex items-center gap-4 px-5 py-3">

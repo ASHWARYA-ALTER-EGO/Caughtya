@@ -25,3 +25,14 @@ export function speak(text: string) {
   u.rate = 0.95;
   speechSynthesis.speak(u);
 }
+
+/** Reads text aloud right now, whatever the TV announcement setting is (the phone's "read to me" button). */
+export function speakNow(text: string) {
+  if (!speechSupported()) return false;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-GB';
+  u.rate = 0.9;
+  speechSynthesis.speak(u);
+  return true;
+}

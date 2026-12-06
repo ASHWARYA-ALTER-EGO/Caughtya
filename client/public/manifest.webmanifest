@@ -1,0 +1,16 @@
+{
+  "name": "Scotland Yard",
+  "short_name": "Scotland Yard",
+  "description": "Catch Mr. X across London. Play on the TV with your phones.",
+  "start_url": "/join",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#efe8d2",
+  "theme_color": "#263c32",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

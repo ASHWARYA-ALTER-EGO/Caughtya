@@ -2,12 +2,18 @@ import { useEffect, useMemo, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { publicJoinUrl } from '../lib/format';
 import { useNavigate } from 'react-router-dom';
-import { activeMap, defaultRules, MAP_OPTIONS, type MapId, type Rules, type TicketSet, type TimerExpiry } from '@sy/shared';
+import { activeMap, defaultRules, MAP_OPTIONS, setActiveMap, type MapId, type Rules, type TicketSet, type TimerExpiry } from '@sy/shared';
 import { Icon } from '../components/icons';
 import { ComfortButton } from '../components/Comfort';
-import { PopBackdrop } from '../components/Pop';
+import { Wordmark } from '../components/Scenery';
 import { Spinner } from '../components/ui';
 import { emitAck, useGame } from '../socket';
+import london from '../assets/london.jpg';
+import phonebox from '../assets/phonebox.jpg';
+import wanted from '../assets/wanted.jpg';
+import '../styles/yard.css';
+import '../styles/skin.css';
+import '../styles/casefile.css';
 
 const SETUP_KEY = 'sy.setup.v1';
 
@@ -60,12 +66,12 @@ function Num({ label, value, onChange, min = 0, max = 99, suffix }: { label: str
 function Step({ n, title, hint, children }: { n: number; title: string; hint?: string; children: React.ReactNode }) {
   return (
     <section className="panel p-5">
-      <header className="flex items-baseline gap-3">
-        <span className="display text-3xl leading-none text-[#11100f]/40" aria-hidden>
+      <header className="flex items-start gap-3">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#00503a] text-sm font-bold text-[#fff9ed]" aria-hidden>
           {n}
         </span>
         <div>
-          <h2 className="text-xl font-black leading-tight">{title}</h2>
+          <h2 className="text-lg font-bold leading-tight">{title}</h2>
           {hint && <p className="text-sm text-slate">{hint}</p>}
         </div>
       </header>
@@ -76,7 +82,7 @@ function Step({ n, title, hint, children }: { n: number; title: string; hint?: s
 
 function Pick({ on, onClick, children, className = '' }: { on: boolean; onClick: () => void; children: React.ReactNode; className?: string }) {
   return (
-    <button type="button" role="radio" aria-checked={on} onClick={onClick} className={`min-h-[52px] border-[3px] border-[#11100f] px-3 py-2 text-left transition-[background-color,box-shadow] duration-150 ${on ? 'bg-[#ffe500] shadow-[3px_3px_0_#11100f]' : 'bg-[#fffaf0] hover:bg-[#fff3c2]'} ${className}`}>
+    <button type="button" role="radio" aria-checked={on} onClick={onClick} className={`pick ${className}`}>
       {children}
     </button>
   );
@@ -125,9 +131,21 @@ export default function Host() {
     [mapLabel, rules.rounds, rules.revealRounds, rules.timer.detectiveSeconds, timerOn, setup.seasonGames],
   );
 
-  const create = async () => {
+  /**
+   * Family mode: a shorter game, Mr. X shown more often, more tickets for the detectives, a relaxed 90-second clock
+   * and easy computer players. Made for first-timers and grandparents.
+   */
+  const familyRules = (): Rules => ({
+    ...rules,
+    rounds: 16,
+    revealRounds: [2, 5, 9, 13, 16],
+    detectiveTickets: { ...rules.detectiveTickets, taxi: 14, bus: 10, underground: 6 },
+    timer: { ...rules.timer, enabled: true, detectiveSeconds: 90, mrxSeconds: 90, doubleMoveSeconds: 90 },
+  });
+
+  const create = async (family = false) => {
     if (busy) return;
-    const finalRules: Rules = { ...rules, revealRounds: parseReveals() };
+    const finalRules: Rules = family ? familyRules() : { ...rules, revealRounds: parseReveals() };
     if (finalRules.revealRounds.length === 0) return toast('error', 'Pick at least one round where Mr. X shows himself, for example 3, 8, 13, 18, 24.');
     setBusy(true);
     try {
@@ -139,6 +157,8 @@ export default function Host() {
     setBusy(false);
     if (!r.ok) return toast('error', r.error);
     const code = String(r.code);
+    // This socket is already the host of the new room, so the easy computer players can be set straight away.
+    if (family) await emitAck('host:action', { type: 'setBotLevel', level: 'easy' });
     setSession({ kind: 'host', code, hostToken: String(r.hostToken) });
     try {
       localStorage.setItem('sy.map', setup.mapId);
@@ -146,28 +166,48 @@ export default function Host() {
       /* storage blocked */
     }
     // The board is drawn once at startup, so a different map needs a full page load, not an in-app jump.
-    if (setup.mapId !== activeMap) window.location.assign(`/tv/${code}`);
-    else nav(`/tv/${code}`, { replace: true });
+    if (setup.mapId !== activeMap) setActiveMap(setup.mapId);
+    nav(`/tv/${code}`, { replace: true });
   };
 
   const createButton = (
-    <button className="pop-cta yellow w-full !px-6 whitespace-nowrap" onClick={create} disabled={!connected || busy}>
+    <button className="pop-cta yellow w-full !px-6 whitespace-nowrap" onClick={() => create()} disabled={!connected || busy}>
       {busy ? <Spinner /> : 'Create room'}
     </button>
   );
 
   return (
-    <div className="pop pop-page">
-      <PopBackdrop />
-      <div className="fixed right-3 top-3 z-20">
+    <div className="pop pop-page syk case case-host">
+      <div className="comfort-dock fixed right-3 top-3 z-20">
         <ComfortButton />
       </div>
       <div className="pop-content mx-auto w-full max-w-5xl px-4 pb-28 pt-8 lg:pb-10">
-        <img src="/pop/logo.png" alt="Scotland Yard" className="h-20 w-auto" draggable={false} />
-        <h1 className="display mt-3 text-5xl text-white" style={{ textShadow: '4px 4px 0 var(--pop-pink)' }}>
-          New game
-        </h1>
-        <p className="mt-3 inline-block max-w-xl border-[3px] border-[#11100f] bg-[#fffaf0] px-3 py-2 text-sm font-semibold text-[#11100f] shadow-[4px_4px_0_#11100f]">Run this on the laptop that is plugged into the TV. The usual settings are already chosen, so you can press Create room straight away.</p>
+        <header className="case-masthead">
+          <div className="case-title">
+            <span className="syk-mark"><Wordmark /></span>
+            <h1 className="page-title">New game</h1>
+            <p className="page-lede">Run this on the laptop that is plugged into the TV. The usual settings are already chosen, so you can press Create room straight away.</p>
+          </div>
+          <div className="case-collage" aria-hidden="true">
+            <img className="case-skyline" src={london} alt="" />
+            <img className="case-wanted" src={wanted} alt="" />
+          </div>
+        </header>
+
+        <section className="panel mt-6 flex flex-col items-center gap-3 p-5 text-center sm:flex-row sm:text-left">
+          <div className="flex-1">
+            <h2 className="text-xl font-black leading-tight">Just want to play?</h2>
+            <p className="mt-1 text-base text-slate"><b>Family game</b> is easier and shorter, with more tickets, a relaxed clock and gentle computer players. Best for first-timers. <b>Quick start</b> uses the usual rules.</p>
+          </div>
+          <div className="flex w-full flex-col gap-2 sm:w-auto">
+            <button className="pop-cta yellow w-full !px-8 !py-4 text-lg" onClick={() => create(true)} disabled={!connected || busy}>
+              {busy ? <Spinner /> : 'Family game'}
+            </button>
+            <button className="pop-cta w-full !px-8 !py-3 text-base" onClick={() => create()} disabled={!connected || busy}>
+              Quick start
+            </button>
+          </div>
+        </section>
 
         <div className="mt-6 grid items-start gap-5 lg:grid-cols-[1fr_20rem]">
           <div className="flex flex-col gap-5">
@@ -210,7 +250,7 @@ export default function Host() {
                       setReveals((l.patch.revealRounds ?? []).join(', '));
                     }}
                   >
-                    <span className="block text-base font-black leading-tight">{l.title}</span>
+                    <span className="block text-base font-semibold leading-tight">{l.title}</span>
                     <span className="block text-sm font-semibold">{l.time}</span>
                     <span className="block text-xs text-slate">{l.note}</span>
                   </Pick>
@@ -221,11 +261,11 @@ export default function Host() {
             <Step n={3} title="Turn clock" hint="Everyone sees a countdown on their own turn. It keeps the game moving.">
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-5" role="radiogroup" aria-label="Seconds per turn">
                 <Pick on={!timerOn} onClick={() => setTimer({ enabled: false })}>
-                  <span className="block text-base font-black">No clock</span>
+                  <span className="block text-base font-semibold">No clock</span>
                 </Pick>
                 {TIMES.map((n) => (
                   <Pick key={n} on={timerOn && preset && rules.timer.detectiveSeconds === n} onClick={() => setTimer({ enabled: true, detectiveSeconds: n, mrxSeconds: n, doubleMoveSeconds: n })}>
-                    <span className="block text-base font-black">{n} sec</span>
+                    <span className="block text-base font-semibold">{n} sec</span>
                   </Pick>
                 ))}
               </div>
@@ -235,10 +275,10 @@ export default function Host() {
             <details className="panel group p-5">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
                 <span>
-                  <span className="block text-xl font-black leading-tight">More rules</span>
+                  <span className="block text-lg font-bold leading-tight">More rules</span>
                   <span className="block text-sm text-slate">Game nights, when a clock runs out, reveal rounds, starting tickets</span>
                 </span>
-                <span className="text-sm font-extrabold uppercase underline">Show</span>
+                <span className="text-sm font-semibold underline">Show</span>
               </summary>
 
               <div className="mt-5 grid gap-6">
@@ -255,7 +295,7 @@ export default function Host() {
                       ] as Array<[number, string]>
                     ).map(([n, label]) => (
                       <Pick key={n} on={setup.seasonGames === n} onClick={() => setSetup({ ...setup, seasonGames: n })}>
-                        <span className="block text-sm font-black">{label}</span>
+                        <span className="block text-sm font-semibold">{label}</span>
                       </Pick>
                     ))}
                   </div>
@@ -273,7 +313,7 @@ export default function Host() {
                         ] as Array<[TimerExpiry, string, string]>
                       ).map(([v, label, hint]) => (
                         <Pick key={v} on={rules.timer.onExpire === v} onClick={() => setTimer({ onExpire: v })}>
-                          <span className="block text-sm font-black leading-tight">{label}</span>
+                          <span className="block text-sm font-semibold leading-tight">{label}</span>
                           <span className="block text-xs text-slate">{hint}</span>
                         </Pick>
                       ))}
@@ -342,11 +382,11 @@ export default function Host() {
           </div>
 
           <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
-            <section className="panel p-5">
-              <h2 className="text-xl font-black leading-tight">Your game</h2>
+            <section className="panel case-ticket p-5">
+              <h2 className="text-lg font-bold leading-tight">Your game</h2>
               <dl className="mt-3 grid gap-2 text-sm">
                 {summary.map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-3 border-b border-[#11100f]/15 pb-2 last:border-0 last:pb-0">
+                  <div key={k} className="flex justify-between gap-3 border-b border-[#11100f]/12 pb-2 last:border-0 last:pb-0">
                     <dt className="font-bold text-slate">{k}</dt>
                     <dd className="text-right font-semibold">{v}</dd>
                   </div>
@@ -358,11 +398,12 @@ export default function Host() {
               </div>
             </section>
 
-            <section className="panel p-5">
-              <h2 className="text-xl font-black leading-tight">Getting phones in</h2>
+            <section className="panel case-phones p-5">
+              <img className="case-booth" src={phonebox} alt="" aria-hidden="true" />
+              <h2 className="text-lg font-bold leading-tight">Getting phones in</h2>
               <p className="mt-1 text-sm text-slate">After you create the room, the TV shows a code and a QR code. Players need to be on the same Wi-Fi as this laptop.</p>
               <div className="mt-3 flex items-center gap-4">
-                <div className="shrink-0 border-[3px] border-[#11100f] bg-white p-1.5">{joinUrl ? <QRCodeSVG value={joinUrl} size={96} bgColor="#ffffff" fgColor="#11100f" level="M" /> : <div className="h-[96px] w-[96px]" />}</div>
+                <div className="shrink-0 border border-[#11100f] bg-[#fff9ed] p-1.5">{joinUrl ? <QRCodeSVG value={joinUrl} size={96} bgColor="#ffffff" fgColor="#11100f" level="M" /> : <div className="h-[96px] w-[96px]" />}</div>
                 <div className="min-w-0 text-sm">
                   {net && net.options.length === 0 ? (
                     <p className="font-bold text-bus">This laptop is not on a network. Connect to Wi-Fi, then reload.</p>
@@ -375,7 +416,7 @@ export default function Host() {
                   {joinUrl && (
                     <button
                       type="button"
-                      className="mt-2 text-sm font-extrabold underline"
+                      className="mt-2 text-sm font-semibold underline"
                       onClick={() => {
                         void navigator.clipboard?.writeText(joinUrl).then(() => {
                           setCopied(true);
@@ -388,36 +429,74 @@ export default function Host() {
                   )}
                 </div>
               </div>
-              {net && net.options.length > 1 && (
-                <label className="mt-3 block text-sm font-bold">
-                  Network
-                  <select className="input mt-1 text-sm" aria-label="Which network phones should use" value={joinUrl.replace(/^https?:\/\//, '').replace(/[:/].*$/, '')} onChange={(e) => setJoinUrl(joinUrl.replace(/\/\/[^:/]+/, `//${e.target.value}`))}>
-                    {net.options.map((o) => (
-                      <option key={o.address} value={o.address}>
-                        {o.name} ({o.address})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              <details className="mt-3">
-                <summary className="cursor-pointer text-sm font-extrabold underline">A phone cannot open it</summary>
-                <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm">
-                  <li>Phone and laptop must be on the same Wi-Fi, not a guest network, with mobile data off.</li>
-                  <li>If Windows asked about the firewall and you pressed Cancel: Windows Security, Firewall and network protection, Allow an app through firewall, and tick Private for this game.</li>
-                  <li>If the QR code fails, choose the other network above (the one with your Wi-Fi name) or send the link by message.</li>
-                  <li>Some routers stop phones reaching computers (AP or client isolation). A phone hotspot works around it.</li>
-                  <li>Switch off any VPN on the laptop, and use http, not https.</li>
-                </ul>
-              </details>
+              <ConnectGuide />
+              {(() => {
+                // Only real networks: hide VMware, WSL, Docker and similar adapters nobody can join.
+                const real = (net?.options ?? []).filter((o) => !/vmware|vmnet|virtual|vbox|hyper-v|wsl|docker|vethernet|tailscale|zerotier|bluetooth/i.test(o.name));
+                if (real.length < 2) return null;
+                const current = joinUrl.replace(/^https?:\/\//, '').replace(/[:/].*$/, '');
+                const label = (o: { name: string; address: string }) =>
+                  /^192\.168\.137\./.test(o.address) ? `This laptop's own hotspot (${o.address})` : /wi-?fi|wlan|wireless/i.test(o.name) ? `Wi-Fi / phone hotspot (${o.address})` : `${o.name} (${o.address})`;
+                return (
+                  <details className="mt-3">
+                    <summary className="cursor-pointer text-sm font-semibold underline">QR code still not opening? Try the other address</summary>
+                    <p className="mt-2 text-xs text-slate">This laptop is on more than one network. Pick another one, then scan again. Most people never need this.</p>
+                    <div className="mt-2 grid gap-1.5">
+                      {real.map((o) => (
+                        <button key={o.address} type="button" className={`border px-3 py-2 text-left text-sm font-semibold ${o.address === current ? 'border-[#11100f] bg-[#ffd600]' : 'border-[#11100f]/30'}`} onClick={() => setJoinUrl(joinUrl.replace(/\/\/[^:/]+/, `//${o.address}`))}>
+                          {o.address === current ? '✓ ' : ''}
+                          {label(o)}
+                        </button>
+                      ))}
+                    </div>
+                  </details>
+                );
+              })()}
             </section>
           </aside>
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-[#11100f] bg-[#fffaf0] px-4 py-3 lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#11100f] bg-[#fff9ed] px-4 py-3 lg:hidden">
         <div className="mx-auto max-w-md">{createButton}</div>
       </div>
+    </div>
+  );
+}
+
+const CONNECT_STEPS: Array<{ title: string; body: string }> = [
+  { title: 'Pick one phone as the hotspot', body: 'On that phone turn on Personal Hotspot (iPhone: also turn on "Maximise Compatibility"; Android: use the 2.4 GHz band). Keep its screen on.' },
+  { title: 'Connect this laptop to it', body: 'Click the Wi-Fi icon on the laptop and join that hotspot. If Windows asks "Allow access?" for Node.js, tick both boxes and press Allow.' },
+  { title: 'Connect every other phone to it', body: 'Everyone joins the same hotspot from Wi-Fi settings. The hotspot phone itself can play too. Switch off VPNs.' },
+  { title: 'Scan the QR code', body: 'Use the phone camera, then tap the link so it opens in Safari or Chrome. Enter a name and you are in.' },
+];
+
+/** Interactive step-by-step for getting phones on the same network as the laptop. */
+function ConnectGuide() {
+  const [done, setDone] = useState<boolean[]>(() => CONNECT_STEPS.map(() => false));
+  const next = done.indexOf(false);
+  return (
+    <div className="mt-4 border border-[#11100f] bg-[#fff9ed] p-3">
+      <p className="text-sm font-black uppercase tracking-wide">How to connect ({done.filter(Boolean).length}/{CONNECT_STEPS.length})</p>
+      <ol className="mt-2 space-y-2">
+        {CONNECT_STEPS.map((s, i) => (
+          <li key={s.title}>
+            <button
+              type="button"
+              aria-pressed={done[i]}
+              className={`flex w-full items-start gap-2 text-left ${i === next ? '' : 'opacity-70'}`}
+              onClick={() => setDone((d) => d.map((v, j) => (j === i ? !v : v)))}
+            >
+              <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center border border-[#11100f] text-xs font-black ${done[i] ? 'bg-[#ffd600]' : ''}`}>{done[i] ? '✓' : i + 1}</span>
+              <span>
+                <span className="block text-sm font-bold">{s.title}</span>
+                {(i === next || !done[i]) && <span className="block text-xs text-slate">{s.body}</span>}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      {next === -1 && <p className="mt-2 text-sm font-bold">All set. If a phone still cannot open the page, check it is not on mobile data and try the address below.</p>}
     </div>
   );
 }

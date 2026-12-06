@@ -31,10 +31,10 @@ const PATTERNS: Record<Haptic, number[]> = {
   confirm: [22, 40, 36],
   success: [18, 34, 30],
   error: [60, 40, 60],
-  turn: [45, 70, 45, 70, 110],
+  turn: [400, 150, 400, 150, 700],
   reveal: [120, 60, 120, 60, 280],
-  warn: [70, 60, 70],
-  tick: [18],
+  warn: [260, 120, 260, 120, 260],
+  tick: [90],
   danger: [90, 50, 90, 50, 90, 50, 200],
   heartbeat: [30, 90, 55, 600],
   message: [14, 60, 14, 60, 30],
@@ -135,7 +135,8 @@ export function haptic(kind: Haptic) {
   if (/iPhone|iPad/.test(navigator.userAgent)) {
     let t = 0;
     pattern.forEach((ms, i) => {
-      if (i % 2 === 0) window.setTimeout(iosTap, t);
+      // Safari only plays the tap inside the touch itself, so the first one must be synchronous.
+      if (i % 2 === 0) { if (t === 0) iosTap(); else window.setTimeout(iosTap, t); }
       t += ms;
     });
   }

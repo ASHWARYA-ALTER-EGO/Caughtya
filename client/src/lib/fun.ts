@@ -78,9 +78,9 @@ export function installGlobalSfx() {
   const unlock = () => {
     soundEnabled();
     unlockAudio();
-    if (audioReady()) ['pointerdown', 'touchend', 'keydown'].forEach((t) => document.removeEventListener(t, unlock, true));
+    if (audioReady()) ['pointerdown', 'touchend', 'click', 'keydown'].forEach((t) => document.removeEventListener(t, unlock, true));
   };
-  ['pointerdown', 'touchend', 'keydown'].forEach((t) => document.addEventListener(t, unlock, true));
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach((t) => document.addEventListener(t, unlock, true));
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) unlockAudio();
   });

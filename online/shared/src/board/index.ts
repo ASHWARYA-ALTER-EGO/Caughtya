@@ -103,5 +103,11 @@ function storedMap(): MapId {
   }
 }
 /** The map this browser is showing (always classic on the server, which uses BOARDS[room.mapId] instead). */
-export const activeMap: MapId = storedMap();
-export const board: Board = BOARDS[activeMap];
+export let activeMap: MapId = storedMap();
+export let board: Board = BOARDS[activeMap];
+
+/** Select the board before the game screen is loaded without reloading the page. */
+export function setActiveMap(mapId: MapId) {
+  activeMap = mapId;
+  board = BOARDS[mapId];
+}

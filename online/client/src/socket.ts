@@ -53,7 +53,8 @@ export function whenAuthed(timeoutMs = 6000): Promise<void> {
 }
 export function getSocket(): SySocket {
   if (!g.__sySocket) {
-    g.__sySocket = io({ transports: ['websocket', 'polling'], autoConnect: true, reconnection: true, reconnectionDelayMax: 4000 });
+    // Start with HTTP polling for reliable iOS Safari connections, then upgrade when possible.
+    g.__sySocket = io({ transports: ['polling', 'websocket'], upgrade: true, autoConnect: true, reconnection: true, reconnectionDelayMax: 4000 });
   }
   return g.__sySocket;
 }
@@ -74,13 +75,36 @@ export function emitAck<K extends keyof ClientToServerEvents>(
 ): Promise<AckResult<Record<string, unknown>>> {
   const s = getSocket();
   return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve({ ok: false, error: 'No response from the server' }), 8000);
-    const cb = (r: AckResult<Record<string, unknown>>) => {
-      clearTimeout(timer);
-      resolve(r);
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let connectTimer: ReturnType<typeof setTimeout> | undefined;
+    const finish = (result: AckResult<Record<string, unknown>>) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      if (connectTimer) clearTimeout(connectTimer);
+      s.off('connect', send);
+      resolve(result);
     };
-    if (payload === undefined) (s as Socket).emit(ev, cb);
-    else (s as Socket).emit(ev, payload, cb);
+    const cb = (r: AckResult<Record<string, unknown>>) => {
+      finish(r);
+    };
+    const send = () => {
+      if (settled) return;
+      // Start the response timeout only after Safari has completed its socket
+      // handshake. Socket.IO otherwise buffers this emit while the timeout is
+      // already running, which makes a slow mobile reconnect look like a join
+      // failure.
+      timer = setTimeout(() => finish({ ok: false, error: 'No response from the server' }), 8000);
+      if (payload === undefined) (s as Socket).emit(ev, cb);
+      else (s as Socket).emit(ev, payload, cb);
+    };
+    if (s.connected) send();
+    else {
+      s.once('connect', send);
+      s.connect();
+      connectTimer = setTimeout(() => finish({ ok: false, error: 'Unable to connect to the server' }), 14000);
+    }
   });
 }
 

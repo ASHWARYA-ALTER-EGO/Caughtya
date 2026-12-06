@@ -74,6 +74,14 @@ try {
   };
 
 
+  await tv.goto(`${BASE}/`, { waitUntil: 'networkidle2' });
+  await sleep(500);
+  await tv.screenshot({ path: join(OUT, 'landing.png') });
+  await tv.goto(`${BASE}/menu`, { waitUntil: 'networkidle2' });
+  await sleep(400);
+  await click(tv, 'Join a game');
+  await sleep(300);
+  await tv.screenshot({ path: join(OUT, 'menu.png') });
   await tv.goto(`${BASE}/host`, { waitUntil: 'networkidle2' });
   await sleep(600);
   await tv.screenshot({ path: join(OUT, 'host.png') });
@@ -89,17 +97,21 @@ try {
   const ph = await ctx.newPage();
   await ph.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   await ph.goto(`${BASE}/join/${code}`, { waitUntil: 'networkidle2' });
+  await ph.screenshot({ path: join(OUT, 'join-1.png') });
   await ph.type('input[placeholder="Inspector"]', 'Shots');
   await click(ph, 'Next');
+  await sleep(300);
+  await ph.screenshot({ path: join(OUT, 'join-2.png') });
   await click(ph, 'Next');
-  await click(ph, 'Join the chase');
+  await click(ph, 'Join the game');
   await sleep(1200);
   await click(tv, 'Approve');
   await click(tv, 'Easy');
   await click(tv, 'Fill the table');
-  await sleep(600);
+  await tv.bringToFront();
+  await sleep(1800);
   await tv.screenshot({ path: join(OUT, 'lobby-full.png') });
-  await click(tv, 'Start the chase');
+  await click(tv, 'Start the game');
   await sleep(5000);
   await click(tv, 'Begin the chase');
   for (let i = 1; i <= 3; i++) {

@@ -274,6 +274,10 @@ select.input option {
 /* ---------- comfort: text size ---------- */
 html[data-size='large'] { font-size: 112.5%; }
 html[data-size='xlarge'] { font-size: 125%; }
+/* Small hint text grows more than body text, so the fine print stays readable for older eyes. */
+html[data-size='large'] .text-xs, html[data-size='large'] .text-\[13px\], html[data-size='large'] .text-\[12px\] { font-size: 0.95rem; line-height: 1.35; }
+html[data-size='xlarge'] .text-xs, html[data-size='xlarge'] .text-\[13px\], html[data-size='xlarge'] .text-\[12px\] { font-size: 1.05rem; line-height: 1.4; }
+html[data-size='large'] .text-sm, html[data-size='xlarge'] .text-sm { line-height: 1.45; }
 
 /* ---------- brutalist theme: same palette, printed-paper surfaces, hard ink borders ---------- */
 html[data-theme='brutal'] {
@@ -604,3 +608,117 @@ html[data-theme='london'] body { background-image: radial-gradient(ellipse at 50
 @media (min-width: 1700px) { html { font-size: 118%; } }
 @media (min-width: 2400px) { html { font-size: 150%; } }
 
+
+/* ---- Smoother motion everywhere: one easing curve, gentle entrances, soft presses ---- */
+:root { --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1); }
+button, .btn, .pop-cta, a, [role='button'], [role='radio'], [role='switch'] {
+  transition: transform 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out), background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+button:active:not(:disabled), .btn:active:not(:disabled), .pop-cta:active:not(:disabled) { transform: scale(0.97); }
+/* Fill mode "backwards" only: once finished the animation lets go, so it never traps full-screen popups underneath. */
+.pop-page, .lb { animation: page-in 0.45s var(--ease-out) backwards; }
+@keyframes page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+details > :not(summary) { animation: page-in 0.3s var(--ease-out) backwards; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* On a TV or laptop (mouse), the map buttons fade back so they never hide a pin; they come back on hover. */
+@media (hover: hover) and (pointer: fine) {
+  .map-stage > .absolute.right-2.top-2 { opacity: 0.55; transition: opacity 0.25s var(--ease-out); }
+  .map-stage > .absolute.right-2.top-2:hover, .map-stage > .absolute.right-2.top-2:focus-within { opacity: 1; }
+}
+
+/* Big overview numbers are only for a zoomed-out phone map. */
+.map-layer[data-zoom='in'] .overview-label { display: none; }
+
+/* ---- Phone held sideways: map on the left, header + turn panel + menu on the right ---- */
+
+
+/* Map side buttons: keep the caption inside the button at every text size. */
+.btn-bare { width: auto; min-width: 3.6rem; padding: 6px 5px; font-size: 11px !important; line-height: 1.1; white-space: nowrap; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; }
+.btn-bare .text-xs { font-size: 11px !important; line-height: 1.1 !important; }
+
+
+
+/* ---------- Phone game screen: the whole map, a floating case card and a slide-up drawer ---------- */
+.hud-card { background: #fffaf0; color: #11100f; border: 3px solid #11100f; border-radius: 18px; padding: 9px 11px 10px; box-shadow: 5px 5px 0 var(--me, #11100f); transition: background-color .35s, color .35s, box-shadow .35s; }
+.hud-card.hud-turn { background: #ffd600; animation: hud-glow 1.6s ease-in-out infinite; }
+.hud-card.hud-hurry { background: #e0342b; color: #fff; animation: hud-shake .5s ease-in-out infinite, hud-glow .8s ease-in-out infinite; }
+@keyframes hud-glow { 50% { box-shadow: 5px 5px 0 var(--me, #11100f), 0 0 0 6px rgb(255 214 0 / .45); } }
+@keyframes hud-shake { 25% { transform: rotate(-0.6deg); } 75% { transform: rotate(0.6deg); } }
+.hud-status { font-family: var(--font-display, 'Archivo Black', sans-serif); font-size: 1.12rem; line-height: 1.12; letter-spacing: -.01em; }
+.hud-sub { margin-top: 2px; font-size: .8rem; font-weight: 700; opacity: .72; }
+.hud-avatar { position: relative; flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--me, #11100f); border: 3px solid #11100f; }
+.hud-avatar > b { position: absolute; right: -6px; bottom: -6px; min-width: 22px; height: 22px; padding: 0 4px; display: grid; place-items: center; border-radius: 11px; background: #fff; color: #11100f; border: 2px solid #11100f; font-size: 12px; font-weight: 900; }
+.hud-round-btn { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 2.5px solid currentColor; }
+.hud-round-btn:active { transform: scale(.9); }
+.hud-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; min-height: 30px; border: 2px solid #11100f; border-radius: 999px; background: #fff; color: #11100f; font-size: .82rem; font-weight: 700; white-space: nowrap; }
+.hud-chip b { font-weight: 900; font-size: 1.05em; }
+.hud-chip-me { border-width: 3px; border-color: var(--me, #11100f); }
+.hud-chip-danger { background: #e0342b; color: #fff; animation: hud-shake .6s infinite; }
+.hud-more { min-width: 40px; justify-content: center; padding: 3px 8px; }
+.hud-track { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; align-items: center; }
+.hud-track span { height: 9px; border-radius: 3px; background: rgb(17 16 15 / .14); }
+.hud-track span.is-past { background: rgb(17 16 15 / .55); }
+.hud-track span.is-reveal { height: 15px; background: #fff; border: 2px solid #11100f; position: relative; }
+.hud-track span.is-reveal::after { content: ''; position: absolute; inset: 2px; border-radius: 50%; background: #11100f; }
+.hud-track span.is-now { outline: 3px solid var(--me, #11100f); outline-offset: 1px; animation: hud-now 1s ease-in-out infinite; }
+@keyframes hud-now { 50% { transform: scaleY(1.5); } }
+
+.play-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 25; display: flex; flex-direction: column; max-height: 88dvh; background: #fffaf0; color: #11100f; border-top: 4px solid #11100f; border-radius: 24px 24px 0 0; box-shadow: 0 -14px 34px -12px rgb(0 0 0 / .5); padding-bottom: env(safe-area-inset-bottom); }
+.play-sheet::before { content: ''; position: absolute; left: 50%; top: -4px; width: 120px; height: 4px; transform: translateX(-50%); background: var(--me, #11100f); border-radius: 0 0 4px 4px; }
+.play-sheet.sheet-full { height: 84dvh; }
+.sheet-grip { padding: 7px 14px 4px; touch-action: none; cursor: grab; user-select: none; }
+.sheet-handle { display: block; width: 52px; height: 6px; margin: 0 auto 7px; border-radius: 3px; background: rgb(17 16 15 / .3); }
+.sheet-grip:active .sheet-handle { background: #11100f; width: 64px; }
+.sheet-summary { display: flex; align-items: center; gap: 9px; font-size: 1.02rem; font-weight: 800; min-width: 0; }
+.sheet-dot { position: relative; flex: none; width: 11px; height: 11px; border-radius: 50%; background: #a39d90; }
+.sheet-dot.is-live { background: var(--me, #11100f); }
+.sheet-dot.is-live::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--me, #11100f); animation: sheet-ping 1.3s ease-out infinite; }
+@keyframes sheet-ping { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+.sheet-tabs { display: flex; gap: 6px; padding: 6px 10px 9px; overflow-x: auto; scrollbar-width: none; }
+.sheet-tab { position: relative; flex: 1 0 auto; min-height: 44px; padding: 0 12px; display: flex; align-items: center; justify-content: center; border: 2px solid #11100f; border-radius: 999px; background: #fff; color: #11100f; font-size: .82rem; font-weight: 900; text-transform: uppercase; letter-spacing: .02em; }
+.sheet-tab:active { transform: scale(.95); }
+.sheet-tab-bg { position: absolute; inset: -2px; border-radius: 999px; background: #ffd600; border: 2px solid #11100f; box-shadow: 3px 3px 0 #11100f; }
+.sheet-badge { position: absolute; top: -7px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: 10px; background: #e0342b; color: #fff; border: 2px solid #11100f; font-size: 11px; font-weight: 900; }
+.sheet-body { flex: 1; min-height: 0; display: flex; flex-direction: column; border-top: 2px dashed rgb(17 16 15 / .25); }
+.sheet-scroll { max-height: 46dvh; overflow-y: auto; overscroll-behavior: contain; padding-top: 8px; }
+.sheet-page { flex: 1; min-height: 0; overflow: hidden; }
+.sheet-page > * { height: 100%; }
+.play-opt { border-color: #11100f !important; border-radius: 14px !important; background: #fff !important; box-shadow: 3px 3px 0 #11100f; }
+.play-opt:active { box-shadow: 0 0 0 #11100f; transform: translate(3px, 3px); }
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .play-map { right: min(44%, 420px) !important; }
+  .play-hud { left: auto !important; width: min(44%, 420px); }
+  .play-hud .hud-card { padding: 6px 9px; }
+  .play-hud .hud-sub { display: none; }
+  .play-sheet { left: auto; top: calc(var(--hud-h, 120px) + 6px); width: min(44%, 420px); max-height: none; border-radius: 18px 0 0 0; border-left: 4px solid #11100f; }
+  .play-sheet.sheet-peek { top: auto; }
+  .play-sheet.sheet-full { height: auto; }
+  .sheet-grip .text-xs { display: none; }
+  .sheet-scroll { max-height: none; flex: 1; }
+  .play-opt { min-height: 58px !important; min-width: 62px !important; padding: 4px 10px !important; }
+  .play-opt .text-3xl { font-size: 1.6rem; }
+}
+@media (prefers-reduced-motion: reduce) { .hud-card, .hud-chip-danger, .hud-track span, .sheet-dot::after { animation: none !important; } }
+
+/* Compact case card and drawer tabs: sized in px so big-text mode does not make them swallow the map. */
+.hud-card .hud-status { font-size: 19px; }
+.hud-chip { font-size: 13px; min-height: 28px; padding: 2px 9px; }
+.hud-chip svg { width: 13px; height: 13px; }
+.sheet-tab { font-size: 12px; padding: 0 8px; flex: 1 1 0; min-width: 0; }
+.sheet-tab svg { width: 16px; height: 16px; }
+.sheet-summary { font-size: 16px; }
+.sheet-summary .text-xs { font-size: 11px !important; }
+/* Map buttons as one row of pills along the bottom of the visible map. */
+.map-controls-row { transition: bottom .35s cubic-bezier(.22, 1, .36, 1); pointer-events: none; }
+.map-controls-row > * { pointer-events: auto; }
+.map-controls-row .btn-bare { flex-direction: row; gap: 4px; min-width: 0; min-height: 38px; padding: 0 9px; border-radius: 999px; background: #fffaf0; color: #11100f; border: 2px solid #11100f; box-shadow: 2px 2px 0 #11100f; opacity: 1 !important; font-size: 11px !important; backdrop-filter: none; }
+.map-controls-row .btn-bare svg { width: 16px; height: 16px; }
+.map-controls-row .btn-bare[aria-pressed='true'] { background: #ffd600; color: #11100f; }
+.hud-details { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; padding: 0 6px; border: 1.5px solid currentColor; border-radius: 999px; font-size: 10px; font-weight: 900; text-transform: uppercase; opacity: .9; }
+.play-opt { padding-left: 4px !important; padding-right: 4px !important; }

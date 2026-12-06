@@ -1,238 +1,137 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { QRCodeSVG } from 'qrcode.react';
-import { publicJoinUrl } from '../lib/format';
 import { ComfortButton } from '../components/Comfort';
+import { useSavedRoom } from '../lib/useSavedRoom';
 import { Icon } from '../components/icons';
-import { useGame } from '../socket';
+import detective from '../assets/detective.jpg';
+import sky from '../assets/sky.jpg';
+import { Stamps, Footprints, Ticker } from '../components/Flare';
+import '../styles/yard.css';
 
-/** The home screen: the supplied "chase begins" design, wired to the real game. */
+/** The front page: the name, one line of atmosphere, and the way in. Everything else lives on the menu. */
 export default function Landing() {
   const nav = useNavigate();
-  const { session, setSession } = useGame();
-  const [code, setCode] = useState('');
   const [help, setHelp] = useState(false);
-  const [note, setNote] = useState('');
-  const [joinUrl, setJoinUrl] = useState('');
-  useEffect(() => {
-    fetch('/api/info')
-      .then((r) => r.json())
-      .then((j) => setJoinUrl(publicJoinUrl(`${String(j.joinBase).replace(/\/$/, '')}/join`)))
-      .catch(() => setJoinUrl(`${window.location.origin}/join`));
-  }, []);
-  // A saved seat is only offered while its room still exists on the server (it survives restarts, sleep and crashes).
-  const [saved, setSaved] = useState<{ name: string; phase: string; players: number } | null>(null);
-
-  useEffect(() => {
-    if (!session) return setSaved(null);
-    let alive = true;
-    fetch(`/api/rooms/${session.code}`)
-      .then((r) => r.json())
-      .then((j) => {
-        if (!alive) return;
-        if (j.ok) setSaved({ name: j.name, phase: j.phase, players: j.players });
-        else {
-          setSaved(null);
-          setSession(null);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session?.code]);
-
-  const join = () => {
-    const c = code.trim().toUpperCase();
-    if (c.length !== 4) {
-      setNote('Enter a 4-character room code');
-      window.setTimeout(() => setNote(''), 2300);
-      return;
-    }
-    nav(`/join/${c}`);
-  };
+  const { session, saved, where } = useSavedRoom();
 
   return (
-    <div className="pl">
-      <div className="page">
-        <header className="topbar">
-          <div className="brand">
-            Scotland <span>Yard</span>
-          </div>
-          <div className="top-right">
-            <div className="live">
-              <i />
-              Hidden movement · London · Est. 1867
-            </div>
-            <button className="icon-btn" aria-label="Help" onClick={() => setHelp(true)}>
-              ?
-            </button>
+    <div className="sy">
+      <header className="sy-top">
+        <div className="sy-brand">
+          Scotland <span>Yard</span>
+        </div>
+        <nav className="sy-nav" aria-label="Main">
+          <Link to="/menu" className="sy-link">
+            Play
+          </Link>
+          <button type="button" className="sy-link" onClick={() => setHelp(true)}>
+            How to play
+          </button>
+          <Link to="/about" className="sy-link">
+            About
+          </Link>
+          <span className="comfort-dock">
             <ComfortButton />
-          </div>
-        </header>
-
-        <main>
-          <section className="hero">
-            <div className="copy">
-              <div className="kicker">Case file 024 · The chase begins</div>
-              <h1>
-                Scotland<span className="yard">Yard.</span>
-              </h1>
-              <div className="slashed" />
-              <p className="tagline">
-                One screen on the TV. One phone per player. <strong>Hunt Mr. X</strong> across London before his travel log runs out.
-              </p>
-              <div className="device-note">
-                <span className="device-icons">
-                  <Icon name="tv" size={24} /> <Icon name="expand" size={18} /> <Icon name="phone" size={24} />
-                </span>
-                <span className="device-divider" />
-                <span>Host on your laptop. Everyone else joins from their phone.</span>
-              </div>
-
-              {session && saved && (
-                <Link to={session.kind === 'host' ? `/tv/${session.code}` : session.kind === 'player' ? '/play' : `/watch/${session.code}`} className="join-panel resume">
-                  <div className="panel-head">
-                    <span className="panel-label">Continue where you left off</span>
-                    <span className="panel-hint">Room {session.code}</span>
-                  </div>
-                  <div className="resume-row">
-                    <b>{saved.name}</b>
-                    <span>
-                      {saved.phase === 'lobby' ? 'in the lobby' : saved.phase === 'paused' ? 'paused' : saved.phase === 'finished' ? 'finished' : 'game in progress'} · {saved.players} player{saved.players === 1 ? '' : 's'}
-                    </span>
-                    <Icon name="play" size={22} />
-                  </div>
-                </Link>
-              )}
-
-              <div className="actions" style={saved ? { marginTop: 17 } : undefined}>
-                <Link to="/host" className="action primary">
-                  <Icon name="tv" size={26} /> Host a game <Icon name="expand" size={20} />
-                </Link>
-                <button
-                  className="action secondary"
-                  onClick={() => {
-                    const el = document.getElementById('roomCode') as HTMLInputElement | null;
-                    el?.focus();
-                    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                  }}
-                >
-                  <Icon name="qr" size={26} /> Join a game <Icon name="expand" size={20} />
-                </button>
-                <Link to="/learn" className="action secondary" style={{ gridColumn: '1 / -1', minHeight: 54 }}>
-                  <Icon name="detective" size={24} /> Learn to play: practice against the computer
-                </Link>
-              </div>
-
-              <div className="join-panel qr-card">
-                <div className="qr-box">{joinUrl ? <QRCodeSVG value={joinUrl} size={112} bgColor="#ffffff" fgColor="#11100f" level="M" /> : <div style={{ width: 112, height: 112 }} />}</div>
-                <div className="qr-text">
-                  <b>Friends: scan to join</b>
-                  <span>Point your phone camera here, pick a name, then type the 4-letter room code shown on the TV.</span>
-                </div>
-              </div>
-
-              <div className="join-panel" id="joinPanel">
-                <div className="panel-head">
-                  <label className="panel-label" htmlFor="roomCode">
-                    Join with a room code
-                  </label>
-                  <span className="panel-hint">4 characters · Ask your host</span>
-                </div>
-                <form
-                  className="join-row"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    join();
-                  }}
-                >
-                  <input id="roomCode" maxLength={4} placeholder="A B C D" autoComplete="off" autoCapitalize="characters" aria-label="Room code" value={code} onChange={(e) => setCode(e.target.value.replace(/[^a-z0-9]/gi, '').toUpperCase())} />
-                  <button type="submit">Join</button>
-                </form>
-              </div>
-            </div>
-
-            <div className="art-wrap" aria-label="Detective and London case artwork">
-              <div className="art-card">
-                <div className="art-yellow" />
-                <img className="art-sky" alt="London skyline with Big Ben and the London Eye" src="/pop/intro-sky.jpg" draggable={false} />
-                <img className="art-detective" alt="Noir detective examining a city map with a magnifying glass" src="/pop/intro-detective.jpg" draggable={false} />
-                <div className="art-index">SCOTLAND YARD / 024</div>
-                <div className="art-stamp">
-                  Wanted
-                  <br />
-                  Mr. X
-                </div>
-                <div className="art-side-note">LAST SEEN: UNKNOWN</div>
-                <div className="art-frame" />
-              </div>
-            </div>
-          </section>
-
-          <section className="features" aria-label="Game features">
-            <div className="feature">
-              <span className="feature-icon">
-                <Icon name="users" size={28} />
-              </span>
-              <div>
-                <b>2–12 Players</b>
-                <small>One team. One fugitive.</small>
-              </div>
-            </div>
-            <div className="feature">
-              <span className="feature-icon">
-                <Icon name="taxi" size={28} />
-              </span>
-              <div>
-                <b>Taxi · Bus · Underground</b>
-                <small>Ferry routes included</small>
-              </div>
-            </div>
-            <div className="feature">
-              <span className="feature-icon">
-                <Icon name="locate" size={28} />
-              </span>
-              <div>
-                <b>200 Stations</b>
-                <small>Plan every move</small>
-              </div>
-            </div>
-            <div className="feature">
-              <span className="feature-icon">
-                <Icon name="map" size={28} />
-              </span>
-              <div>
-                <b>Classic &amp; Illustrated</b>
-                <small>Choose your board</small>
-              </div>
-            </div>
-          </section>
-        </main>
-
-        <footer>
-          <span>Scotland Yard · The chase begins here</span>
-          <span>
-            <a href="/about" style={{ color: 'inherit' }}>About and support</a>
           </span>
-        </footer>
-      </div>
+        </nav>
+      </header>
+
+      <Ticker />
+
+      <Footprints />
+
+      <main className="sy-main">
+        <section className="sy-hero">
+          <div>
+            <div className="sy-kicker">London, after dark · The chase begins</div>
+            <h1 className="sy-title">
+              Scotland <span>Yard.</span>
+            </h1>
+            <div className="sy-slash" />
+            <p className="sy-lede">
+              One of you is slipping through the fog from station to station. The rest hold a handful of tickets, a map and a hunch. <strong>Gather round a screen and begin the chase.</strong>
+            </p>
+
+            {session && saved && (
+              <Link to={where} className="sy-resume">
+                <span>
+                  <b>Continue: {saved.name}</b>
+                  <small>
+                    Room {session.code}, {saved.phase === 'lobby' ? 'in the lobby' : saved.phase === 'paused' ? 'paused' : saved.phase === 'finished' ? 'finished' : 'game in progress'}, {saved.players} player{saved.players === 1 ? '' : 's'}
+                  </small>
+                </span>
+                <Icon name="play" size={20} />
+              </Link>
+            )}
+
+            <div className="sy-actions">
+              <Link to="/menu" className="sy-btn sy-yellow">
+                <Icon name="play" size={20} /> Play
+              </Link>
+              <button type="button" className="sy-btn" onClick={() => setHelp(true)}>
+                How to play
+              </button>
+            </div>
+          </div>
+
+          <div className="sy-stage" aria-hidden="true">
+          <div className="sy-burst" />
+          <div className="sy-art">
+            <img className="sy-art-sky" src={sky} alt="" />
+            <img className="sy-art-detective" src={detective} alt="" />
+            <div className="sy-art-note">LAST SEEN: UNKNOWN</div>
+          </div>
+          <div className="sy-tape" />
+          <div className="sy-wanted">
+            Wanted
+            <br />
+            Mr. X
+          </div>
+          <Stamps />
+          </div>
+        </section>
+
+        <ul className="sy-features">
+          <li>
+            <b>2–12 players</b>
+            <small>One team. One fugitive.</small>
+          </li>
+          <li>
+            <b>One TV, one phone each</b>
+            <small>Gather round the screen</small>
+          </li>
+          <li>
+            <b>No internet needed</b>
+            <small>Play on your own Wi-Fi</small>
+          </li>
+          <li>
+            <b>Practice game</b>
+            <small>Learn against the computer</small>
+          </li>
+        </ul>
+      </main>
+
+      <footer className="sy-foot">
+        <span>For two to twelve players. One TV, one phone each. No internet needed.</span>
+      </footer>
 
       {help && (
-        <div className="modal-backdrop show" onClick={(e) => e.target === e.currentTarget && setHelp(false)}>
-          <div className="modal" role="dialog" aria-modal aria-label="How to play">
+        <div className="sy-backdrop" onClick={(e) => e.target === e.currentTarget && setHelp(false)}>
+          <div className="sy-modal" role="dialog" aria-modal aria-label="How to play">
             <h2>How to play</h2>
-            <p>One player becomes Mr. X and moves in secret. Detectives share tickets and routes and try to land on his station before the final reveal.</p>
-            <p>The host opens this page on the laptop, everyone else joins from their phone with the room code or QR code. New to it? Try the practice game first.</p>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <button onClick={() => setHelp(false)}>Got it</button>
-              <button onClick={() => nav('/learn')}>Practice game</button>
+            <p>One player becomes Mr. X and moves in secret. The detectives share tickets and routes and try to land on his station before the last reveal.</p>
+            <p>The host opens the game on the laptop connected to the TV. Everyone else joins from a phone with the room code. New to it? Try a practice game against the computer first.</p>
+            <div className="sy-modal-actions">
+              <button className="sy-btn sy-yellow" onClick={() => setHelp(false)}>
+                Got it
+              </button>
+              <button className="sy-btn" onClick={() => nav('/learn')}>
+                Practice game
+              </button>
             </div>
           </div>
         </div>
       )}
-      {note && <div className="toast show">{note}</div>}
     </div>
   );
 }

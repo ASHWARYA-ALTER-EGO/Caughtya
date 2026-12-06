@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { activeMap, AVATARS, PLAYER_COLORS, ROOM_CODE_LENGTH, type MapId, type Role } from '@sy/shared';
+import { activeMap, AVATARS, PLAYER_COLORS, ROOM_CODE_LENGTH, setActiveMap, type MapId, type Role } from '@sy/shared';
 import { Avatar, Icon } from '../components/icons';
 import { HatIcon } from '../components/Hat';
 import { Spinner } from '../components/ui';
@@ -50,8 +50,7 @@ export default function Join() {
       } catch {
         /* storage blocked */
       }
-      window.location.assign('/play');
-      return;
+      setActiveMap(wanted);
     }
     nav('/play', { replace: true });
   };

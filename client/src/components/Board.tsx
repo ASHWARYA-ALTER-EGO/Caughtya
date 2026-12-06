@@ -94,6 +94,8 @@ export interface BoardProps {
   possible?: Set<number>;
   /** Controls drawn as bare floating icons with no box (phones). */
   bare?: boolean;
+  /** Screen space covered by floating panels (pixels). The whole map is fitted into what is left. */
+  insets?: { top: number; bottom: number };
   /** Seconds a pin takes to slide to a new station (slower for cinematic replays). */
   moveDuration?: number;
 }
@@ -317,7 +319,82 @@ const ClueLayer = memo(function ClueLayer({ marks, possible }: { marks?: Record<
   );
 });
 
+// ------------------------------------------------------------------ overview labels
+/**
+ * On a phone zoomed far out, the printed numbers are unreadable. Redraw only the ones that matter (your station, your
+ * move options, Mr. X's last sighting) and let them grow as the map shrinks, so they stay finger and eye sized.
+ */
+const OverviewLabels = memo(function OverviewLabels({ items }: { items: Array<{ id: number; ring: string; fill: string; ink: string }> }) {
+  return (
+    <g pointerEvents="none" fontFamily="Inter, system-ui, sans-serif" fontWeight={800}>
+      {items.map((it) => {
+        const st = board.stations.get(it.id);
+        if (!st) return null;
+        return (
+          <g key={it.id} className="overview-label" style={{ transform: `translate(${st.x}px, ${st.y}px) scale(max(1, calc(var(--zs, 1) * 0.42)))` }}>
+            <circle r={R + 10} fill={it.fill} stroke={it.ring} strokeWidth={7} />
+            <text y={11} textAnchor="middle" fontSize={it.id > 99 ? 28 : 32} fill={it.ink}>
+              {it.id}
+            </text>
+          </g>
+        );
+      })}
+    </g>
+  );
+});
+
 // ------------------------------------------------------------------ location pins
+/** Dark or light text, whichever reads better on this colour. */
+function inkOn(hex: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return '#fbf7ea';
+  const n = parseInt(m[1], 16);
+  const l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return l > 0.6 ? '#06100b' : '#ffffff';
+}
+
+/** True when a pin standing at (x, y) would cover another station's number. */
+function pinCoversNumber(x: number, y: number, own: number): boolean {
+  for (const o of board.data.stations) {
+    if (o.id === own) continue;
+    const dx = o.x - x;
+    const dy = o.y - y;
+    if (Math.abs(dx) < 52 && dy < -4 && dy > -118) return true;
+  }
+  return false;
+}
+
+/** The station number of every occupied station, redrawn in the colour of the player standing there. */
+function OccupiedNumbers({ groups }: { groups: TokenSpec[][] }) {
+  return (
+    <g pointerEvents="none" fontFamily="Inter, system-ui, sans-serif" fontWeight={800}>
+      {groups.map((list) => {
+        const t = list.find((x) => x.kind === 'detective') ?? list.find((x) => x.kind === 'mrx');
+        const s = t && board.stations.get(t.station);
+        if (!t || !s) return null;
+        const fill = t.kind === 'mrx' ? '#0a0a0a' : t.color;
+        // Someone else on the same station (Mr X caught): their colour as an outer ring.
+        const other = list.find((x) => x !== t && x.kind !== 'ghost');
+        const ink = t.kind === 'mrx' ? '#d4b36f' : inkOn(t.color);
+        return (
+          <g key={t.station} transform={`translate(${s.x} ${s.y})`}>
+            <circle r={R + 6} fill={fill} stroke="#ffffff" strokeWidth={4} />
+            <circle r={R + 9} fill="none" stroke="#05100b" strokeWidth={3} />
+            {other && <circle r={R + 15} fill="none" stroke={other.kind === 'mrx' ? '#d4b36f' : other.color} strokeWidth={9} />}
+            {/* Colour is never the only cue: the detective's number (or X) sits on the badge too. */}
+            <g transform={`translate(${R + 4} ${-R - 4})`}>
+              <circle r={14} fill="#ffffff" stroke="#05100b" strokeWidth={3} />
+              <text y={6} textAnchor="middle" fontSize={17} fill="#05100b">{t.kind === 'mrx' ? 'X' : t.label}</text>
+            </g>
+            <text y={10} textAnchor="middle" fontSize={t.station > 99 ? 26 : 30} fill={ink}>
+              {t.station}
+            </text>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
 const PIN = 'M 0 0 L -24 -44 A 44 44 0 1 1 24 -44 Z';
 
 function Pin({ t, index, count, showName, selected, duration }: { t: TokenSpec; index: number; count: number; showName: boolean; selected: boolean; duration: number }) {
@@ -328,8 +405,10 @@ function Pin({ t, index, count, showName, selected, duration }: { t: TokenSpec; 
   const head = -66;
   const label = t.callout ?? (t.kind === 'ghost' ? 'LAST SEEN' : t.name ?? '');
   const lw = Math.max(5, label.length) * 9 + 18;
+  // Fade the pin when it stands over a neighbouring station's number, so the number can still be read.
+  const covers = pinCoversNumber(s.x + spread, s.y, t.station);
   return (
-    <motion.g initial={false} animate={{ x: s.x + spread, y: s.y }} transition={{ type: 'tween', ease: [0.3, 0.1, 0.2, 1], duration }} style={{ cursor: 'pointer' }} data-token={t.id}>
+    <motion.g initial={false} animate={{ x: s.x + spread, y: s.y, opacity: covers && !selected && !t.active ? 0.5 : 1 }} transition={{ type: 'tween', ease: [0.22, 1, 0.36, 1], duration }} style={{ cursor: 'pointer' }} data-token={t.id}>
       <ellipse cx={0} cy={6} rx={18} ry={6} fill="#000" opacity={0.45} />
       <path d={PIN} fill="#05100b" transform="scale(1.1)" />
       <path d={PIN} fill={t.kind === 'ghost' ? '#cfc8ad' : '#f4efdc'} stroke={selected || t.active ? '#d4b36f' : '#05100b'} strokeWidth={selected || t.active ? 5 : 3} strokeDasharray={t.kind === 'ghost' ? '8 6' : undefined} />
@@ -355,7 +434,7 @@ function Pin({ t, index, count, showName, selected, duration }: { t: TokenSpec; 
 
 // ------------------------------------------------------------------ board
 export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
-  { tokens, options, from, selected, onSelect, explore = false, highlight, trail, locateStation, className = '', extraControls, touch = false, display, cover = false, pings, marks, possible, moveDuration = 0.6, bare = false },
+  { tokens, options, from, selected, onSelect, explore = false, highlight, trail, locateStation, className = '', extraControls, touch = false, display, cover = false, pings, marks, possible, moveDuration = 0.6, bare = false, insets },
   ref,
 ) {
   const disp: DisplaySettings = { ...DEFAULT_DISPLAY, ...display, transports: { ...DEFAULT_DISPLAY.transports, ...(display?.transports ?? {}) } };
@@ -389,10 +468,20 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
 
   const coverRef = useRef(cover);
   coverRef.current = cover;
+  const insetRef = useRef({ top: 0, bottom: 0 });
+  insetRef.current = { top: insets?.top ?? 0, bottom: insets?.bottom ?? 0 };
+  /** The visible part of the stage: its top edge and height once floating panels are taken off. */
+  const viewY = () => {
+    const el = stageRef.current;
+    const h = el?.clientHeight ?? 0;
+    const top = Math.min(insetRef.current.top, h * 0.4);
+    const avail = Math.max(h * 0.3, h - top - Math.min(insetRef.current.bottom, h * 0.5));
+    return { top, avail, mid: top + avail / 2 };
+  };
   const baseScale = useCallback(() => {
     const el = stageRef.current;
     if (!el) return 0.1;
-    return coverRef.current ? Math.max(el.clientWidth / W, el.clientHeight / H) : Math.min(el.clientWidth / W, el.clientHeight / H);
+    return coverRef.current ? Math.max(el.clientWidth / W, el.clientHeight / H) : Math.min(el.clientWidth / W, viewY().avail / H);
   }, []);
   const minScale = useCallback(() => baseScale() * (coverRef.current ? 1 : MIN_SCALE_FACTOR), [baseScale]);
 
@@ -405,8 +494,10 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
         const lim = (view: number, size: number, v: number) => (size <= view ? (view - size) / 2 : Math.min(0, Math.max(view - size, v)));
         return { tx: lim(el.clientWidth, W * s, t.tx), ty: lim(el.clientHeight, H * s, t.ty), s };
       }
-      const tx = Math.min(el.clientWidth - W * s * 0.3, Math.max(-W * s * 0.7, t.tx));
-      const ty = Math.min(el.clientHeight - H * s * 0.3, Math.max(-H * s * 0.7, t.ty));
+      // When the whole map fits on an axis, keep it centred so it never drifts into a corner.
+      const tx = W * s <= el.clientWidth ? (el.clientWidth - W * s) / 2 : Math.min(el.clientWidth - W * s * 0.3, Math.max(-W * s * 0.7, t.tx));
+      const vy = viewY();
+      const ty = H * s <= vy.avail ? vy.top + (vy.avail - H * s) / 2 : Math.min(el.clientHeight - H * s * 0.3, Math.max(-H * s * 0.7, t.ty));
       return { tx, ty, s };
     },
     [minScale],
@@ -417,6 +508,8 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
     if (!el) return;
     const { tx, ty, s } = cur.current;
     el.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${s})`;
+    // Overview labels read this to stay a readable size however far the map is zoomed out.
+    el.style.setProperty('--zs', String(1 / s));
     el.dataset.zoom = s > 0.85 ? 'in' : 'out';
     // Promote the layer only while it moves (cheap compositing), then drop it so the map re-renders crisp.
     if (!settle.current) el.style.willChange = 'transform';
@@ -480,7 +573,7 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
     const el = stageRef.current;
     if (!el) return null;
     const s = baseScale();
-    return { s, tx: (el.clientWidth - W * s) / 2, ty: (el.clientHeight - H * s) / 2 };
+    return { s, tx: (el.clientWidth - W * s) / 2, ty: coverRef.current ? (el.clientHeight - H * s) / 2 : viewY().top + (viewY().avail - H * s) / 2 };
   }, [baseScale]);
   const fit = useCallback(
     (animated = true) => {
@@ -597,7 +690,7 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
       interacted.current = true;
       if (!reapplying.current) intentAt.current = performance.now();
       intent.current = { kind: 'focus', station, scale };
-      animateTo({ s: scale, tx: el.clientWidth / 2 - st.x * scale, ty: el.clientHeight / 2 - st.y * scale });
+      animateTo({ s: scale, tx: el.clientWidth / 2 - st.x * scale, ty: viewY().mid - st.y * scale });
     },
     [animateTo],
   );
@@ -609,7 +702,7 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
       interacted.current = true;
       intent.current = null;
       const s = cur.current.s;
-      animateTo({ s, tx: el.clientWidth / 2 - st.x * s, ty: el.clientHeight / 2 - st.y * s });
+      animateTo({ s, tx: el.clientWidth / 2 - st.x * s, ty: viewY().mid - st.y * s });
     },
     [animateTo],
   );
@@ -624,7 +717,8 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
         if (!st) return true;
         const x = tx + st.x * s;
         const y = ty + st.y * s;
-        return x > m && x < el.clientWidth - m && y > m + 40 && y < el.clientHeight - m;
+        const vy = viewY();
+        return x > m && x < el.clientWidth - m && y > vy.top + m && y < vy.top + vy.avail - m;
       });
       if (!inside) fitStations(ids, padding);
     },
@@ -640,11 +734,12 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
       const maxX = Math.max(...pts.map((p) => p.x));
       const minY = Math.min(...pts.map((p) => p.y)) - 90; // room for the pin above the station
       const maxY = Math.max(...pts.map((p) => p.y)) + 60;
-      const s = Math.min(1.5, (el.clientWidth - padding) / Math.max(1, maxX - minX), (el.clientHeight - padding) / Math.max(1, maxY - minY));
+      const vy = viewY();
+      const s = Math.min(1.5, (el.clientWidth - padding) / Math.max(1, maxX - minX), (vy.avail - padding) / Math.max(1, maxY - minY));
       interacted.current = true;
       if (!reapplying.current) intentAt.current = performance.now();
       intent.current = { kind: 'stations', ids, padding };
-      animateTo({ s, tx: el.clientWidth / 2 - ((minX + maxX) / 2) * s, ty: el.clientHeight / 2 - ((minY + maxY) / 2) * s });
+      animateTo({ s, tx: el.clientWidth / 2 - ((minX + maxX) / 2) * s, ty: vy.mid - ((minY + maxY) / 2) * s });
     },
     [animateTo],
   );
@@ -674,6 +769,13 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
       goal.current = null;
     };
   }, [fit, setNow, focus, fitStations]);
+
+  // Floating panels grew or shrank: refit the whole map unless the player has moved it themselves.
+  useEffect(() => {
+    if (!interacted.current) fit(true);
+    else setNow(cur.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [insets?.top, insets?.bottom]);
 
   // Wheel and trackpad: continuous exponential zoom toward the cursor, eased by the animation loop.
   useEffect(() => {
@@ -722,7 +824,8 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
     const wx = (cx - r.left - c.tx) / c.s;
     const wy = (cy - r.top - c.ty) / c.s;
     let best: number | null = null;
-    let bd = (touch ? 26 : 14) / c.s;
+    // 44 px on phones (the recommended minimum finger target), so a shaky tap still lands.
+    let bd = (touch ? 44 : 20) / c.s;
     for (const st of board.data.stations) {
       if (only && !reachable.has(st.id)) continue;
       const d = Math.hypot(st.x - wx, st.y - wy);
@@ -847,7 +950,9 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
       if (g && !g.moved) {
         const now = Date.now();
         const el = (document.elementFromPoint(e.clientX, e.clientY) ?? (e.target as Element)) as Element;
-        const tokenEl = el.closest?.('[data-token]');
+        // A move option wins over a pin on top of it: when it is your turn, tapping where you want to go must work.
+        const nearOption = onSelect ? stationAtRef.current(e.clientX, e.clientY, true) : null;
+        const tokenEl = nearOption !== null ? null : el.closest?.('[data-token]');
         const stationEl = el.closest?.('[data-station]');
         let id = stationEl ? Number(stationEl.getAttribute('data-station')) : NaN;
         if (!tokenEl && !reachable.has(id)) {
@@ -884,10 +989,21 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
     return [...m.values()];
   }, [tokens]);
   const selToken = tokens.find((t) => t.id === tokenSel) ?? null;
+  const overview = useMemo(() => {
+    const items: Array<{ id: number; ring: string; fill: string; ink: string }> = [];
+    for (const [id, ts] of reachable) items.push({ id, ring: ts.length > 1 ? '#d4b36f' : TRANSPORT_COLOR[ts[0]], fill: '#fffaf0', ink: '#06100b' });
+    if (typeof highlight === 'number' && !reachable.has(highlight)) items.push({ id: highlight, ring: '#0a0a0a', fill: '#d4b36f', ink: '#0a0a0a' });
+    if (typeof locateStation === 'number') {
+      const me = tokens.find((t) => t.station === locateStation && t.kind !== 'ghost');
+      const fill = me ? (me.kind === 'mrx' ? '#0a0a0a' : me.color) : '#d4b36f';
+      items.push({ id: locateStation, ring: '#ffffff', fill, ink: me?.kind === 'mrx' ? '#d4b36f' : inkOn(fill) });
+    }
+    return items;
+  }, [reachable, highlight, locateStation, tokens]);
   const trailPts = (trail ?? []).map((id) => board.stations.get(id)!).filter(Boolean);
   const subdued = effectiveOptions.length > 0;
-  const btn = bare ? 'btn-bare' : `btn-icon ${easy ? '!h-auto !w-[3.1rem] flex-col gap-0 !px-0 !py-1' : touch ? '!h-12 !w-12' : ''}`;
-  const cap = (t: string) => (easy || bare ? <span className="text-xs font-extrabold uppercase leading-none tracking-wide">{t}</span> : null);
+  const btn = bare ? 'btn-bare' : `btn-icon ${easy ? '!h-auto !w-auto min-w-[3.6rem] flex-col gap-0.5 !px-1.5 !py-1.5' : touch ? '!h-12 !w-12' : ''}`;
+  const cap = (t: string) => (easy || bare ? <span className="whitespace-nowrap text-[11px] font-extrabold uppercase leading-none tracking-wide">{t}</span> : null);
 
   return (
     <div ref={stageRef} className={`map-stage relative overflow-hidden ${className}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} role="application" aria-label="Scotland Yard board">
@@ -923,6 +1039,8 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
           <MarkerLayer reachable={reachable} selected={selected} highlight={highlight} hubs={disp.hubs} subdued={subdued} explore={explore} easy={easy} />
           <ClueLayer marks={marks} possible={possible} />
           {grouped.map((list) => list.map((t, i) => <Pin key={t.id} t={t} index={i} count={list.length} showName={disp.names || easy} selected={tokenSel === t.id} duration={moveDuration} />))}
+          <OccupiedNumbers groups={grouped} />
+          {touch && <OverviewLabels items={overview} />}
           {(pings ?? []).map((p) => {
             const s = board.stations.get(p.station);
             if (!s) return null;
@@ -942,7 +1060,7 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
         </svg>
       </div>
 
-      <div className="absolute right-2 top-2 flex flex-col gap-1.5" onPointerDown={(e) => e.stopPropagation()}>
+      <div className={insets ? "map-controls-row absolute inset-x-0 flex justify-center gap-1.5 px-2" : "absolute right-2 top-2 flex flex-col gap-1.5"} style={insets ? { bottom: insets.bottom + 2 } : undefined} onPointerDown={(e) => e.stopPropagation()}>
         {!bare && <button className={btn} onClick={() => { haptic('zoom'); zoomCenter(1.45); }} aria-label="Zoom in" title="Zoom in"><Icon name="zoomIn" />{cap('Zoom in')}</button>}
         {!bare && <button className={btn} onClick={() => { haptic('zoom'); zoomCenter(1 / 1.45); }} aria-label="Zoom out" title="Zoom out"><Icon name="zoomOut" />{cap('Zoom out')}</button>}
         {!bare && <button className={btn} onClick={() => { interacted.current = false; intent.current = null; fit(true); }} aria-label="Fit map to screen" title="Fit to screen"><Icon name="fit" />{cap('Whole map')}</button>}

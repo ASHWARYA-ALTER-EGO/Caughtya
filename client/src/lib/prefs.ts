@@ -13,11 +13,17 @@ const DEFAULTS = {
 
 export type PrefKey = keyof typeof DEFAULTS;
 
+/** Phones and tablets start with large text (easier for everyone); laptops and TVs keep the normal size. */
+function fallback(key: PrefKey): string {
+  if (key === 'sy.size' && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) return 'large';
+  return DEFAULTS[key];
+}
+
 function read(key: PrefKey): string {
   try {
-    return localStorage.getItem(key) ?? DEFAULTS[key];
+    return localStorage.getItem(key) ?? fallback(key);
   } catch {
-    return DEFAULTS[key];
+    return fallback(key);
   }
 }
 

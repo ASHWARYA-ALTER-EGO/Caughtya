@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { activeMap, AVATARS, MAP_OPTIONS, PLAYER_COLORS, defaultRules, type MapId } from '@sy/shared';
+import { activeMap, AVATARS, MAP_OPTIONS, PLAYER_COLORS, defaultRules, setActiveMap, type MapId } from '@sy/shared';
 import { Icon } from '../components/icons';
 import { HatIcon } from '../components/Hat';
 import { Spinner } from '../components/ui';
@@ -43,8 +43,8 @@ export default function Host() {
       /* storage blocked */
     }
     // The board is drawn once at startup, so a different map needs a full page load.
-    if (mapId !== activeMap) window.location.assign('/play');
-    else nav('/play', { replace: true });
+    if (mapId !== activeMap) setActiveMap(mapId);
+    nav('/play', { replace: true });
   };
 
   return (

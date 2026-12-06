@@ -1,0 +1,57 @@
+/* Collage skin for About, Join, Host and TV. It layers over the existing class names, so page logic is untouched. */
+.syk,.syk-board{--ink:#11100f;--paper:#f1ecdf;--cream:#fff9ed;--yellow:#ffe500;--pink:#ff287f;--green:#00503a;--green-deep:#00311f;font-family:'Space Grotesk',sans-serif}
+.syk{color:var(--ink);background:var(--paper) radial-gradient(rgba(23,21,19,.18) .7px,transparent .7px);background-size:5px 5px}
+.syk.pop-page{position:relative;min-height:100dvh;background-color:var(--paper)}
+.syk-over{background-color:var(--paper)!important;position:fixed}
+.syk-mark{display:inline-block;align-self:flex-start;margin-top:12px;padding:6px 12px;background:var(--cream);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--green)}
+.syk-slash{width:min(300px,80%);height:13px;margin:20px 0 4px;flex:none;background:linear-gradient(100deg,var(--green) 0 46%,var(--yellow) 46% 76%,var(--pink) 76%);clip-path:polygon(1% 25%,100% 0,97% 75%,0 100%)}
+
+.syk.syk .page-title,.syk.syk .display{font-family:'Archivo Black',sans-serif;color:var(--ink);text-transform:uppercase;letter-spacing:-.02em;text-shadow:3px 3px 0 rgba(255,40,127,.45)}
+.syk.syk .page-lede{color:var(--ink);font-weight:600}
+.syk.syk h2{font-family:'Barlow Condensed',sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.3px}
+.syk.syk .eyebrow{font-family:'DM Mono',monospace;color:var(--green);text-transform:uppercase;letter-spacing:1.4px}
+.syk.syk .text-slate{color:#4a463d}
+
+.syk.syk .panel,.syk.syk .panel-dark{background:var(--cream);color:var(--ink);border:3px solid var(--ink);border-radius:0;box-shadow:7px 7px 0 var(--green)}
+.syk.syk .panel-dark{box-shadow:9px 9px 0 var(--ink);border-top:12px solid var(--green)}
+.syk.syk .pop-tag{display:inline-block;padding:5px 11px;background:var(--green);color:var(--cream);border:2px solid var(--ink);border-radius:0;box-shadow:3px 3px 0 var(--ink);font:500 11px 'DM Mono',monospace;letter-spacing:1.4px;text-transform:uppercase;transform:rotate(-1.5deg)}
+
+.syk.syk .btn,.syk.syk .pop-cta,.syk.syk .nav-link{border:3px solid var(--ink);border-radius:0;background:var(--cream);color:var(--ink);box-shadow:4px 4px 0 var(--ink);font-family:'Barlow Condensed',sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.5px;text-shadow:none;transition:transform .12s,box-shadow .12s}
+.syk.syk .pop-cta{background:var(--yellow);box-shadow:6px 6px 0 var(--green)}
+.syk.syk .btn-primary{background:var(--green);color:var(--cream)}
+.syk.syk .btn-brass{background:var(--yellow);color:var(--ink)}
+.syk.syk .btn-danger{background:var(--pink);color:var(--ink)}
+.syk.syk .btn:hover:not(:disabled),.syk.syk .pop-cta:hover:not(:disabled),.syk.syk .nav-link:hover{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.syk.syk .btn:disabled,.syk.syk .pop-cta:disabled{background:#bdb7aa;color:#4a463d;box-shadow:none;cursor:not-allowed}
+
+.syk.syk .input{background:#e9e3d7;color:var(--ink);border:2px solid var(--ink);border-radius:0}
+.syk.syk .input:focus{background:#fff;outline:3px solid var(--green);outline-offset:1px}
+.syk.syk input[type=checkbox]{accent-color:var(--green)}
+.syk.syk .pick,.syk.syk .map-card{position:relative;background:var(--cream);color:var(--ink);border:3px solid var(--ink);border-radius:0;box-shadow:3px 3px 0 var(--ink);overflow:hidden}
+.syk.syk .pick[aria-checked=true]{background:var(--green);color:var(--cream);box-shadow:5px 5px 0 var(--yellow)}
+.syk.syk .pick[aria-checked=true] *{color:var(--cream)}
+.syk.syk .map-card[aria-checked=true]{border-color:var(--green);outline:3px solid var(--ink);box-shadow:7px 7px 0 var(--yellow)}
+.syk.syk .tick{background:var(--green);color:var(--cream);border:2px solid var(--cream)}
+.syk.syk .keycap{display:inline-flex;align-items:center;justify-content:center;min-width:1.35em;background:var(--green);color:var(--cream);border:3px solid var(--ink);border-radius:0;box-shadow:5px 5px 0 var(--yellow);font-family:'Archivo Black',sans-serif;text-shadow:none}
+.syk.syk .keycap:nth-child(even){transform:rotate(2deg)}
+.syk.syk .qr-frame{background:#fff;color:var(--ink);padding:12px;border:3px solid var(--ink);border-radius:0;box-shadow:7px 7px 0 var(--pink)}
+.syk.syk .link-pill{display:inline-block;background:var(--yellow);color:var(--ink);border:2px solid var(--ink);border-radius:0;padding:4px 10px;font-family:'DM Mono',monospace;word-break:break-all}
+.syk.syk .chip{border:2px solid var(--ink);border-radius:0}
+.syk.syk details>summary .underline{color:var(--green)}
+.syk.syk a.underline{color:var(--green)}
+
+/* Live board: stays dark so the map reads well from the sofa */
+.syk-board{--color-forest:#00503a;--color-forest-2:#00311f;--color-forest-3:#1c6b53;--color-brass:#ffe500;--color-brass-2:#fff07a;--color-ivory:#fff9ed}
+.syk-board .bg-forest{background-color:#00503a}
+.syk-board .bg-forest-2{background-color:#00311f}
+.syk-board>header{background:linear-gradient(#00503a,#00311f);border-bottom:4px solid #ffe500;box-shadow:0 4px 0 #ff287f}
+.syk-board .panel-dark{background:rgba(0,49,31,.95);color:#fff9ed;border:3px solid #11100f;border-left:8px solid #ffe500;border-radius:0;box-shadow:5px 5px 0 #11100f}
+.syk-board .panel-dark .eyebrow,.syk-board .panel-dark .text-slate{color:#d9e5dc}
+.syk-board .panel-dark .display{color:#fff9ed;font-family:'Archivo Black',sans-serif}
+.syk-board .sidebar{border-left:4px solid #11100f}
+.syk-board .sidebar section{border-radius:0}
+
+@media(prefers-reduced-motion:reduce){.syk *{transition:none!important}}
+.syk .comfort-dock.fixed{top:48px}
+.syk.syk .nav-link{display:inline-flex;align-items:center;padding:6px 14px;min-height:40px}
+@media(max-width:480px){.syk.syk .keycap{font-size:36px}}

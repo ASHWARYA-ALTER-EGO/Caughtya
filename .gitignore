@@ -3,3 +3,6 @@ dist/
 server/data/
 .env
 *.log
+online/data/
+*.backup-*
+scotland-yard-copy-*/

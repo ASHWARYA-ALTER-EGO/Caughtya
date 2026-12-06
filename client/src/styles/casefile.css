@@ -1,0 +1,68 @@
+/* Case-file layout for the Host and TV lobby screens, built from the game's own artwork. */
+.syk.case{background-color:#e9e0cc;background-image:radial-gradient(rgba(17,16,15,.16) .7px,transparent .8px);background-size:6px 6px}
+.syk.syk.case .panel{box-shadow:0 0 0 1px var(--ink),6px 8px 0 rgba(17,16,15,.18)}
+.syk.syk.case .page-title{text-shadow:none;margin:0}
+.syk.syk.case .btn{box-shadow:3px 3px 0 var(--ink)}
+.syk.syk.case h2{font-size:23px}
+.syk.case .syk-mark{margin:0;background:var(--yellow);box-shadow:none;transform:rotate(-2deg)}
+
+/* Host: masthead */
+.case-masthead{display:grid;grid-template-columns:1.1fr .9fr;background:var(--green);border:3px solid var(--ink);box-shadow:8px 8px 0 var(--ink)}
+.case-title{display:flex;flex-direction:column;justify-content:center;gap:14px;padding:26px 30px}
+.syk.syk.case-host .case-title .page-title{color:var(--cream);font-size:clamp(44px,6vw,76px);line-height:.95}
+.syk.syk.case-host .case-title .page-lede{color:var(--cream);margin:0;max-width:34rem;font-weight:400}
+.case-collage{position:relative;min-height:230px;border-left:3px solid var(--ink)}
+.case-collage .case-skyline{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.case-collage .case-wanted{position:absolute;left:-46px;bottom:-26px;width:138px;border:5px solid var(--cream);box-shadow:4px 6px 0 rgba(17,16,15,.45);transform:rotate(-7deg)}
+.case-collage:after{content:"";position:absolute;left:-18px;bottom:128px;width:74px;height:22px;background:rgba(255,229,0,.9);transform:rotate(24deg)}
+
+/* Host: numbered steps as filed pages */
+.syk.syk.case-host .lg\:grid-cols-\[1fr_20rem\]{margin-top:46px}
+.syk.syk.case-host section.panel>header{margin:-20px -20px 0;padding:14px 20px;border-bottom:3px solid var(--ink);background:#f6e9b8}
+.syk.syk.case-host section.panel>header>span{width:40px;height:40px;border-radius:0;background:var(--ink);color:var(--yellow);font:400 20px 'Archivo Black',sans-serif;transform:rotate(-4deg)}
+.syk.syk.case-host .map-card{padding:8px 8px 0;transform:rotate(-1deg)}
+.syk.syk.case-host .map-card+.map-card{transform:rotate(1deg)}
+.syk.syk.case-host .map-card[aria-checked=true]{outline:0;border-color:var(--ink);box-shadow:0 0 0 5px var(--green),8px 10px 0 rgba(17,16,15,.2)}
+.syk.syk.case-host .pick{box-shadow:none;border-width:2px}
+.syk.syk.case-host .pick[aria-checked=true]{box-shadow:inset 0 -7px 0 var(--yellow)}
+
+/* Host: the game summary as a travel ticket */
+.syk.syk.case .case-ticket{position:relative;background:var(--yellow);border-width:2px;-webkit-mask:radial-gradient(circle 11px at 0 66px,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 66px,transparent 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 11px at 0 66px,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 66px,transparent 98%,#000) right/51% 100% no-repeat;box-shadow:none}
+.case-ticket>h2{height:46px;border-bottom:3px dashed var(--ink);text-align:center}
+.case-ticket dl>div{border-bottom:1px dotted var(--ink)}
+.syk.syk.case .case-ticket .text-slate{color:var(--ink)}
+.syk.syk.case .case-ticket .pop-cta{background:var(--green);color:var(--cream);box-shadow:4px 4px 0 var(--ink)}
+.case-phones{position:relative;margin-top:34px}
+.case-booth{position:absolute;right:14px;top:-34px;width:58px;border:3px solid var(--cream);outline:2px solid var(--ink);transform:rotate(5deg)}
+.case-phones>h2{padding-right:70px}
+
+/* TV lobby */
+.syk.syk.case-lobby .case-board{position:relative;gap:28px;padding:0 24px 26px;background:var(--green);color:var(--cream);border:3px solid var(--ink);box-shadow:8px 8px 0 var(--ink);flex-wrap:wrap;justify-content:center}
+.case-board>.case-skyline{width:calc(100% + 48px);max-width:none;height:clamp(130px,22vh,230px);margin:0 -24px;object-fit:cover;object-position:center 45%;border-bottom:6px solid var(--yellow)}
+.syk.syk.case-lobby .case-board .qr-frame{transform:rotate(-2deg);box-shadow:5px 7px 0 rgba(0,0,0,.35)}
+.syk.syk.case-lobby .case-board .qr-frame:before{content:"";position:absolute;left:50%;top:-14px;width:84px;height:26px;margin-left:-42px;background:rgba(255,229,0,.92)}
+.syk.case-lobby .qr-frame{position:relative}
+.syk.syk.case-lobby .case-board .min-w-0{flex:1 1 280px;text-align:center}
+.syk.syk.case-lobby .case-board .justify-center,.syk.syk.case-lobby .case-board .\32xl\:justify-start{justify-content:center}
+.syk.syk.case-lobby .keycap{background:var(--cream);color:var(--ink);box-shadow:0 7px 0 var(--ink);transform:none}
+.syk.syk.case-lobby .case-board .pop-tag{background:var(--yellow);color:var(--ink)}
+.syk.syk.case-lobby .case-board .link-pill{margin-top:8px}
+.syk.syk.case-lobby ul>li{background:#fff;border:2px solid var(--ink);border-left:10px solid var(--green);border-radius:0}
+.syk.syk.case-lobby .case-desk{position:relative;margin-top:22px}
+.case-desk>.case-wanted{position:absolute;right:18px;top:-30px;width:92px;border:4px solid var(--cream);outline:2px solid var(--ink);transform:rotate(6deg);z-index:1}
+.case-desk>.case-roles{justify-content:flex-start;gap:26px;min-height:56px;padding-right:120px;flex-wrap:wrap;font-size:17px;border-bottom:3px dashed var(--ink);padding-bottom:10px}
+.syk.syk.case-lobby .case-desk .pop-cta{min-height:76px;font-size:30px;background:var(--pink);box-shadow:0 7px 0 var(--ink)}
+.syk.syk.case-lobby .case-desk .pop-cta:disabled{background:#bdb7aa;box-shadow:none}
+
+@media(max-width:760px){.case-masthead{grid-template-columns:1fr}.case-collage{min-height:170px;border-left:0;border-top:3px solid var(--ink)}.case-collage .case-wanted{left:10px;width:100px}.case-collage:after{display:none}}
+.case-collage .case-skyline{object-position:center top}
+.case-collage .case-wanted{left:18px;bottom:-24px;width:122px}
+.case-collage:after{left:46px;bottom:96px}
+.case-desk>.case-wanted{top:-24px;width:84px}
+@media(min-width:1280px){
+  .syk.syk.case-lobby .case-board{flex-direction:row;align-items:center;gap:20px 22px;text-align:center}
+  .syk.syk.case-lobby .case-board>.case-skyline{flex:none}
+  .syk.syk.case-lobby .case-board .min-w-0{flex:1 1 290px}
+  .syk.syk.case-lobby .case-board .keycap{font-size:clamp(34px,3.4vw,54px)}
+}
+@media(max-width:760px){.case-collage .case-wanted{left:10px;width:96px}}

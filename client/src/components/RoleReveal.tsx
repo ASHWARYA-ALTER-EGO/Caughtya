@@ -6,8 +6,8 @@ import { haptic } from '../lib/haptics';
 import { sfx } from '../lib/sound';
 
 /**
- * "Who is Mr. X?" Each phone shows a face-down card. Hold it to see your secret role (nobody can peek unless you hold),
- * with a heartbeat of vibration while you do. Skippable.
+ * "Who is Mr. X?" Each phone shows a face-down card. Tap it to see your secret role, tap again to hide it.
+ * A single tap (not press-and-hold) so nobody gets stuck; the OK button always works.
  */
 export function RoleReveal({ isX, detectiveNumber, color, rounds, onDone }: { isX: boolean; detectiveNumber: number; color: string; rounds: number; onDone: () => void }) {
   const [holding, setHolding] = useState(false);
@@ -22,6 +22,7 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, onDone }: { is
   );
 
   const press = () => {
+    if (holding) return release();
     setHolding(true);
     if (!seen) {
       setSeen(true);
@@ -37,10 +38,10 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, onDone }: { is
   };
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[62] flex flex-col items-center justify-center bg-[radial-gradient(circle_at_50%_30%,var(--color-night-4),var(--color-night)_75%)] p-6 text-center">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[62] flex flex-col items-center justify-center bg-night bg-[radial-gradient(circle_at_50%_30%,var(--color-night-4),var(--color-night)_75%)] p-6 text-center">
       <div className="eyebrow">Secret role</div>
       <h2 className="display mt-1 text-3xl">Who is Mr. X?</h2>
-      <p className="mt-1 max-w-xs text-sm text-slate">Make sure only you can see this screen. Press and hold the card to look. Let go to hide it again.</p>
+      <p className="mt-2 max-w-xs text-base text-slate">Keep your screen to yourself. <b>Tap the card</b> to see who you are. Tap it again to hide it.</p>
 
       <motion.button
         type="button"
@@ -49,12 +50,9 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, onDone }: { is
         style={{ touchAction: 'none', borderColor: holding ? (isX ? '#d4b36f' : color) : 'var(--color-line-dark)', background: holding ? (isX ? '#0a0a0a' : 'var(--color-night-3)') : 'var(--color-night-2)' }}
         animate={{ rotateY: holding ? 0 : 8, scale: holding ? 1.04 : 1 }}
         transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-        onPointerDown={press}
-        onPointerUp={release}
-        onPointerLeave={release}
-        onPointerCancel={release}
+        onClick={press}
         onContextMenu={(e) => e.preventDefault()}
-        aria-label="Press and hold to see your role"
+        aria-label={holding ? "Tap to hide your role" : "Tap to see your role"}
       >
         {holding ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 px-4">
@@ -79,25 +77,21 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, onDone }: { is
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-3 text-slate">
             <Icon name="eye" size={44} />
-            <div className="display text-2xl text-ivory">{seen ? 'Hold again' : 'Hold to reveal'}</div>
+            <div className="display text-2xl text-ivory">{seen ? 'Tap to look again' : 'Tap to see'}</div>
             <div className="text-xs">Scotland Yard</div>
           </div>
         )}
       </motion.button>
 
       <div className="mt-8 flex w-full max-w-xs gap-2">
-        <button className="btn btn-outline" onClick={onDone}>
-          Skip
-        </button>
         <button
-          className="btn btn-primary flex-1"
-          disabled={!seen}
+          className="btn btn-primary flex-1 !min-h-[56px] text-lg"
           onClick={() => {
             fun.magic();
             onDone();
           }}
         >
-          <Icon name="confirm" /> I know my role
+          <Icon name="confirm" /> OK, let's play
         </button>
       </div>
     </motion.div>
