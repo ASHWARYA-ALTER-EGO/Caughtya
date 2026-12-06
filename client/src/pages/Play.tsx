@@ -429,15 +429,17 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
     }
   };
   const [hudOpen, setHudOpen] = useState(false);
-  const [level, setLevel] = useState<'peek' | 'open' | 'full'>(myTurn ? 'open' : 'peek');
-  const hudRef = useRef<HTMLDivElement>(null);
+  const [level, setLevel] = useState<'peek' | 'open' | 'full'>('open');
   const sheetRef = useRef<HTMLElement>(null);
-  const insets = usePanelInsets(hudRef, sheetRef);
-  // My turn opens the drawer on my choices; afterwards it tucks away so the whole map shows.
+  const sheetHeadRef = useRef<HTMLDivElement>(null);
+  const vh = useViewportHeight();
+  const headH = useElementHeight(sheetHeadRef);
+  // Fixed shares of the screen: case card 20%, map 50%, drawer 30%. Folding the drawer gives its space to the map.
+  const hudH = Math.round(vh * 0.2);
+  const sheetH = level === 'full' ? Math.round(vh * 0.62) : level === 'open' ? Math.round(vh * 0.3) : headH + 6;
+  // My turn always brings the drawer back up so the choices are in reach.
   useEffect(() => {
-    if (tab !== 'map') return;
-    setLevel(myTurn || plan ? 'open' : 'peek');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (myTurn || plan) setLevel((l) => (l === 'peek' ? 'open' : l));
   }, [myTurn, plan]);
   const finishDraw = () => {
     setDrawn(true);
@@ -466,7 +468,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
   };
 
   return (
-    <div className="play-root relative h-dvh overflow-hidden bg-night">
+    <div className="play-root flex h-dvh flex-col overflow-hidden bg-night">
       <AnimatePresence>
         {starting && (
           <motion.div key="starting" initial={{ opacity: 0, scale: 1.1 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[90] flex flex-col items-center justify-center bg-[#ffd600] text-center text-[#11100f]">
@@ -498,12 +500,12 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
           />
         )}
       </AnimatePresence>
-      <div className="play-map absolute inset-0">
+      <div className="play-map relative min-h-0 flex-1">
         <Board
           ref={boardRef}
           touch
           bare
-          insets={insets}
+          insets={{ top: 0, bottom: 0 }}
           tokens={tokens}
           options={!plan && myTurn ? options : undefined}
           from={!plan && myTurn ? myStation : null}
@@ -538,11 +540,9 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
       </div>
 
       {/* Floating case card: who I am, whose turn it is, the clock. Tap to unfold the details. */}
-      <div ref={hudRef} className="play-hud pointer-events-none absolute inset-x-0 top-0 z-20 px-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+      <div className="play-hud relative z-20 order-first shrink-0 px-2 pb-1.5 pt-[max(6px,env(safe-area-inset-top))]" style={{ height: hudH }}>
         <motion.div
-          layout
-          transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-          className={`hud-card pointer-events-auto ${hurry ? 'hud-hurry' : myTurn ? 'hud-turn' : ''}`}
+          className={`hud-card h-full ${hurry ? 'hud-hurry' : myTurn ? 'hud-turn' : ''}`}
           style={{ ['--me' as string]: myColor }}
           role="status"
           aria-live="polite"
@@ -577,10 +577,11 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
             {nextReveal ? <span className="hud-chip"><Icon name="eye" size={14} />{isX ? 'You show on' : 'X seen on'} <b>{nextReveal}</b></span> : null}
             {isX && threats.length > 0 && <span className="hud-chip hud-chip-danger">Danger! {threats.length} can reach you</span>}
           </div>
+        </motion.div>
           <AnimatePresence initial={false}>
             {hudOpen && (
-              <motion.div key="hud-more" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden">
-                <div className="hud-track mt-3" aria-label="Rounds">
+              <motion.div key="hud-more" initial={{ opacity: 0, y: -12, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10, scale: 0.97 }} transition={{ type: 'spring', stiffness: 420, damping: 32 }} className="hud-drop" style={{ ['--me' as string]: myColor }}>
+                <div className="hud-track" aria-label="Rounds">
                   {Array.from({ length: game.rounds }, (_, i) => i + 1).map((r) => (
                     <span key={r} className={`${game.revealRounds.includes(r) ? 'is-reveal' : ''} ${r < game.round ? 'is-past' : ''} ${r === game.round ? 'is-now' : ''}`} title={`Round ${r}`} />
                   ))}
@@ -601,17 +602,17 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
               </motion.div>
             )}
           </AnimatePresence>
-        </motion.div>
       </div>
 
       {/* The sheet: slides up like a map app's drawer. Drag the handle, or tap a tab. */}
-      <motion.section ref={sheetRef} layout="size" transition={{ type: 'spring', stiffness: 360, damping: 34 }} className={`play-sheet sheet-${level}`} style={{ ['--me' as string]: myColor }} aria-label="Game panel">
-        <motion.div className="sheet-grip" onPanEnd={(_, info) => { if (info.offset.y < -28) bump(1); else if (info.offset.y > 28) bump(-1); }} onTap={() => { haptic('select'); setLevel((l) => (l === 'peek' ? (tab === 'map' ? 'open' : 'full') : 'peek')); }}>
+      <motion.section ref={sheetRef} initial={false} animate={{ height: sheetH }} transition={{ type: 'spring', stiffness: 320, damping: 36, mass: 0.9 }} className={`play-sheet sheet-${level}`} style={{ ['--me' as string]: myColor }} aria-label="Game panel">
+        <div ref={sheetHeadRef}>
+        <motion.div className="sheet-grip" onPanEnd={(_, info) => { if (info.offset.y < -28) bump(1); else if (info.offset.y > 28) bump(-1); }} onTap={() => { haptic('select'); setLevel((l) => (l === 'peek' ? 'open' : 'peek')); }}>
           <span className="sheet-handle" aria-hidden />
           <div className="sheet-summary">
             <span className={`sheet-dot ${myTurn ? 'is-live' : ''}`} aria-hidden />
             <span className="truncate">{sheetSummary}</span>
-            <span className="ml-auto text-xs font-extrabold uppercase tracking-wide text-slate">{level === 'peek' ? 'Pull up' : 'Pull down'}</span>
+            <span className="sheet-fold" aria-hidden>{level === 'peek' ? 'Show' : 'Hide'}<motion.span initial={false} animate={{ rotate: level === 'peek' ? -90 : 90 }} transition={{ type: 'spring', stiffness: 400, damping: 26 }} className="inline-flex"><Icon name="expand" size={14} /></motion.span></span>
           </div>
         </motion.div>
         <nav className="sheet-tabs" aria-label="Game menu">
@@ -630,7 +631,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                 setMoreOpen(false);
                 setTab(id);
                 if (id === 'team') setTeamSeen(team.length);
-                setLevel(id === 'map' ? (level === 'peek' ? 'open' : level === 'full' ? 'open' : level) : 'full');
+                setLevel((l) => (l === 'peek' ? 'open' : l));
               }}
               className="sheet-tab"
             >
@@ -643,6 +644,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
             <span className="relative inline-flex items-center gap-1.5"><Icon name="settings" size={19} />More</span>
           </button>
         </nav>
+        </div>
         <AnimatePresence initial={false} mode="wait">
           {level !== 'peek' && (
             <motion.div key={tab} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }} className="sheet-body">
@@ -754,12 +756,12 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
             <h2 className="eyebrow">Your tickets</h2>
             <div className="mt-3 grid grid-cols-3 gap-2">
               {(['taxi', 'bus', 'underground'] as Ticket[]).map((t) => (
-                <TicketCard key={t} ticket={t} count={myTickets[t]} />
+                <TicketCard key={t} ticket={t} count={myTickets[t]} compact />
               ))}
               {isX && (
                 <>
-                  <TicketCard ticket="black" count={myTickets.black} />
-                  <TicketCard ticket="double" count={myTickets.double} />
+                  <TicketCard ticket="black" count={myTickets.black} compact />
+                  <TicketCard ticket="double" count={myTickets.double} compact />
                 </>
               )}
             </div>
@@ -913,31 +915,29 @@ function groupOptions(options: MoveOption[]): Array<{ to: number; tickets: Ticke
   return [...m.entries()].map(([to, set]) => ({ to, tickets: [...set] })).sort((a, b) => a.to - b.to);
 }
 
-/** Measures the floating card and the sheet so the map can fit itself into the space between them. Landscape docks both to the side, so nothing covers the map. */
-function usePanelInsets(top: React.RefObject<HTMLElement | null>, bottom: React.RefObject<HTMLElement | null>) {
-  const [insets, setInsets] = useState({ top: 0, bottom: 0 });
+/** The visible height of the phone screen, following rotation and the browser bars sliding in and out. */
+function useViewportHeight() {
+  const [h, setH] = useState(() => (typeof window === 'undefined' ? 800 : window.innerHeight));
   useEffect(() => {
-    let t = 0;
-    const measure = () => {
-      window.clearTimeout(t);
-      t = window.setTimeout(() => {
-        const side = window.matchMedia('(orientation: landscape) and (max-height: 560px)').matches;
-        const next = side ? { top: 0, bottom: 0 } : { top: Math.round((top.current?.getBoundingClientRect().bottom ?? 0) + 6), bottom: Math.round(window.innerHeight - (bottom.current?.getBoundingClientRect().top ?? window.innerHeight) + 6) };
-        setInsets((c) => (Math.abs(c.top - next.top) < 4 && Math.abs(c.bottom - next.bottom) < 4 ? c : next));
-        const hud = top.current?.getBoundingClientRect().bottom ?? 0;
-        top.current?.parentElement?.style.setProperty('--hud-h', `${Math.round(hud)}px`);
-      }, 140);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    if (top.current) ro.observe(top.current);
-    if (bottom.current) ro.observe(bottom.current);
-    window.addEventListener('resize', measure);
+    const on = () => setH(window.visualViewport?.height ?? window.innerHeight);
+    window.addEventListener('resize', on);
+    window.visualViewport?.addEventListener('resize', on);
     return () => {
-      ro.disconnect();
-      window.removeEventListener('resize', measure);
-      window.clearTimeout(t);
+      window.removeEventListener('resize', on);
+      window.visualViewport?.removeEventListener('resize', on);
     };
-  }, [top, bottom]);
-  return insets;
+  }, []);
+  return Math.round(h);
+}
+
+function useElementHeight(ref: React.RefObject<HTMLElement | null>) {
+  const [h, setH] = useState(110);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setH(Math.round(el.getBoundingClientRect().height)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return h;
 }

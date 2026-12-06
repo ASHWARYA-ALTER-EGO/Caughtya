@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { HomeLink } from '../components/ui';
 import { Link, useNavigate } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { publicJoinUrl } from '../lib/format';
@@ -32,9 +33,9 @@ export default function Menu() {
   return (
     <div className="sy">
       <header className="sy-top">
-        <div className="sy-brand">
+        <HomeLink className="sy-brand">
           Scotland <span>Yard</span>
-        </div>
+        </HomeLink>
         <Link to="/" className="sy-link">
           Back
         </Link>

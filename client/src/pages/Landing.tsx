@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { HomeLink } from '../components/ui';
 import { Link, useNavigate } from 'react-router-dom';
 import { ComfortButton } from '../components/Comfort';
 import { useSavedRoom } from '../lib/useSavedRoom';
@@ -17,9 +18,9 @@ export default function Landing() {
   return (
     <div className="sy">
       <header className="sy-top">
-        <div className="sy-brand">
+        <HomeLink className="sy-brand">
           Scotland <span>Yard</span>
-        </div>
+        </HomeLink>
         <nav className="sy-nav" aria-label="Main">
           <Link to="/menu" className="sy-link">
             Play

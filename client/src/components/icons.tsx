@@ -8,7 +8,7 @@ export type IconName =
   | 'taxi' | 'bus' | 'underground' | 'ferry' | 'mrx' | 'detective' | 'ticket' | 'double' | 'black'
   | 'zoomIn' | 'zoomOut' | 'fit' | 'reset' | 'locate' | 'fullscreen' | 'exitFullscreen' | 'collapse' | 'expand'
   | 'confirm' | 'cancel' | 'history' | 'settings' | 'legend' | 'sound' | 'soundOff' | 'pause' | 'play' | 'undo'
-  | 'skip' | 'stop' | 'restart' | 'users' | 'wheel' | 'qr' | 'wifi' | 'camera' | 'edit' | 'check' | 'tv' | 'phone' | 'eye' | 'map'
+  | 'skip' | 'stop' | 'restart' | 'users' | 'wheel' | 'qr' | 'wifi' | 'camera' | 'edit' | 'check' | 'tv' | 'phone' | 'eye' | 'map' | 'speak'
   // avatars
   | 'hat' | 'magnifier' | 'badge' | 'pipe' | 'umbrella' | 'key' | 'compass' | 'lantern' | 'mask' | 'cab' | 'tube' | 'fox' | 'owl' | 'cat' | 'violin';
 
@@ -54,6 +54,7 @@ export const ICON_PATHS: Record<IconName, string[]> = {
   tv: ['M3 5h18v12H3z', 'M8 21h8M12 17v4'],
   phone: ['M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z', 'M11 18h2'],
   eye: ['M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
+  speak: ['M4 5h16v10h-9l-5 4v-4H4z', 'M8 9h8', 'M8 12h5'],
   map: ['M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z', 'M9 4v14M15 6v14'],
   // avatars
   hat: ['M4 16h16', 'M6 16V9h12v7', 'M9 9V5h6v4', 'M4 16a8 3 0 0 0 16 0'],

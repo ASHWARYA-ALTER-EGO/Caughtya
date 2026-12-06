@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { HomeLink } from '../components/ui';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
@@ -127,9 +128,9 @@ function Lobby({ view, isHost, act }: { view: ClientView; isHost: boolean; act: 
   return (
     <div className="lb">
       <header className="lb-top">
-        <div className="lb-brand">
+        <HomeLink className="lb-brand">
           Scotland <span>Yard</span>
-        </div>
+        </HomeLink>
         <div className="lb-status">
           <ConnectionDot on={room.hostConnected} /> {isHost ? 'Hosting' : 'Watching'} {room.name}
         </div>
@@ -717,19 +718,11 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
           <RoundStrip game={game} />
           <div className="ml-auto flex items-center gap-2">
             <ComfortButton />
-            <button className="btn-icon !h-9 !w-9 !border-forest-3 !bg-forest-3 !text-ivory" onClick={() => { setSound((s) => { setSoundEnabled(!s); return !s; }); }} aria-label="Toggle sound" title="Sound">
-              <Icon name={sound ? 'sound' : 'soundOff'} size={18} />
-            </button>
-            <button className="btn-icon !h-9 !w-9 !border-forest-3 !bg-forest-3 !text-ivory" aria-pressed={cineOn} onClick={() => { const v = !cineOn; setCineOn(v); try { localStorage.setItem('sy.cine', v ? '1' : '0'); } catch { /* ignore */ } if (!v) chase.stop(); }} aria-label="Cinematic camera" title={cineOn ? 'Cinematic camera: on' : 'Cinematic camera: off'}>
-              <Icon name="camera" size={18} />
-            </button>
-            {speechSupported() && (
-              <button className="btn-icon !h-9 !w-9 !border-forest-3 !bg-forest-3 !text-ivory" aria-pressed={speaking} onClick={() => { setSpeakEnabled(!speaking); setSpeaking(!speaking); if (!speaking) speak('Announcements on'); }} aria-label="Spoken announcements" title="Spoken announcements">
-                <Icon name="eye" size={18} />
-              </button>
-            )}
-            <button className="btn-icon !h-9 !w-9 !border-forest-3 !bg-forest-3 !text-ivory" onClick={enterMapFocus} aria-label="Full-screen map" title="Full-screen map">
-              <Icon name="fullscreen" size={18} />
+            <TbToggle on={sound} icon="sound" label="Sound" hint="Game sounds" onClick={() => { setSound((s) => { setSoundEnabled(!s); return !s; }); }} />
+            <TbToggle on={cineOn} icon="camera" label="Camera" hint="Cinematic camera follows the moves" onClick={() => { const v = !cineOn; setCineOn(v); try { localStorage.setItem('sy.cine', v ? '1' : '0'); } catch { /* ignore */ } if (!v) chase.stop(); }} />
+            {speechSupported() && <TbToggle on={speaking} icon="speak" label="Voice" hint="Spoken announcements" onClick={() => { setSpeakEnabled(!speaking); setSpeaking(!speaking); if (!speaking) speak('Announcements on'); }} />}
+            <button type="button" className="tb-pill" onClick={enterMapFocus} aria-label="Full-screen map" title="Show only the map">
+              <Icon name="fullscreen" size={18} /><span className="tb-label">Map only</span>
             </button>
           </div>
         </header>
@@ -1249,5 +1242,16 @@ function PlayerStrip({ game, room }: { game: NonNullable<ClientView['room']['gam
         </div>
       </div>
     </div>
+  );
+}
+
+/** A toolbar switch that says plainly whether it is on or off: label, a lit ON badge, and a crossed-out icon when off. */
+function TbToggle({ on, icon, label, hint, onClick }: { on: boolean; icon: IconName; label: string; hint: string; onClick: () => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} className={`tb-pill tb-toggle ${on ? 'is-on' : 'is-off'}`} onClick={onClick} title={`${hint}: ${on ? 'on' : 'off'}`} aria-label={`${hint}: ${on ? 'on' : 'off'}`}>
+      <span className="tb-icon"><Icon name={icon} size={18} /></span>
+      <span className="tb-label">{label}</span>
+      <motion.span key={on ? 'on' : 'off'} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 22 }} className="tb-state">{on ? 'On' : 'Off'}</motion.span>
+    </button>
   );
 }

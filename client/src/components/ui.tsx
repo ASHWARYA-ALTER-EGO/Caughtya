@@ -5,17 +5,35 @@ import { TICKET_ICON, TICKET_LABEL } from '../lib/format';
 import type { Toast } from '../socket';
 import { Stamp } from './Stamp';
 import { Icon } from './icons';
+import { Link } from 'react-router-dom';
+
+/** Wraps the game's name so tapping it always goes home. From a game screen it checks first: the game keeps running and can be rejoined from home. */
+export function HomeLink({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return (
+    <Link
+      to="/"
+      className={`home-link ${className}`}
+      aria-label="Scotland Yard: go to the home screen"
+      onClick={(e) => {
+        const p = window.location.pathname;
+        if ((p.startsWith('/tv') || p.startsWith('/play') || p.startsWith('/watch')) && !window.confirm('Go to the home screen? The game keeps going, and you can come back to it from there.')) e.preventDefault();
+      }}
+    >
+      {children}
+    </Link>
+  );
+}
 
 export function Logo({ size = 'md', tone = 'light' }: { size?: 'sm' | 'md' | 'lg'; tone?: 'light' | 'dark' }) {
   const cls = size === 'lg' ? 'text-5xl md:text-6xl' : size === 'sm' ? 'text-xl' : 'text-3xl';
   const h = size === 'lg' ? 96 : size === 'sm' ? 38 : 58;
   return (
-    <div className={`leading-none ${tone === 'dark' ? 'text-ivory' : 'text-ivory'}`}>
+    <HomeLink className={`block leading-none ${tone === 'dark' ? 'text-ivory' : 'text-ivory'}`}>
       <img className="logo-img" src="/pop/logo.png" alt="Scotland Yard" style={{ height: h, width: 'auto' }} draggable={false} />
       <div className={`logo-text display ${cls}`}>
         Scotland <span className="text-brass">Yard</span>
       </div>
-    </div>
+    </HomeLink>
   );
 }
 
@@ -46,7 +64,7 @@ export function TicketCard({ ticket, count, selected, disabled, onClick, compact
         <Stamp kind={ticket} size={compact ? 26 : 34} />
         <span className={`display leading-none ${compact ? 'text-2xl' : 'text-3xl'}`}>{count}</span>
       </div>
-      <div className={`font-semibold uppercase tracking-wider ${compact ? 'text-xs' : 'text-xs'}`}>{TICKET_LABEL[ticket]}</div>
+      <div className={`font-semibold ${compact ? 'truncate text-[12px] tracking-normal' : 'text-xs uppercase tracking-wider'}`} title={TICKET_LABEL[ticket]}>{compact && ticket === 'underground' ? 'Tube' : TICKET_LABEL[ticket]}</div>
     </>
   );
   const cls = `ticket ticket-${ticket} text-left ${compact ? 'min-h-[60px] p-2' : 'min-h-[84px] p-3'} ${disabled ? 'opacity-40' : ''}`;
