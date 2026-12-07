@@ -272,9 +272,11 @@ export function OneDevicePanel({ view, act, isHost, inGame = false }: { view: Cl
           {phones.map((p) => (
             <button key={p.id} type="button" role="radio" aria-checked={room.mainDevice === p.id} disabled={!isHost || !p.connected} className="od-choice" onClick={() => void act({ type: 'setOneDevice', on: room.oneDevice, device: p.id })} title={p.connected ? '' : 'This phone is not connected'}>
               <Avatar id={p.avatar} photo={p.photo} size={24} /> {p.name}&apos;s phone
+              {!p.connected && <small className="od-off">not connected</small>}
             </button>
           ))}
         </div>
+        {phones.some((p) => !p.connected) && <p className="od-note">A greyed-out phone has gone to sleep or lost Wi-Fi. Ask that player to open the game on their phone again, then pick it.</p>}
       </div>
       {!inGame && (
         <form className="od-add" onSubmit={(e) => { e.preventDefault(); void add(); }}>

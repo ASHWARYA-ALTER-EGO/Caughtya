@@ -266,3 +266,6 @@
 .tv-calm .panel-dark .display { letter-spacing: -.01em; }
 .tv-calm .absolute.bottom-3.left-16 .panel-dark { border-radius: 999px !important; padding-right: 18px; box-shadow: 0 8px 22px rgb(0 0 0 / .2) !important; }
 .tv-calm .absolute.bottom-3.left-16 .panel-dark.\!border-brass { outline: 3px solid #ffd600; outline-offset: 2px; }
+
+.od-off { margin-left: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; opacity: .7; }
+.od-note { margin-top: 6px; font-size: 13px; font-weight: 600; opacity: .7; }
