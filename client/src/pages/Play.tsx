@@ -224,6 +224,10 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
   const [reactOpen, setReactOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [teamSeen, setTeamSeen] = useState(0);
+  // Messages that arrive while the chat is open count as read.
+  useEffect(() => {
+    if (tab === 'team') setTeamSeen(team.length);
+  }, [tab, team.length]);
   const [coach, setCoach] = useState(() => {
     try {
       return localStorage.getItem('sy.coach.v1') !== '1';
@@ -656,7 +660,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                 setMoreOpen(false);
                 setTab(id);
                 if (id === 'team') setTeamSeen(team.length);
-                setLevel((l) => (l === 'peek' ? 'open' : l));
+                setLevel((l) => (id === 'team' ? 'full' : l === 'peek' ? 'open' : l));
               }}
               className="sheet-tab"
             >

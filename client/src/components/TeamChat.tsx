@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { PlayerPublic, TeamMessage } from '@sy/shared';
 import { Icon } from './icons';
 import type { PingSpec } from './Board';
@@ -25,10 +25,6 @@ export function useTeamPings(team: TeamMessage[], order: string[], players: Play
 
 export function TeamChat({ team, meId, players, order, onSend, onLook }: { team: TeamMessage[]; meId: string; players: PlayerPublic[]; order: string[]; onSend: (text: string) => void; onLook: (station: number) => void }) {
   const [text, setText] = useState('');
-  const end = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' });
-  }, [team.length]);
   const send = (t: string) => {
     const v = t.trim();
     if (!v) return;
@@ -37,13 +33,34 @@ export function TeamChat({ team, meId, players, order, onSend, onLook }: { team:
     setText('');
   };
   return (
-    <div className="flex h-full flex-col">
-      <div className="border-b border-line bg-night-2 px-4 py-2 text-xs text-slate">
-        <b className="text-ivory">Detectives only.</b> Mr. X and the TV cannot see this chat or your pings. To ping a station, use Plan ahead on the map.
+    <div className="flex flex-col">
+      <div className="bg-night-2 px-4 py-2 text-xs text-slate">
+        <b className="text-ivory">Detectives only.</b> Mr. X and the TV cannot see this chat.
       </div>
-      <div className="scrollbar-thin flex-1 space-y-2 overflow-y-auto p-3">
-        {team.length === 0 && <p className="mt-6 text-center text-sm text-slate">No messages yet. Say hello to your team.</p>}
-        {team.map((m) => {
+      <div className="border-b border-line bg-night-2 p-2">
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            send(text);
+          }}
+        >
+          <input className="input" value={text} maxLength={140} onChange={(e) => setText(e.target.value)} placeholder="Message your team" aria-label="Message your team" enterKeyHint="send" />
+          <button className="btn btn-primary shrink-0" type="submit" disabled={!text.trim()}>
+            Send
+          </button>
+        </form>
+        <div className="scrollbar-thin mt-2 flex gap-1.5 overflow-x-auto pb-1">
+          {QUICK.map((q) => (
+            <button key={q} type="button" className="chip shrink-0 !py-1.5" onClick={() => send(q)}>
+              {q}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="space-y-2 p-3">
+        {team.length === 0 && <p className="mt-2 text-center text-sm text-slate">No messages yet. Say hello to your team.</p>}
+        {[...team].reverse().map((m) => {
           const mine = m.playerId === meId;
           return (
             <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
@@ -61,28 +78,6 @@ export function TeamChat({ team, meId, players, order, onSend, onLook }: { team:
             </div>
           );
         })}
-        <div ref={end} />
-      </div>
-      <div className="border-t border-line bg-night-2 p-2">
-        <div className="scrollbar-thin mb-2 flex gap-1.5 overflow-x-auto pb-1">
-          {QUICK.map((q) => (
-            <button key={q} className="chip shrink-0 !py-1.5" onClick={() => send(q)}>
-              {q}
-            </button>
-          ))}
-        </div>
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            send(text);
-          }}
-        >
-          <input className="input" value={text} maxLength={140} onChange={(e) => setText(e.target.value)} placeholder="Message your team" aria-label="Message your team" />
-          <button className="btn btn-primary shrink-0" type="submit" disabled={!text.trim()}>
-            Send
-          </button>
-        </form>
       </div>
     </div>
   );
