@@ -327,6 +327,8 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
     droppedTicket.current = null;
     haptic('select');
     setDest(to);
+    // Bring the ticket buttons into view: the panel may have been scrolled down the destination list.
+    setTimeout(() => document.querySelectorAll('.sheet-scroll, .sheet-body').forEach((el) => el.scrollTo({ top: 0, behavior: 'smooth' })), 30);
   };
   const cancel = () => {
     setDest(null);
@@ -359,10 +361,12 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
     return () => clearInterval(t);
   }, [myTurn, dest, game.version]);
 
-  const submit = async () => {
-    if (dest === null || !ticket || busy) return;
+  const submit = async (pick?: Ticket) => {
+    const tk = pick ?? ticket;
+    if (dest === null || !tk || busy) return;
+    setTicket(tk);
     setBusy(true);
-    const r = await move(game.version, dest, ticket);
+    const r = await move(game.version, dest, tk);
     setBusy(false);
     if (!r.ok) {
       toast('error', r.error);
@@ -452,6 +456,10 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
   };
   const [hudOpen, setHudOpen] = useState(false);
   const [level, setLevel] = useState<'peek' | 'open' | 'full'>('open');
+  // Two or more ways to travel: open the panel tall so every Go button is in reach.
+  useEffect(() => {
+    if (dest !== null && destTickets.length > 1) setLevel((l) => (l === 'full' ? l : 'full'));
+  }, [dest, destTickets.length]);
   const sheetRef = useRef<HTMLElement>(null);
   const sheetHeadRef = useRef<HTMLDivElement>(null);
   const vh = useViewportHeight();
@@ -479,7 +487,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
     : myTurn
       ? dest === null
         ? `Your turn! Tap where to go (${new Set(options.map((o) => o.to)).size})`
-        : `Going to ${dest}: pick a ticket`
+        : `Going to ${dest}: tap Go`
       : game.phase === 'paused'
         ? 'Paused by the host'
         : `Waiting for ${game.turn === 'mrx' && !isX ? 'Mr. X' : activeName || 'the next player'}`;
@@ -759,28 +767,37 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                         </>
                       ) : (
                         <>
-                          <div className="mb-2 flex items-center justify-between gap-2">
+                          <div className="mb-1.5 flex items-center justify-between gap-2">
                             <div className="flex items-baseline gap-2">
-                              <span className="text-sm font-bold uppercase text-slate">Go to</span>
-                              <span className="display text-4xl leading-none text-brass-2">{dest}</span>
+                              <span className="text-sm font-bold uppercase text-slate">{destTickets.length > 1 ? 'Choose how to get to' : 'Going to'}</span>
+                              <span className="display text-2xl leading-none text-brass-2">{dest}</span>
                             </div>
                             <button className="text-sm font-extrabold underline" onClick={cancel} disabled={busy || pending}>
                               Pick another
                             </button>
                           </div>
-                          <div className={`grid gap-2 ${destTickets.length > 2 ? 'grid-cols-3' : destTickets.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
-                            {destTickets.map((t) => (
-                              <div key={t}>
-                                <TicketCard ticket={t} count={myTickets?.[t] ?? 0} selected={ticket === t} onClick={() => { haptic('select'); setTicket(t); }} compact />
-                                <div className="mt-1 text-center text-xs font-semibold text-slate">{TICKET_HELP[t].short}</div>
-                              </div>
-                            ))}
+                          <div className="grid gap-2">
+                            {destTickets.map((t) => {
+                              const left = myTickets?.[t] ?? 0;
+                              return (
+                                <motion.button
+                                  key={t}
+                                  type="button"
+                                  whileTap={{ scale: 0.97 }}
+                                  disabled={busy}
+                                  className={`go-btn ${busy && ticket === t ? 'is-busy' : ''}`}
+                                  onClick={() => { haptic('confirm'); void submit(t); }}
+                                >
+                                  <Stamp kind={t} size={40} />
+                                  <span className="min-w-0 flex-1 text-left leading-tight">
+                                    <span className="block text-xl font-black">{busy && ticket === t ? 'Sending…' : `Go by ${TICKET_LABEL[t].toLowerCase()}`}</span>
+                                    <span className="block text-sm font-semibold opacity-75">{TICKET_HELP[t].short} · {left === Infinity ? 'unlimited' : `${left} left`}</span>
+                                  </span>
+                                  {busy && ticket === t ? <Spinner /> : <Icon name="confirm" size={26} />}
+                                </motion.button>
+                              );
+                            })}
                           </div>
-                          {(
-                            <button className="btn btn-primary mt-2 w-full !min-h-[56px] text-lg" disabled={busy || !ticket} onClick={() => { haptic('confirm'); void submit(); }}>
-                              {busy ? <><Spinner /> Sending move</> : ticket ? <><Icon name="confirm" /> Confirm: go to {dest}</> : 'Choose a ticket'}
-                            </button>
-                          )}
                           {isX && ticket === 'black' && <p className="mt-2 text-center text-xs text-slate">Detectives will only see a black ticket.</p>}
                         </>
                       )}

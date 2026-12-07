@@ -269,3 +269,9 @@
 
 .od-off { margin-left: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; opacity: .7; }
 .od-note { margin-top: 6px; font-size: 13px; font-weight: 600; opacity: .7; }
+
+/* One-tap move: each ticket is its own big Go button, so there is no separate Confirm to hunt for. */
+.go-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 8px 14px; border: 3px solid #11100f; border-radius: 16px; background: #ffe500; color: #11100f; box-shadow: 0 4px 0 #11100f; transition: transform .1s, box-shadow .1s; }
+.go-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #11100f; }
+.go-btn:disabled { opacity: .7; }
+.go-btn + .go-btn { background: #fffaf0; }
