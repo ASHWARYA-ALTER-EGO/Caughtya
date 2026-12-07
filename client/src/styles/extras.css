@@ -183,3 +183,86 @@
 .np-label { display: block; margin-bottom: 6px; font: 500 12px 'DM Mono', monospace; letter-spacing: 1.6px; text-transform: uppercase; color: var(--x-green); }
 .np.is-dark .np-label { color: #d4b36f; }
 .np-select { max-width: 100%; min-width: 220px; }
+
+/* ------------------------------------------------------------------ phone end page */
+.pe { position: relative; min-height: 100dvh; overflow-x: hidden; display: flex; flex-direction: column; align-items: stretch; gap: 16px; padding: 28px 18px calc(24px + env(safe-area-inset-bottom)); background: radial-gradient(120% 70% at 50% 0%, #1d4a35 0%, #0d241a 55%, #07130e 100%); color: #fdf6e7; }
+.pe.is-lose { background: radial-gradient(120% 70% at 50% 0%, #2b2f3a 0%, #15171d 60%, #0b0c10 100%); }
+.pe-hero { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding-top: 6px; }
+.pe-badge { position: relative; margin-bottom: 10px; filter: drop-shadow(0 10px 24px rgb(0 0 0 / .45)); }
+.pe-badge::before { content: ''; position: absolute; inset: -14px; border-radius: 50%; background: conic-gradient(from 0deg, #ffd600, #ff2e88, #22b85f, #4fa3ff, #ffd600); opacity: .55; filter: blur(10px); animation: pe-spin 8s linear infinite; z-index: -1; }
+.is-lose .pe-badge::before { opacity: .18; }
+.pe-medal { position: absolute; right: -6px; bottom: -4px; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #ffd600; color: #11100f; border: 3px solid #11100f; }
+.pe-kicker { font: 500 12px 'DM Mono', monospace; letter-spacing: .3em; text-transform: uppercase; color: #ffd600; opacity: .9; }
+.pe-title { font-family: 'Archivo Black', system-ui, sans-serif; font-size: clamp(34px, 11vw, 52px); line-height: .95; text-transform: uppercase; letter-spacing: -.01em; }
+.is-win .pe-title { background: linear-gradient(90deg, #ffd600, #fff3a6, #ffd600); -webkit-background-clip: text; background-clip: text; color: transparent; background-size: 200% 100%; animation: pe-shine 3s ease-in-out infinite; }
+.pe-sub { font-size: 18px; font-weight: 700; }
+.pe-why { max-width: 30ch; font-size: 14px; opacity: .7; }
+.pe-card { position: relative; z-index: 1; border-radius: 18px; padding: 14px 16px; background: rgb(255 255 255 / .07); border: 1px solid rgb(255 255 255 / .12); backdrop-filter: blur(8px); }
+.pe-decoy { display: flex; align-items: center; gap: 10px; color: #ffd600; font-weight: 700; }
+.pe-actions { position: relative; z-index: 1; display: grid; gap: 10px; }
+.pe-btn { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 12px 16px; border-radius: 18px; text-align: left; background: rgb(255 255 255 / .08); border: 1px solid rgb(255 255 255 / .16); color: inherit; transition: transform .15s ease, background .15s ease; }
+.pe-btn:active { transform: scale(.98); }
+.pe-btn b { display: block; font-size: 17px; font-weight: 800; }
+.pe-btn small { display: block; font-size: 13px; opacity: .7; }
+.pe-btn-main { background: #ffd600; color: #11100f; border-color: #ffd600; box-shadow: 0 10px 30px rgb(255 214 0 / .28); animation: pe-breathe 2.8s ease-in-out infinite; }
+.pe-btn-main small { opacity: .75; }
+.pe-label { font: 500 11px 'DM Mono', monospace; letter-spacing: .25em; text-transform: uppercase; opacity: .7; margin-bottom: 10px; }
+.pe-route { display: flex; flex-wrap: wrap; gap: 6px; }
+.pe-route li { display: flex; flex-direction: column; align-items: center; min-width: 44px; padding: 4px 6px; border-radius: 10px; background: rgb(255 255 255 / .1); font-weight: 800; font-size: 16px; line-height: 1.1; }
+.pe-route li small { font-size: 10px; font-weight: 600; opacity: .6; }
+.pe-route li.is-seen { background: #ffd600; color: #11100f; }
+.pe-hint { margin-top: 8px; font-size: 12px; opacity: .6; }
+.pe-wait { position: relative; z-index: 1; margin-top: auto; text-align: center; font-size: 14px; font-weight: 700; opacity: .7; }
+.pe-confetti { pointer-events: none; position: absolute; inset: 0; overflow: hidden; z-index: 0; }
+.pe-confetti i { position: absolute; top: -20px; width: 9px; height: 14px; border-radius: 2px; animation: pe-fall linear infinite; opacity: .9; }
+@keyframes pe-fall { to { transform: translateY(110vh) rotate(720deg); } }
+@keyframes pe-spin { to { transform: rotate(360deg); } }
+@keyframes pe-shine { 50% { background-position: 100% 0; } }
+@keyframes pe-breathe { 50% { transform: translateY(-2px); box-shadow: 0 16px 36px rgb(255 214 0 / .4); } }
+@media (prefers-reduced-motion: reduce) { .pe-confetti, .pe-badge::before, .pe-btn-main, .is-win .pe-title { animation: none !important; } .pe-confetti { display: none; } }
+/* The reel on a portrait phone: fill the width and keep the buttons in reach. */
+@media (max-width: 700px) { .reel { padding: 10px; } .reel-frame { width: 100%; border-width: 3px; box-shadow: 0 0 0 2px var(--x-yellow); } .reel-bar .btn { min-height: 48px; } }
+
+/* ------------------------------------------------------------------ calm TV game screen
+   One quiet top bar, soft glass cards, faded map controls and short captions: the map is the star. */
+.tv-head { background: #fbf4e4; border-bottom: 1px solid rgb(17 16 15 / .14); box-shadow: 0 6px 20px rgb(0 0 0 / .14); }
+.tv-qs-btn { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: 999px; background: #11100f; border: 1px solid #11100f; color: #fdf6e7; font: 700 14px 'Space Grotesk', sans-serif; letter-spacing: .02em; transition: background .2s, border-color .2s; }
+.tv-qs-btn:hover, .tv-qs-btn[aria-expanded='true'] { background: #2a2826; }
+.tv-qs { position: absolute; right: 0; top: 52px; z-index: 50; width: 320px; max-height: calc(100vh - 90px); overflow-y: auto; padding: 14px; border-radius: 20px; background: rgb(14 36 26 / .97); border: 1px solid rgb(255 255 255 / .12); box-shadow: 0 24px 60px rgb(0 0 0 / .5); backdrop-filter: blur(12px); }
+.tv-qs-title { font: 500 11px 'DM Mono', monospace; letter-spacing: .25em; text-transform: uppercase; color: rgb(253 246 231 / .6); margin: 2px 4px 10px; }
+.tv-qs-list { display: grid; gap: 8px; }
+.tv-qs-list .tb-pill { width: 100%; height: 50px; border-radius: 14px; padding: 0 14px; font-size: 13px; justify-content: flex-start; }
+.tv-qs-list .tb-pill .tb-label { display: inline !important; }
+.tv-qs-list .tb-state { margin-left: auto; }
+.tv-qs-list .tb-toggle.is-on { box-shadow: none; border-color: #ffe500; }
+.tv-qs-more { margin-top: 12px; }
+.tv-qs-more summary { cursor: pointer; padding: 6px 4px; font-weight: 700; font-size: 13px; color: rgb(253 246 231 / .75); }
+.tv-qs-more > div { background: #fffaf0; border-radius: 14px; padding: 12px; }
+
+.tv-calm .panel-dark { border-radius: 18px; border: 1px solid rgb(255 255 255 / .14); background: rgb(9 26 19 / .84); backdrop-filter: blur(10px); box-shadow: 0 14px 36px rgb(0 0 0 / .38); }
+.tv-calm .map-ctrls { opacity: .4; transform: scale(.86); transform-origin: top right; transition: opacity .25s; }
+.tv-calm .map-ctrls:hover, .tv-calm .map-ctrls:focus-within { opacity: 1; }
+
+.tv-hostbar { overflow: hidden; border-radius: 999px; background: rgb(9 26 19 / .78); border: 1px solid rgb(255 255 255 / .14); backdrop-filter: blur(10px); box-shadow: 0 10px 28px rgb(0 0 0 / .35); opacity: .75; transition: opacity .2s; }
+.tv-hostbar:hover { opacity: 1; }
+.tv-hostbtn { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px; color: #fdf6e7; font: 700 14px 'Space Grotesk', sans-serif; transition: background .2s; }
+.tv-hostbtn + .tv-hostbtn { border-left: 1px solid rgb(255 255 255 / .14); }
+.tv-hostbtn:hover { background: rgb(255 255 255 / .1); }
+
+.tv-calm .shot-card { left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: min(640px, 70%); }
+.tv-calm .shot-card > div { border: 1px solid rgb(17 16 15 / .15) !important; border-radius: 18px; overflow: hidden; box-shadow: 0 18px 44px rgb(0 0 0 / .4) !important; }
+.tv-calm .shot-card .shot-hazard { display: none; }
+.tv-calm .shot-card .display { font-size: 26px !important; }
+.tv-calm .shot-card .text-lg { font-size: 15px; opacity: .75; }
+.tv-calm .tv-key { opacity: .85; }
+
+/* Recap empty state */
+.recap-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 260px; padding: 28px; text-align: center; border-radius: 18px; background: rgb(17 16 15 / .04); border: 1px dashed rgb(17 16 15 / .2); }
+.recap-empty b { font-size: 20px; font-weight: 800; }
+.recap-empty span { max-width: 34ch; font-size: 14px; opacity: .7; }
+
+/* Softer TV cards: the turn card and the player strip lose the hard boxed shadow and gain rounded, airy edges. */
+.tv-calm .panel-dark, .tv-calm .panel-dark.turn-pulse { border-radius: 20px !important; border: 1px solid rgb(17 16 15 / .12) !important; box-shadow: 0 14px 36px rgb(0 0 0 / .22) !important; }
+.tv-calm .panel-dark .display { letter-spacing: -.01em; }
+.tv-calm .absolute.bottom-3.left-16 .panel-dark { border-radius: 999px !important; padding-right: 18px; box-shadow: 0 8px 22px rgb(0 0 0 / .2) !important; }
+.tv-calm .absolute.bottom-3.left-16 .panel-dark.\!border-brass { outline: 3px solid #ffd600; outline-offset: 2px; }

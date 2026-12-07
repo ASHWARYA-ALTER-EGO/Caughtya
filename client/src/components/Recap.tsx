@@ -177,6 +177,14 @@ function ReplayList({ recap, i, onJump, nameOf, mrxName }: { recap: RecapData; i
   useEffect(() => {
     ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [i]);
+  if (recap.steps.length === 0)
+    return (
+      <div className="recap-empty">
+        <Icon name="history" size={34} />
+        <b>No moves to replay</b>
+        <span>The game ended before anyone moved. Check Stats and Awards, or start a fresh chase.</span>
+      </div>
+    );
   return (
     <ol className="flex flex-col gap-2">
       {[...rounds.entries()].map(([round, idxs]) => (

@@ -131,3 +131,21 @@
 .sy .sy-stamp.sy-green svg{fill:var(--cream)}
 .sy .sy-item:hover{color:var(--cream)}
 .sy .sy-item:hover>svg{color:var(--ink)}
+
+/* Main menu on wide screens: the buttons fill both sides of the poster instead of leaving them empty. */
+.sy-menu .sy-side-r{margin-top:16px}
+@media(min-width:1280px){
+  .sy-menu{max-width:1800px;display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,660px) minmax(300px,1fr);grid-template-areas:"l head r";column-gap:clamp(28px,3vw,64px);align-items:start}
+  .sy-menu .sy-menu-head{grid-area:head}
+  .sy-menu .sy-side-l{grid-area:l}
+  .sy-menu .sy-side-r{grid-area:r;margin-top:0}
+  .sy-menu .sy-side-l,.sy-menu .sy-side-r{width:100%;max-width:460px;justify-self:center;padding-top:clamp(70px,16vh,190px)}
+  .sy-menu .sy-side-l .sy-item{animation:sy-side-in-l .6s cubic-bezier(.2,1.4,.4,1) both}
+  .sy-menu .sy-side-r .sy-item{animation:sy-side-in-r .6s cubic-bezier(.2,1.4,.4,1) both}
+  .sy-menu .sy-stack .sy-item:nth-child(2){animation-delay:.08s}
+  .sy-menu .sy-stack .sy-item:nth-child(3){animation-delay:.16s}
+  .sy-menu .sy-stack .sy-item:nth-child(4){animation-delay:.24s}
+}
+@keyframes sy-side-in-l{from{opacity:0;transform:translateX(-60px) rotate(-2deg)}to{opacity:1;transform:none}}
+@keyframes sy-side-in-r{from{opacity:0;transform:translateX(60px) rotate(2deg)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.sy-menu .sy-stack .sy-item{animation:none!important}}

@@ -208,7 +208,7 @@ export function ChaseOverlay({ shot, cine, wipe, onSkip }: { shot: Shot | null; 
       )}
       <AnimatePresence mode="wait">
         {shot && (
-          <motion.div key={shot.id} className={`pointer-events-none absolute left-0 z-[40] max-w-[78%] ${cine ? 'bottom-[9vh]' : 'bottom-[4.75rem]'}`} initial={{ x: '-105%' }} animate={{ x: 0 }} exit={{ x: '-105%' }} transition={{ type: 'spring', stiffness: 220, damping: 26, delay: 0.5 }}>
+          <motion.div key={shot.id} className={`shot-card pointer-events-none absolute left-0 z-[40] max-w-[78%] ${cine ? 'bottom-[9vh]' : 'bottom-[4.75rem]'}`} initial={{ x: '-105%' }} animate={{ x: 0 }} exit={{ x: '-105%' }} transition={{ type: 'spring', stiffness: 220, damping: 26, delay: 0.5 }}>
             <div className="flex items-stretch border-[4px] border-[#11100f] bg-[#fffaf0] shadow-[8px_8px_0_#11100f]" style={{ clipPath: 'none' }}>
               <div className="flex w-3 shrink-0" style={{ background: shot.kind === 'reveal' ? '#ffd600' : shot.color }} />
               <div className="flex items-center gap-4 px-5 py-3">
@@ -220,7 +220,7 @@ export function ChaseOverlay({ shot, cine, wipe, onSkip }: { shot: Shot | null; 
                   <div className="mt-1 text-lg font-bold">{shot.sub}</div>
                 </div>
               </div>
-              <div className="w-8 shrink-0" style={{ background: 'repeating-linear-gradient(135deg, #ffd600 0 10px, #11100f 10px 20px)' }} />
+              <div className="shot-hazard w-8 shrink-0" style={{ background: 'repeating-linear-gradient(135deg, #ffd600 0 10px, #11100f 10px 20px)' }} />
             </div>
           </motion.div>
         )}

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { StartDraw } from '../components/StartDraw';
 import { Recap } from '../components/Recap';
+import { PhoneEnd } from '../components/PhoneEnd';
 import { Coach } from '../components/Coach';
 import { PlanPanel } from '../components/PlanPanel';
 import { TeamChat, useTeamPings } from '../components/TeamChat';
@@ -67,8 +68,10 @@ export default function Play() {
   const game = view.room.game;
   if (!me) return <Center><p>You were removed from this room.</p></Center>;
   // One device only: the TV plays every turn, so the phone rests.
+  // Game over: every phone shows the result and the highlight reel, even in one-device mode.
+  if (game?.phase === 'finished') return <PhoneEnd view={view} meId={me.id} />;
   if (view.room.oneDevice) return view.room.mainDevice === me.id ? <MainPhone view={view} me={me} /> : <Screensaver me={me} where={view.room.players.find((p) => p.id === view.room.mainDevice)?.name} />;
-  if (!game || game.phase === 'finished' || !(game.mrxPlayerId === me.id || game.detectives[me.id])) {
+  if (!game || !(game.mrxPlayerId === me.id || game.detectives[me.id])) {
     return <WaitingRoom view={view} meId={me.id} leave={leave} />;
   }
   return <Dashboard view={view} meId={me.id} />;

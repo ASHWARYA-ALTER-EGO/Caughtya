@@ -21,12 +21,13 @@ import { nearMiss, RevealBanner } from '../components/CutScene';
 const Finale = lazy(() => import('../components/CutScene').then((m) => ({ default: m.Finale })));
 import { ReactionLayer } from '../components/Reactions';
 import { HatIcon } from '../components/Hat';
-import { ComfortButton } from '../components/Comfort';
+import { ComfortButton, ComfortSettings } from '../components/Comfort';
 import { ChaseOverlay, useChaseCamera } from '../components/ChaseCamera';
 import { describeEvent, detectiveColor, playerName, publicJoinUrl, TICKET_ICON, TICKET_LABEL, timeAgo, TRANSPORT_COLOR } from '../lib/format';
 import { playTransport, setSoundEnabled, sfx, soundEnabled } from '../lib/sound';
 import { useGame } from '../socket';
 import { useKeepAwake } from '../lib/wake';
+import { usePref } from '../lib/prefs';
 import london from '../assets/london.jpg';
 import wanted from '../assets/wanted.jpg';
 import '../styles/lobby.css';
@@ -472,6 +473,7 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
   // The laptop/TV must not dim or sleep mid-game.
   useKeepAwake();
   const boardRef = useRef<BoardHandle>(null);
+  const routeGlow = usePref('sy.routes')[0] === 'on';
   const [sound, setSound] = useState(soundEnabled());
   const [speaking, setSpeaking] = useState(speakEnabled());
   const [open, setOpen] = useState<Tab | null>(null);
@@ -684,7 +686,7 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
   if (isHost) railItems.push(['timer', 'history', 'Timer'], ['host', 'settings', 'Host']);
 
   return (
-    <div className="flex h-dvh flex-col bg-forest-2 text-ivory">
+    <div className="tv-calm flex h-dvh flex-col bg-forest-2 text-ivory">
       <RevealBanner reveal={reveal} near={near} />
       <TwistFlash twist={game.twist} />
       {view.seat && game.phase === 'playing' && !showDraw && <SeatPanel key={`${view.seat.playerId}:${game.turn}`} view={view} act={act} onOptions={setSeatOpts} />}
@@ -716,12 +718,11 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
         )}
       </AnimatePresence>
       {!focusMode && (
-        <header className="relative z-20 flex h-[68px] items-center gap-4 border-b-[3px] border-brass bg-gradient-to-b from-forest to-forest-2 px-5 shadow-[0_6px_18px_rgba(0,0,0,0.35)]">
+        <header className="tv-head relative z-20 flex h-[64px] items-center gap-4 px-5">
           <Logo size="sm" tone="dark" />
           <div className="hidden whitespace-nowrap rounded-full border-2 border-ivory/40 px-3 py-1 text-xs font-bold uppercase tracking-widest md:block">{room.name}</div>
           <RoundStrip game={game} />
-          <div className="ml-auto flex items-center gap-2">
-            <ComfortButton />
+          <QuickSettings>
             <TbToggle on={sound} icon="sound" label="Sound" hint="Game sounds" onClick={() => { setSound((s) => { setSoundEnabled(!s); return !s; }); }} />
             <TbToggle on={cineOn} icon="camera" label="Camera" hint="Cinematic camera follows the moves" onClick={() => { const v = !cineOn; setCineOn(v); try { localStorage.setItem('sy.cine', v ? '1' : '0'); } catch { /* ignore */ } if (!v) chase.stop(); }} />
             {isHost && <TbToggle on={room.oneDevice} icon="tv" label="1 device" hint="One device only: every turn on one screen, phones rest" onClick={() => void act({ type: 'setOneDevice', on: !room.oneDevice })} />}
@@ -729,7 +730,7 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
             <button type="button" className="tb-pill" onClick={enterMapFocus} aria-label="Full-screen map" title="Show only the map">
               <Icon name="fullscreen" size={18} /><span className="tb-label">Map only</span>
             </button>
-          </div>
+          </QuickSettings>
         </header>
       )}
 
@@ -760,7 +761,7 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
             <div className="pointer-events-none absolute left-1/2 top-4 z-[60] -translate-x-1/2 border-[3px] border-[#11100f] bg-[#ffd600] px-5 py-2 text-lg font-black uppercase text-[#11100f] shadow-[5px_5px_0_#11100f]">{cineNote}</div>
           )}
           <ChaseOverlay shot={chase.shot} cine={chase.cine} wipe={chase.wipe} onSkip={chase.stop} />
-          {!chase.cine && (
+          {!chase.cine && routeGlow && (
             <div className="tv-key" aria-label="Route colours">
               {([['taxi', 'Taxi'], ['bus', 'Bus'], ['underground', 'Underground'], ['ferry', 'Ferry']] as Array<[Transport, string]>).map(([t, l]) => (
                 <span key={t} className={`tv-key-item is-${t}`}>
@@ -811,7 +812,7 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
                     </div>
                   </>
                 )}
-                {nextReveal && game.phase !== 'paused' && <div className="mt-1.5 text-sm font-semibold text-ivory/70">Mr. X shows himself on round {nextReveal}</div>}
+                {nextReveal && game.phase !== 'paused' && <div className="mt-1.5 text-sm font-semibold text-ivory/70 lg:hidden">Mr. X shows himself on round {nextReveal}</div>}
                 {game.twist && <div className="tv-twist mt-2"><b>Twist:</b> {TWISTS[game.twist.kind].title}. {TWISTS[game.twist.kind].text}</div>}
                 {game.mrx.sighting && <div className="mt-1.5 text-sm font-bold text-brass-2">Witness: Mr. X seen at {game.mrx.sighting.station}? True, or a trick?</div>}
                 {game.mrx.log.length > 0 && (
@@ -838,11 +839,11 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
           </div>
           {!chase.cine && !focusMode && <PlayerStrip game={game} room={room} />}
           {isHost && game.phase === 'playing' && !chase.cine && !focusMode && (
-            <div className="absolute bottom-3 right-3 z-20 flex gap-2">
-              <button className="btn btn-outline !min-h-[48px] !bg-forest/90 !px-4 !text-ivory" onClick={() => act({ type: 'skipTurn' })}>
+            <div className="tv-hostbar absolute bottom-3 right-3 z-20 flex">
+              <button className="tv-hostbtn" onClick={() => act({ type: 'skipTurn' })} title="Skip this turn">
                 <Icon name="skip" size={18} /> {game.turn === 'mrx' ? "Play Mr. X's move" : `Skip ${active?.name ?? 'turn'}`}
               </button>
-              <button className="btn btn-outline !min-h-[48px] !bg-forest/90 !px-4 !text-ivory" onClick={() => act({ type: 'pause' })}>
+              <button className="tv-hostbtn" onClick={() => act({ type: 'pause' })} title="Pause the game">
                 <Icon name="pause" size={18} /> Pause
               </button>
             </div>
@@ -960,6 +961,11 @@ function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange:
   );
 }
 
+function RouteGlowToggle() {
+  const [v, set] = usePref('sy.routes');
+  return <Toggle label="Glowing route lines (bus, taxi, underground)" on={v === 'on'} onChange={(on) => set(on ? 'on' : 'off')} />;
+}
+
 function DisplayPanel({ disp, setDisp, explore, setExplore }: { disp: DisplaySettings; setDisp: (p: Partial<DisplaySettings>) => void; explore: boolean; setExplore: (v: boolean) => void }) {
   const transports: Array<[Transport, string]> = [
     ['taxi', 'Taxi routes'],
@@ -985,9 +991,8 @@ function DisplayPanel({ disp, setDisp, explore, setExplore }: { disp: DisplaySet
       </Section>
       <Section dark title="Map display">
         <div className="grid gap-1.5">
-          <Toggle label="Neon route glow" on={disp.illumination} onChange={(v) => setDisp({ illumination: v })} />
+          <RouteGlowToggle />
           <Toggle label="Night map (dims the board so routes glow)" on={disp.nightMap} onChange={(v) => setDisp({ nightMap: v })} />
-          <Toggle label="Coloured routes on the picture map" on={disp.routeColors} onChange={(v) => setDisp({ routeColors: v })} />
                     <Toggle label="Major station markers" on={disp.hubs} onChange={(v) => setDisp({ hubs: v })} />
           <Toggle label="Player names on map" on={disp.names} onChange={(v) => setDisp({ names: v })} />
         </div>
@@ -1288,6 +1293,33 @@ function PlayerStrip({ game, room }: { game: NonNullable<ClientView['room']['gam
 }
 
 /** A toolbar switch that says plainly whether it is on or off: label, a lit ON badge, and a crossed-out icon when off. */
+/** One quiet button for every screen option, so the top bar stays calm during play. */
+function QuickSettings({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative ml-auto">
+      <button type="button" className="tv-qs-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <Icon name="settings" size={18} /> Screen
+      </button>
+      <AnimatePresence>
+        {open && (
+          <>
+            <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+            <motion.div className="tv-qs" initial={{ opacity: 0, y: -8, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.97 }} transition={{ type: 'spring', stiffness: 420, damping: 30 }} onClick={(e) => { if ((e.target as HTMLElement).closest('.tb-pill:not(.tb-toggle)')) setOpen(false); }}>
+              <div className="tv-qs-title">Screen options</div>
+              <div className="tv-qs-list">{children}</div>
+              <details className="tv-qs-more">
+                <summary>Look and text size</summary>
+                <div className="mt-3 text-[#11100f]"><ComfortSettings /></div>
+              </details>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 function TbToggle({ on, icon, label, hint, onClick }: { on: boolean; icon: IconName; label: string; hint: string; onClick: () => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} className={`tb-pill tb-toggle ${on ? 'is-on' : 'is-off'}`} onClick={onClick} title={`${hint}: ${on ? 'on' : 'off'}`} aria-label={`${hint}: ${on ? 'on' : 'off'}`}>

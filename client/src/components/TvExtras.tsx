@@ -206,7 +206,7 @@ function Switch({ on, onClick, icon, title, text, disabled }: { on: boolean; onC
 export function VarietyPanel({ view, act, isHost }: { view: ClientView; act: Act; isHost: boolean }) {
   const room = view.room;
   const rules = room.rules;
-  const v = rules.variety;
+  const v = rules.variety ?? { twists: false, decoy: false, junior: false };
   const [squad, setSquad] = useState(room.squadName);
   useEffect(() => setSquad(room.squadName), [room.squadName]);
   const set = (patch: Partial<Rules>) => act({ type: 'updateRules', rules: patch });

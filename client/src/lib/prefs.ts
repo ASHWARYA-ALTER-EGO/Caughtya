@@ -9,6 +9,8 @@ const DEFAULTS = {
   'sy.contrast': 'off',
   'sy.easy': 'on',
   'sy.map': 'classic',
+  /** Glowing coloured route lines over the map. Off by default: the map's own printed routes read better. */
+  'sy.routes': 'off',
 } as const;
 
 export type PrefKey = keyof typeof DEFAULTS;

@@ -479,6 +479,7 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
   { tokens, options, from, selected, onSelect, explore = false, highlight, trail, locateStation, className = '', extraControls, touch = false, display, cover = false, pings, marks, possible, moveDuration = 0.6, bare = false, insets, zone },
   ref,
 ) {
+  const glow = usePref('sy.routes')[0] === 'on';
   const disp: DisplaySettings = { ...DEFAULT_DISPLAY, ...display, transports: { ...DEFAULT_DISPLAY.transports, ...(display?.transports ?? {}) } };
   const [theme] = usePref('sy.theme');
   const [easyPref] = usePref('sy.easy');
@@ -1052,7 +1053,7 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
       <div ref={layerRef} className="map-layer" style={{ width: W, height: H }}>
         <img src={night ? IMG_NIGHT : IMG_DAY} width={W} height={H} alt="" draggable={false} decoding="async" />
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
-          {(!PRINTED || disp.routeColors) && <RouteLayer illumination={disp.illumination && !PRINTED} visible={disp.transports} subdued={subdued} easy={easy} lite printed={PRINTED} />}
+          {(!PRINTED || (glow && disp.routeColors)) && <RouteLayer illumination={glow && disp.illumination && !PRINTED} visible={disp.transports} subdued={subdued} easy={easy} lite printed={PRINTED} />}
           {peek !== null && board.stations.get(peek) && (
             <g pointerEvents="none">
               <circle cx={board.stations.get(peek)!.x} cy={board.stations.get(peek)!.y} r={R + 14} fill="none" stroke="#ffffff" strokeWidth={7} />
@@ -1103,7 +1104,7 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
         </svg>
       </div>
 
-      <div className={insets ? "map-controls-row absolute inset-x-0 flex justify-center gap-1.5 px-2" : "absolute right-2 top-2 flex flex-col gap-1.5"} style={insets ? { bottom: insets.bottom + 2 } : undefined} onPointerDown={(e) => e.stopPropagation()}>
+      <div className={insets ? "map-controls-row absolute inset-x-0 flex justify-center gap-1.5 px-2" : "map-ctrls absolute right-2 top-2 flex flex-col gap-1.5"} style={insets ? { bottom: insets.bottom + 2 } : undefined} onPointerDown={(e) => e.stopPropagation()}>
         {!bare && <button className={btn} onClick={() => { haptic('zoom'); zoomCenter(1.45); }} aria-label="Zoom in" title="Zoom in"><Icon name="zoomIn" />{cap('Zoom in')}</button>}
         {!bare && <button className={btn} onClick={() => { haptic('zoom'); zoomCenter(1 / 1.45); }} aria-label="Zoom out" title="Zoom out"><Icon name="zoomOut" />{cap('Zoom out')}</button>}
         {!bare && <button className={btn} onClick={() => { interacted.current = false; intent.current = null; fit(true); }} aria-label="Fit map to screen" title="Fit to screen"><Icon name="fit" />{cap('Whole map')}</button>}

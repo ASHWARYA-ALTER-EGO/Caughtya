@@ -57,7 +57,7 @@ export default function Menu() {
           <div className="sy-slash" />
         </div>
 
-        <nav className="sy-stack" aria-label="Menu">
+        <nav className="sy-stack sy-side-l" aria-label="Play">
           {session && saved && (
             <Link to={where} className="sy-item sy-pink">
               <span className="sy-item-title">Continue the case</span>
@@ -97,6 +97,9 @@ export default function Menu() {
               </div>
             </form>
           )}
+        </nav>
+
+        <nav className="sy-stack sy-side-r" aria-label="More">
           <Link to="/learn" className="sy-item">
             <span className="sy-item-title">Practice game</span>
             <span className="sy-item-sub">Learn the ropes against the computer</span>

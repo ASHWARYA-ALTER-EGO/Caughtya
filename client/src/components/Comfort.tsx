@@ -134,7 +134,28 @@ export function ComfortSettings() {
           ]}
         />
       </div>
+      <RouteGlow />
       <SoundAndVibration />
+    </div>
+  );
+}
+
+/** Glowing coloured route lines over the map. Off by default. */
+export function RouteGlow() {
+  const [v, set] = usePref('sy.routes');
+  const on = v === 'on';
+  return (
+    <div>
+      <div className="eyebrow mb-1.5">Glowing route lines</div>
+      <Seg
+        label="Glowing route lines"
+        value={on ? 'on' : 'off'}
+        onChange={set}
+        options={[
+          ['off', 'Off'],
+          ['on', 'On'],
+        ]}
+      />
     </div>
   );
 }

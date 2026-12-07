@@ -3,6 +3,7 @@ import { ComfortButton } from './components/Comfort';
 import { GameContext, useGameProvider } from './socket';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Toasts } from './components/ui';
+import { CrashGuard } from './components/Crash';
 import { installGlobalSfx } from './lib/fun';
 import Landing from './pages/Landing';
 const Menu = lazy(() => import('./pages/Menu'));
@@ -41,6 +42,7 @@ export default function App() {
       )}
       <Toasts toasts={game.toasts} />
       <Suspense fallback={<div className="flex h-dvh items-center justify-center bg-[#0b3a26] text-lg font-black uppercase tracking-widest text-[#ffd600]">Loading…</div>}>
+      <CrashGuard resetKey={pathname}>
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/menu" element={<Menu />} />
@@ -53,6 +55,7 @@ export default function App() {
         <Route path="/watch/:code" element={<TV spectator />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </CrashGuard>
       </Suspense>
     </GameContext.Provider>
   );
