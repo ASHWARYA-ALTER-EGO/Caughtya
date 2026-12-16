@@ -12,6 +12,16 @@ The offline TV-and-phones game lives one folder up and is not changed by anythin
 | Big screen | TV shows the board and chase camera | Every player has the full board, round rail, Mr. X ticket log and an optional chase camera ("Follow the action" in More) |
 | Hosting | Your laptop on home Wi-Fi | A server on the internet with HTTPS |
 
+## How the shared room works
+- **Live settings.** The host changes the map, rounds, clock, computer difficulty, privacy and chat in Host controls. Everybody's **Room settings** card updates at the same moment and flashes whichever setting moved.
+- **Ready up.** Each player taps **I am ready**. The host's Start button shows the tally and lights up when the room is ready; it is never locked, so one person who has wandered off cannot hold the table hostage. Starting early asks first. Any change to a setting clears everybody's ready, because you agreed to the old settings and not these.
+- **Vote out.** With three or more people, anyone can call a vote on somebody who has gone quiet. It carries on more than half of the others, lapses after 90 seconds, and never applies to the host or to a player in a running game. One vote each.
+- **Invite link.** `/join/ABC123?room=friday-night` — the room name rides along so the link reads like the game it opens, but only the code is used to find the room. Copy says **Copied**; Invite opens the phone's own share sheet.
+- **Game log.** Plain English, one line per thing that happened: down the side of the board on a laptop, behind the Log tab on a phone.
+- **The clock bar.** On somebody else's turn, a bar empties as their time runs out and says what happens when it does: skipped, extra time, or the game pauses. Being skipped is never a shock.
+- **Rematch.** One tap puts the same people into another game in the same room, with Mr. X passing to whoever has not had a turn at it.
+- **What you earned.** When a game ends, a signed-in player sees the experience, any level-up and any new unlocks, worked out by the server.
+
 ## Run it locally
 ```bash
 npm install
@@ -68,7 +78,9 @@ The server runs as a single instance: rooms live in memory and are saved to disk
 ## Checks
 ```bash
 npm test                      # unit and security tests
-npm run smoke                 # browser test, including chat and CSP violations
+npm run smoke                 # browser test: two players, chat, ready-up, start, pause, CSP
+npm run rooms                 # browser test: three players, live settings and a vote to kick
+npm run attack                # 29 hostile-client checks (needs BASE= a running server)
 SY_LOADTEST=1 PORT=3199 node server/dist/index.js     # then in another window:
 node scripts/loadtest.mjs 150 4 30                    # 150 rooms x 4 players
 node scripts/backup.mjs                               # copy saved rooms (run daily)
@@ -77,7 +89,7 @@ Last local result: 150 rooms / 600 players set up in 11 s, no failures, median r
 CI (`.github/workflows/online.yml`) runs type checks, tests, build, `npm audit` (high and critical fail) and the smoke test on every push, and pings a Render deploy hook on `main`.
 
 ## What is still on you before launch
-- **Name and art** (you said you will do this): rename in `client/src/lib/config.ts`, `index.html` and the images in `client/public`.
+- **Art.** The name is now Caughtya, which is yours. The board images in `client/public` are still the published game's, and a public site using them invites a takedown. Replace them before you announce.
 - **Legal:** fill in `VITE_CONTACT_EMAIL` and `VITE_OPERATOR_NAME`, the governing-law line in Terms, and have a lawyer read the privacy and terms pages. Check the log retention (30 days) matches your host.
 - **Services to sign up for:** a host with HTTPS (Render/Fly), Cloudflare in front of it, Turnstile keys, an uptime monitor (UptimeRobot on `/api/health`), a Discord or Slack webhook for alerts, optionally Redis (Upstash, Render Redis).
 - **One server only.** Rooms live in one process's memory, saved to disk and optionally copied to Redis. To restart without losing games that is fine; to run several servers at once needs shared room state, which is not built.

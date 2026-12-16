@@ -137,6 +137,8 @@ export interface PlayerPublic {
   frame?: string;
   trail?: string;
   title?: string;
+  /** Lobby ready-up: this player has said they are happy with the settings. Bots are always ready. */
+  ready?: boolean;
 }
 
 export interface DetectivePublic {

@@ -308,6 +308,7 @@ function PlayerRow({ p, isHost, act, order }: { p: PlayerPublic; isHost: boolean
         <div className="flex items-center gap-2 font-semibold">
           <span className="truncate">{p.name}</span>
           {p.bot && <span className="chip !py-0 text-xs">Bot</span>}
+          {p.ready && !p.bot && <Icon name="check" size={15} className="text-[#2ecc71]" label="ready" />}
           <ConnectionDot on={p.connected} />
         </div>
         <div className="text-xs text-slate">{!p.approved ? 'Waiting for approval' : p.role === 'mrx' ? 'Mr. X' : p.role === 'detective' ? 'Detective' : 'No role yet'}</div>

@@ -1,20 +1,42 @@
 import { useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import { BOT_LEVELS, MAP_OPTIONS, type ClientView } from '@sy/shared';
 import { Icon } from './icons';
-import { useGame } from '../socket';
+import { emitAck, useGame } from '../socket';
+import { haptic } from '../lib/haptics';
+import { fun } from '../lib/fun';
 
-export function inviteUrl(code: string): string {
-  return `${window.location.origin}/join/${code}`;
+/** The room name as something that can live in a web address: lowercase words joined by dashes. */
+export function slug(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+}
+
+/**
+ * The invite link. The room name rides along so the link reads like the game it opens
+ * ("/join/ABC123?room=friday-night"); only the code is ever used to find the room, so a name in a
+ * link somebody has edited changes nothing.
+ */
+export function inviteUrl(code: string, roomName?: string): string {
+  const s = roomName ? slug(roomName) : '';
+  return `${window.location.origin}/join/${code}${s ? `?room=${s}` : ''}`;
 }
 
 /** The invite link with Copy and Share buttons: the online replacement for the TV's QR code. */
 export function InviteBar({ code, roomName }: { code: string; roomName: string }) {
   const { toast } = useGame();
-  const url = inviteUrl(code);
+  const url = inviteUrl(code, roomName);
+  const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
-      toast('success', 'Link copied. Send it to your friends.');
+      setCopied(true);
+      haptic('success');
+      fun.pop();
+      setTimeout(() => setCopied(false), 1800);
     } catch {
       window.prompt('Copy this link', url);
     }
@@ -41,9 +63,21 @@ export function InviteBar({ code, roomName }: { code: string; roomName: string }
         <button className="btn btn-primary !px-3" onClick={share}>
           <Icon name="phone" size={18} /> Invite
         </button>
-        <button className="btn btn-outline !px-3" onClick={copy} aria-label="Copy invite link">
-          Copy link
-        </button>
+        <motion.button
+          className={`btn !px-3 ${copied ? 'btn-primary' : 'btn-outline'}`}
+          whileTap={{ scale: 0.94 }}
+          onClick={copy}
+          aria-label="Copy invite link"
+          aria-live="polite"
+        >
+          {copied ? (
+            <>
+              <Icon name="check" size={18} /> Copied
+            </>
+          ) : (
+            'Copy link'
+          )}
+        </motion.button>
       </div>
       <div className="mt-1 truncate text-xs font-semibold text-slate">{url.replace(/^https?:\/\//, '')}</div>
     </div>
@@ -99,13 +133,32 @@ export function HostControls({ view, meId }: { view: ClientView; meId: string })
     );
   }
 
-  const ready = room.players.length >= 2;
+  const enough = room.players.length >= 2;
+  const seated = room.players.filter((p) => !p.bot && p.approved);
+  const waiting = seated.filter((p) => !p.ready);
+  const allReady = seated.length > 0 && waiting.length === 0;
+  const start = () => act({ type: g ? 'restart' : 'start' }).then((r) => { if (r.ok && g) void act({ type: 'start' }); });
   return (
     <div className="grid gap-3">
       <div className="eyebrow">Host controls</div>
-      <button className="btn btn-primary !min-h-[56px] text-lg" disabled={!ready} onClick={() => act({ type: g ? 'restart' : 'start' }).then((r) => { if (r.ok && g) void act({ type: 'start' }); })}>
-        <Icon name="play" /> {ready ? 'Start the game' : 'Need at least 2 players'}
-      </button>
+      {/*
+        The button lights up once the room has readied up, but it is never locked: one person who has
+        wandered off must not be able to hold the whole room hostage. Starting early asks first.
+      */}
+      <motion.button
+        className={`btn !min-h-[56px] text-lg ${allReady ? 'btn-primary' : 'btn-outline'}`}
+        animate={allReady ? { scale: [1, 1.03, 1] } : { scale: 1 }}
+        transition={{ duration: 0.5 }}
+        whileTap={{ scale: 0.97 }}
+        disabled={!enough}
+        onClick={() => {
+          if (!allReady && waiting.length && !window.confirm(`${waiting.map((p) => p.name).join(', ')} ${waiting.length === 1 ? 'is' : 'are'} not ready yet. Start anyway?`)) return;
+          haptic('confirm');
+          void start();
+        }}
+      >
+        <Icon name="play" /> {!enough ? 'Need at least 2 players' : allReady ? 'Everyone is ready. Start!' : `Start (${seated.length - waiting.length} of ${seated.length} ready)`}
+      </motion.button>
       <p className="-mt-1 text-xs font-semibold text-slate">Mr. X is picked at random unless someone is chosen below. Empty seats can be filled with computer players.</p>
 
       <div className="grid grid-cols-2 gap-2">
@@ -183,6 +236,14 @@ export function HostControls({ view, meId }: { view: ClientView; meId: string })
 export function PlayerList({ view, meId, isHost }: { view: ClientView; meId: string; isHost: boolean }) {
   const { hostAction, toast } = useGame();
   const [reported, setReported] = useState<Set<string>>(new Set());
+  // Three people in the room is the smallest table where a majority means anything.
+  const canCallVote = view.room.players.filter((p) => !p.bot && p.approved).length >= 3;
+  const voting = new Set(view.room.kickVotes.map((v) => v.target));
+  const callVote = async (id: string) => {
+    haptic('tap');
+    const r = await emitAck('vote:kick', { playerId: id });
+    if (!r.ok) toast('error', r.error);
+  };
   const report = async (id: string) => {
     const { emitAck } = await import('../socket');
     const r = await emitAck('player:report', { playerId: id });
@@ -202,6 +263,12 @@ export function PlayerList({ view, meId, isHost }: { view: ClientView; meId: str
             {p.isHostPlayer && <span className="ml-1.5 text-xs font-extrabold uppercase text-brass-2">host</span>}
             {p.bot && <span className="ml-1.5 text-xs font-extrabold uppercase text-slate">computer</span>}
           </span>
+          {p.ready && !p.bot && <Icon name="check" size={15} className="text-[#2ecc71]" label="ready" />}
+          {canCallVote && p.id !== meId && !p.bot && !p.isHostPlayer && !voting.has(p.id) && (
+            <button className="text-xs font-bold uppercase text-taxi underline" onClick={() => void callVote(p.id)} aria-label={`Start a vote to remove ${p.name}`}>
+              Vote out
+            </button>
+          )}
           {p.id !== meId && !p.bot && !reported.has(p.id) && (
             <button className="text-xs font-bold underline" onClick={() => report(p.id)} aria-label={`Report ${p.name}`}>
               Report

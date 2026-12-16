@@ -100,7 +100,7 @@ try {
   const code = await host.evaluate(() => document.querySelector('.display')?.textContent?.trim() ?? '');
   const codeFromPage = (await text(host)).match(/\/join\/([a-z0-9]{6})/i)?.[1]?.toUpperCase() ?? '';
   check('invite link shows the room code', codeFromPage.length === 6, codeFromPage);
-  check('host sees host controls', (await text(host)).includes('start the game') || (await text(host)).includes('need at least 2'));
+  check('host sees host controls', (await text(host)).includes('host controls') && (await text(host)).includes('need at least 2'));
 
   // 3. A friend joins by link
   const friend = await friendCtx.newPage();
@@ -123,10 +123,16 @@ try {
   await sleep(800);
   check('friend receives the chat message', (await text(friend)).includes('hello from the host'));
 
-  // 4. Host adds a computer detective and starts
+  // 4. Everybody readies up, then the host adds a computer detective and starts
+  check('friend can ready up', await click(friend, 'I am ready'));
+  await sleep(600);
+  check('host sees the friend is ready', (await text(host)).includes('1 of 2 ready'));
+  check('host readies up', await click(host, 'I am ready'));
+  await sleep(600);
+  check('start button lights up when everyone is ready', (await text(host)).includes('everyone is ready'));
   await click(host, '+ Computer detective');
   await sleep(500);
-  check('host starts the game', await click(host, 'Start the game'));
+  check('host starts the game', await click(host, 'Everyone is ready. Start!'));
   await host.waitForFunction(() => document.body.innerText.toLowerCase().includes('round'), { timeout: 15000 }).catch(() => {});
   await sleep(2500);
   check('host sees the game screen', (await text(host)).includes('round') || (await text(host)).includes('chase'));

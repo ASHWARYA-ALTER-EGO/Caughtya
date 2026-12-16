@@ -36,6 +36,20 @@ export interface RoomPublicView {
   isPublic: boolean;
   /** Everybody-chat for this room. Off by default in public rooms. */
   chatEnabled: boolean;
+  /** Vote-kicks under way, so every screen can show the same tally. Empty almost all of the time. */
+  kickVotes: KickVote[];
+}
+
+/** A running vote to remove somebody who has gone quiet. */
+export interface KickVote {
+  /** The player the room is voting on. */
+  target: string;
+  /** Who has voted so far. */
+  by: string[];
+  /** Votes needed to carry it: more than half of the other people in the room. */
+  needed: number;
+  /** When the vote lapses if it has not carried by then. */
+  endsAt: number;
 }
 
 export type Identity = { kind: 'host' } | { kind: 'player'; playerId: string } | { kind: 'spectator' };
@@ -138,6 +152,10 @@ export interface ClientToServerEvents {
   'team:say': (p: { text: string; ping?: number }, ack: Ack) => void;
   /** The player has finished the role card and starting-station draw. Computer players wait for everyone. */
   'player:ready': (ack: Ack) => void;
+  /** Lobby ready-up: tell the room you are happy with the settings as they stand. */
+  'lobby:ready': (p: { ready: boolean }, ack: Ack) => void;
+  /** Start or back a vote to remove a player who has gone quiet. One vote each.*/
+  'vote:kick': (p: { playerId: string }, ack: Ack) => void;
   'team:mark': (p: { station: number; mark: TeamMark | null }, ack: Ack) => void;
   spectate: (p: { code: string }, ack: Ack) => void;
 }

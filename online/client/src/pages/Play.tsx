@@ -21,13 +21,14 @@ import { RulesGuide } from '../components/RulesGuide';
 import { ClockRing, turnTotal } from '../components/Timer';
 import { TicketTrail } from '../components/TicketTrail';
 import { HostControls, InviteBar, PlayerList, RoomChat, RoundRail } from '../components/Online';
+import { AfkBar, cardStack, GameLog, KickVotes, ReadyBar, Rematch, SettingsBoard } from '../components/Lobby';
+import { Earned } from '../components/Earned';
 import { Link } from 'react-router-dom';
 import { ChaseOverlay, useChaseCamera } from '../components/ChaseCamera';
 import { ConnectionDot, Logo, Spinner, TicketCard } from '../components/ui';
 import { detectiveColor, playerName, TICKET_HELP, TICKET_ICON, TICKET_LABEL } from '../lib/format';
 import { playTransport, sfx, transportSfx } from '../lib/sound';
 import { useGame } from '../socket';
-import { EventLog } from './TV';
 
 type Tab = 'map' | 'tickets' | 'team' | 'log' | 'trail';
 
@@ -110,7 +111,7 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
             <button className="btn btn-primary mt-5" onClick={() => setRecapOpen(true)}>
               <Icon name="play" /> Replay, stats and awards
             </button>
-            {!isHost && <p className="mt-4 text-sm text-slate">Waiting for the host to start a new game.</p>}
+            <div className="mt-4 w-full max-w-md"><Rematch view={view} meId={meId} /></div>
             <Link to="/support" className="mt-3 text-sm font-bold underline">Enjoyed the game? Say thanks</Link>
           </>
         ) : !me.approved ? (
@@ -125,13 +126,17 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
         ) : (
           <p className="mt-2 text-slate">You are in. The host will give you a role.</p>
         )}
-        <div className="mt-6 grid w-full max-w-md gap-3">
+        <Earned />
+        <motion.div className="mt-6 grid w-full max-w-md gap-3" variants={cardStack} initial="initial" animate="animate">
           <InviteBar code={view.room.code} roomName={view.room.name} />
+          <KickVotes view={view} meId={meId} />
+          {!finished && <ReadyBar view={view} meId={meId} />}
+          <SettingsBoard view={view} />
           <PlayerList view={view} meId={meId} isHost={isHost} />
           <RoomChat view={view} meId={meId} />
           {isHost && <div className="panel p-3 text-left"><HostControls view={view} meId={meId} /></div>}
           {!isHost && !finished && !view.room.hostConnected && <p className="text-xs font-semibold text-slate">The host seems to be away. If they do not come back, the room passes to another player.</p>}
-        </div>
+        </motion.div>
       </div>
       {!finished && me.approved && (
         <ol className="mb-3 grid gap-2 border-[3px] border-line bg-night-2 p-3 text-left text-base font-bold" aria-label="How a turn works">
@@ -512,9 +517,22 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
           {game.turnDeadline !== null && <ClockRing deadline={game.turnDeadline} serverTime={view.serverTime} pausedAt={game.pausedAt} warning={room.rules.timer.warningSeconds} total={turnTotal(room.rules.timer, game.turn, game.mrx.doubleMoveInProgress, false)} label={myTurn ? 'your clock' : 'turn clock'} size={myTurn ? 60 : 46} sound={myTurn} />}
         </div>
         <RoundRail game={game} />
+        {/* Only worth showing for somebody else's turn: your own clock is the big ring above. */}
+        {!myTurn && <div className="mt-2"><AfkBar view={view} /></div>}
       </header>
 
-      <main className="relative min-h-0 flex-1">
+      <main className="relative flex min-h-0 flex-1">
+        {/*
+          On a laptop or a tablet there is room for the feed beside the board, which is where it
+          belongs: you can watch the chase and read what happened without leaving the map. On a phone
+          there is not, so it stays behind the Log tab.
+        */}
+        {tab === 'map' && (
+          <aside className="hidden w-72 shrink-0 border-r border-line bg-night-2 p-3 lg:block">
+            <GameLog view={view} className="h-full !border-0 !bg-transparent !p-0" />
+          </aside>
+        )}
+        <div className="relative min-h-0 flex-1">
         {(
           <div className="flex h-full flex-col">
             <div className="relative min-h-0 flex-1">
@@ -720,13 +738,14 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
         )}
 
         {tab === 'log' && (
-          <div className="h-full overflow-y-auto p-4 scrollbar-thin">
-            <EventLog events={game.events} players={room.players} limit={80} dark />
+          <div className="h-full p-4">
+            <GameLog view={view} className="h-full" />
           </div>
         )}
             </div>
           </div>
         )}
+        </div>
       </main>
 
       <nav className="grid shrink-0 grid-cols-4 border-t-[3px] border-ivory/80 bg-night-2 pb-[env(safe-area-inset-bottom)]" aria-label="Game menu">

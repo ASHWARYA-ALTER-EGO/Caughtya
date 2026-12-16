@@ -621,6 +621,46 @@ export function createApp(dataDir = dataDirDefault()) {
     );
 
     socket.on(
+      'lobby:ready',
+      guarded(async (p: { ready: boolean }) => {
+        const code = socket.data.code;
+        const room = code ? rooms.get(code) : undefined;
+        const id = socket.data.identity;
+        if (!room || id?.kind !== 'player') return fail('Join the room first');
+        const res = rooms.setLobbyReady(room, id.playerId, p?.ready !== false);
+        if (!res.ok) return fail(res.error);
+        await broadcast(room);
+        return { ok: true as const };
+      }),
+    );
+
+    socket.on(
+      'vote:kick',
+      guarded(async (p: { playerId: string }) => {
+        const code = socket.data.code;
+        const room = code ? rooms.get(code) : undefined;
+        const id = socket.data.identity;
+        if (!room || id?.kind !== 'player') return fail('Join the room first');
+        // One vote a few seconds per socket, so nobody can spray votes at every seat at once.
+        const now = Date.now();
+        if (now - (lastFx.get('vote') ?? 0) < 600) return fail('Slow down a little');
+        lastFx.set('vote', now);
+        const res = rooms.voteKick(room, id.playerId, String(p?.playerId ?? ''));
+        if (!res.ok) return fail(res.error);
+        if (res.carried) {
+          const gone = [...io.sockets.sockets.values()].filter((s) => s.data.code === room.code && s.data.identity?.kind === 'player' && s.data.identity.playerId === String(p.playerId));
+          for (const s of gone) {
+            s.emit('kicked');
+            s.leave(roomChannel(room.code));
+          }
+          io.to(roomChannel(room.code)).emit('toast', { kind: 'info', message: `${res.name} was voted out of the room.` });
+        }
+        await broadcast(room);
+        return { ok: true as const };
+      }),
+    );
+
+    socket.on(
       'team:mark',
       guarded(async (p: { station: number; mark: TeamMark | null }) => {
         const code = socket.data.code;

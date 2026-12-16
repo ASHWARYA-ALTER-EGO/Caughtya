@@ -44,7 +44,7 @@ check('server still healthy after HTTP abuse', await alive());
 const a = sock();
 await ready(a);
 const junk = [null, undefined, 0, 'x', [], {}, { name: {} }, { name: 'a'.repeat(100000) }, { name: '<script>alert(1)</script>' }, JSON.parse('{"__proto__":{"polluted":true}}'), { constructor: { prototype: { polluted: true } } }];
-for (const ev of ['quick:play', 'player:join', 'player:auth', 'player:move', 'host:action', 'chat:send', 'player:report', 'spectate']) {
+for (const ev of ['quick:play', 'player:join', 'player:auth', 'player:move', 'host:action', 'chat:send', 'player:report', 'spectate', 'lobby:ready', 'vote:kick', 'team:say', 'team:mark', 'player:react', 'player:double']) {
   for (const j of junk) {
     try {
       a.emit(ev, j, () => {});

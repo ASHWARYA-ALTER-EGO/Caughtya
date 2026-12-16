@@ -29,6 +29,7 @@ import {
   type EngineState,
   type HostAction,
   type Identity,
+  type KickVote,
   type MoveResult,
   type PlayerPublic,
   type Role,
@@ -63,6 +64,8 @@ export interface Player {
   prevUntil?: number;
   sockets: Set<string>;
   joinedAt: number;
+  /** Lobby ready-up: this player is happy with the settings as they stand. Cleared when a setting changes. */
+  lobbyReady?: boolean;
   /** Computer player: never connects, the server plays its turns. */
   bot?: boolean;
   color?: string;
@@ -132,6 +135,11 @@ export class RoomManager {
   private saveTimers = new Map<string, NodeJS.Timeout>();
   /** Players who finished the opening role card and draw, per game. Not saved: it only matters in the first seconds. */
   private readyPlayers = new Map<string, Set<string>>();
+  /**
+   * Running vote-kicks: room code, then the player being voted on. Deliberately not saved with the room.
+   * A vote is a thing of the moment, and one that outlived a server restart would be a nasty surprise.
+   */
+  private kickVotes = new Map<string, Map<string, { by: Set<string>; at: number }>>();
   /** Optional second copy of saved rooms (Redis). */
   mirror: RoomMirror | null = null;
 
@@ -557,9 +565,21 @@ export class RoomManager {
   }
 
   // ---------- host actions ----------
+  /** Host actions that change what people agreed to when they readied up. */
+  private static readonly UNREADYING: ReadonlySet<HostAction['type']> = new Set([
+    'updateRules', 'updateTimer', 'setMap', 'setSeason', 'setBotLevel', 'setPublic', 'assignRole', 'setOrder',
+  ]);
+
   hostAction(room: Room, action: HostAction): MoveResult {
     const res = this.applyHostAction(room, action);
-    if (res.ok) this.scheduleSave(room);
+    if (res.ok) {
+      if (RoomManager.UNREADYING.has(action.type)) this.clearLobbyReady(room);
+      if (action.type === 'start') {
+        this.clearLobbyReady(room);
+        this.kickVotes.delete(room.code);
+      }
+      this.scheduleSave(room);
+    }
     return res;
   }
 
@@ -852,6 +872,7 @@ export class RoomManager {
       ...(p.id === room.hostPlayerId ? { isHostPlayer: true } : {}),
       ...(p.color ? { color: p.color } : {}),
       ...(p.look ? { level: p.look.level, hat: p.look.hat, frame: p.look.frame, trail: p.look.trail, title: p.look.title } : {}),
+      ...(p.bot || p.lobbyReady ? { ready: true } : {}),
     }));
     return {
       code: room.code,
@@ -871,7 +892,96 @@ export class RoomManager {
       botLevel: room.botLevel,
       isPublic: room.isPublic,
       chatEnabled: room.chatEnabled,
+      kickVotes: this.kickVoteView(room),
     };
+  }
+
+  // ---------- ready-up and vote-kick ----------
+
+  /** Everybody in the room who is a real person, seated and let in: who the votes and the ready count are about. */
+  private humansIn(room: Room): Player[] {
+    return [...room.players.values()].filter((p) => !p.bot && p.approved);
+  }
+
+  /** Lobby ready-up. Returns false if this player cannot ready up at all. */
+  setLobbyReady(room: Room, playerId: string, ready: boolean): MoveResult {
+    const p = room.players.get(playerId);
+    if (!p) return { ok: false, error: 'No such player' };
+    if (!p.approved) return { ok: false, error: 'Wait for the host to let you in' };
+    if (room.game && room.game.phase !== 'finished') return { ok: false, error: 'The game has already started' };
+    p.lobbyReady = ready;
+    this.scheduleSave(room);
+    return { ok: true };
+  }
+
+  /** True when every seated person has readied up, so the host's Start button can light up. */
+  everyoneReady(room: Room): boolean {
+    const people = this.humansIn(room);
+    return people.length > 0 && people.every((p) => p.lobbyReady);
+  }
+
+  /** Clears ready-up for everybody. Called whenever a setting changes: you agreed to the old settings, not these. */
+  clearLobbyReady(room: Room) {
+    for (const p of room.players.values()) p.lobbyReady = false;
+  }
+
+  /** How long a vote stays open before it lapses. */
+  static readonly KICK_VOTE_MS = 90_000;
+
+  /** Votes needed: more than half of the other people in the room, and never fewer than two. */
+  private votesNeeded(room: Room, target: string): number {
+    const others = this.humansIn(room).filter((p) => p.id !== target).length;
+    return Math.max(2, Math.floor(others / 2) + 1);
+  }
+
+  /** The running votes, as every screen sees them. Lapsed votes are dropped here rather than on a timer. */
+  kickVoteView(room: Room): KickVote[] {
+    const open = this.kickVotes.get(room.code);
+    if (!open?.size) return [];
+    const now = Date.now();
+    const out: KickVote[] = [];
+    for (const [target, v] of [...open]) {
+      if (now - v.at > RoomManager.KICK_VOTE_MS || !room.players.has(target)) {
+        open.delete(target);
+        continue;
+      }
+      out.push({ target, by: [...v.by], needed: this.votesNeeded(room, target), endsAt: v.at + RoomManager.KICK_VOTE_MS });
+    }
+    if (!open.size) this.kickVotes.delete(room.code);
+    return out;
+  }
+
+  /**
+   * One player's vote to remove another. Starts the vote if nobody has called one yet. `carried` says the
+   * vote has just passed and the player has been removed, so the caller can tell the room.
+   */
+  voteKick(room: Room, voterId: string, targetId: string): ({ ok: true; carried: boolean; name: string } | { ok: false; error: string }) {
+    const voter = room.players.get(voterId);
+    const target = room.players.get(targetId);
+    if (!voter?.approved) return { ok: false, error: 'Wait for the host to let you in' };
+    if (!target) return { ok: false, error: 'No such player' };
+    if (target.id === voterId) return { ok: false, error: 'You cannot vote yourself out' };
+    if (target.bot) return { ok: false, error: 'Computer players are the host\'s to remove' };
+    if (target.id === room.hostPlayerId) return { ok: false, error: 'The host runs the room. Leave and start your own if you would rather.' };
+    if (this.humansIn(room).length < 3) return { ok: false, error: 'There are too few of you to vote somebody out' };
+
+    const open = this.kickVotes.get(room.code) ?? new Map<string, { by: Set<string>; at: number }>();
+    this.kickVotes.set(room.code, open);
+    this.kickVoteView(room); // drop anything that has lapsed before counting
+    const vote = open.get(targetId) ?? { by: new Set<string>(), at: Date.now() };
+    open.set(targetId, vote);
+    if (vote.by.has(voterId)) return { ok: false, error: 'You have already voted' };
+    vote.by.add(voterId);
+
+    if (vote.by.size < this.votesNeeded(room, targetId)) return { ok: true, carried: false, name: target.name };
+    // Carried. Removing a player mid-game would wreck it, so the vote only ever clears a lobby seat;
+    // during a game it stands as a message to the host, who can skip or end.
+    if (room.game && room.game.phase !== 'finished' && (room.game.mrxPlayerId === targetId || room.game.detectives[targetId]))
+      return { ok: true, carried: false, name: target.name };
+    room.players.delete(targetId);
+    open.delete(targetId);
+    this.scheduleSave(room);
+    return { ok: true, carried: true, name: target.name };
   }
 
   /** The exact payload one socket may see. The secret station is attached only for Mr. X's own sockets. */
