@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ComfortButton } from '../components/Comfort';
+import { levelFromXp } from '@sy/shared';
+import { useAccount } from '../lib/account';
+import { FrameRing, HatMark } from '../components/Unlockables';
 import { Icon } from '../components/icons';
 import { useGame } from '../socket';
 import { ROOM_CODE_LENGTH } from '@sy/shared';
@@ -120,6 +123,7 @@ export default function Landing() {
                 <Link to="/learn" className="action secondary" style={{ gridColumn: '1 / -1', minHeight: 54 }}>
                   <Icon name="detective" size={24} /> Learn to play: practice against the computer
                 </Link>
+                <PlayerCardLink />
               </div>
 
 
@@ -221,5 +225,28 @@ export default function Landing() {
       )}
       {note && <div className="toast show">{note}</div>}
     </div>
+  );
+}
+
+
+/** The way in to the player's own card: their level when signed in, an invitation when not. */
+function PlayerCardLink() {
+  const { account, loading } = useAccount();
+  if (loading) return null;
+  return (
+    <Link to="/account" className="action secondary" style={{ gridColumn: '1 / -1', minHeight: 54 }}>
+      {account ? (
+        <>
+          <FrameRing frame={account.loadout.frame} size={30}>
+            <HatMark hat={account.loadout.hat} size={18} />
+          </FrameRing>
+          {account.display} · Level {levelFromXp(account.xp)}
+        </>
+      ) : (
+        <>
+          <Icon name="hat" size={24} /> Make a player card: levels, unlocks and public rooms
+        </>
+      )}
+    </Link>
   );
 }

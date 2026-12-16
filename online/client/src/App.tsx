@@ -6,6 +6,7 @@ import { Toasts } from './components/ui';
 import { installGlobalSfx } from './lib/fun';
 import Landing from './pages/Landing';
 import { PrivacyNotice } from './components/Notice';
+import { AccountProvider } from './lib/account';
 const Privacy = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Privacy })));
 const Terms = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Terms })));
 const Safety = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Safety })));
@@ -16,6 +17,7 @@ const TV = lazy(() => import('./pages/TV'));
 const Join = lazy(() => import('./pages/Join'));
 const Play = lazy(() => import('./pages/Play'));
 const Practice = lazy(() => import('./pages/Practice'));
+const Account = lazy(() => import('./pages/Account'));
 
 export default function App() {
   const game = useGameProvider();
@@ -26,6 +28,7 @@ export default function App() {
   }, []);
   return (
     <GameContext.Provider value={game}>
+      <AccountProvider>
       {showComfort && (
         <div className="fixed right-3 top-3 z-30">
           <ComfortButton />
@@ -50,10 +53,12 @@ export default function App() {
         <Route path="/join/:code?" element={<Join />} />
         <Route path="/play" element={<Play />} />
         <Route path="/learn" element={<Practice />} />
+        <Route path="/account" element={<Account />} />
         <Route path="/watch/:code" element={<TV spectator />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </Suspense>
+      </AccountProvider>
     </GameContext.Provider>
   );
 }
