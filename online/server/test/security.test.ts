@@ -90,7 +90,7 @@ describe('chat', () => {
     b.close();
 
     const p = client();
-    const pub = await call<Made>(p, 'online:create', { name: 'Pub', isPublic: true });
+    const pub = await call<Made>(p, 'online:create', { name: 'Pub', isPublic: true, accountToken: await cardToken('chatpublic') });
     expect(pub.ok).toBe(true);
     const res = await call(p, 'chat:send', { text: 'hi' });
     expect(res.ok).toBe(false);
@@ -98,13 +98,21 @@ describe('chat', () => {
   });
 });
 
+/** Public rooms need a player card, so these tests make one first. */
+async function cardToken(username: string): Promise<string> {
+  const r = (await (
+    await fetch(`${url}/api/auth/signup`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username, password: 'public-room-player-1' }) })
+  ).json()) as { token: string };
+  return r.token;
+}
+
 describe('quick play', () => {
   it('puts a second stranger into the first public room', async () => {
     const a = client();
-    const first = await call<Made>(a, 'quick:play', { name: 'Solo' });
+    const first = await call<Made>(a, 'quick:play', { name: 'Solo', accountToken: await cardToken('quicksolo') });
     expect(first.ok).toBe(true);
     const b = client();
-    const second = await call<Made>(b, 'quick:play', { name: 'Newcomer' });
+    const second = await call<Made>(b, 'quick:play', { name: 'Newcomer', accountToken: await cardToken('quicknewcomer') });
     expect(second.ok).toBe(true);
     expect(second.code).toBe(first.code);
     await new Promise((r) => setTimeout(r, 2500)); // the lookup limiter was emptied by the previous test

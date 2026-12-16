@@ -52,6 +52,10 @@ export interface Player {
   role: Role | null;
   approved: boolean;
   token: string;
+  /** The signed-in account behind this seat, when there is one. Guests have none. */
+  accountId?: string;
+  /** A copy of the account's level and outfit, so the lobby draws it without a lookup per frame. */
+  look?: { level: number; hat: string; frame: string; trail: string; title: string };
   /** When the token was issued; tokens are replaced after 12 hours. */
   tokenAt?: number;
   /** The previous token stays valid for a few minutes so a second open tab is not logged out. */
@@ -838,6 +842,7 @@ export class RoomManager {
       ...(p.bot ? { bot: true } : {}),
       ...(p.id === room.hostPlayerId ? { isHostPlayer: true } : {}),
       ...(p.color ? { color: p.color } : {}),
+      ...(p.look ? { level: p.look.level, hat: p.look.hat, frame: p.look.frame, trail: p.look.trail, title: p.look.title } : {}),
     }));
     return {
       code: room.code,

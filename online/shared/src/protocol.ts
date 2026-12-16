@@ -118,16 +118,16 @@ export type Ack<T = {}> = (res: ({ ok: true } & T) | { ok: false; error: string 
 export interface ClientToServerEvents {
   'host:create': (p: { roomName?: string; mapId?: MapId; rules?: Partial<Rules>; seasonGames?: number }, ack: Ack<{ code: string; hostToken: string }>) => void;
   /** Online play: create a room and sit down in it as its host. */
-  'online:create': (p: { roomName?: string; name: string; avatar?: string; color?: string; mapId?: MapId; rules?: Partial<Rules>; isPublic?: boolean; captcha?: string }, ack: Ack<{ code: string; playerId: string; token: string }>) => void;
+  'online:create': (p: { roomName?: string; name: string; avatar?: string; color?: string; mapId?: MapId; rules?: Partial<Rules>; isPublic?: boolean; captcha?: string; accountToken?: string }, ack: Ack<{ code: string; playerId: string; token: string }>) => void;
   /** Join an open public room, or start one if none is waiting. */
-  'quick:play': (p: { name: string; avatar?: string; color?: string; captcha?: string }, ack: Ack<{ code: string; playerId: string; token: string }>) => void;
+  'quick:play': (p: { name: string; avatar?: string; color?: string; captcha?: string; accountToken?: string; code?: string }, ack: Ack<{ code: string; playerId: string; token: string }>) => void;
   'chat:send': (p: { text: string }, ack: Ack) => void;
   /** Flag a player for the host to review. */
   'player:report': (p: { playerId: string; reason?: string }, ack: Ack) => void;
   'host:auth': (p: { code: string; hostToken: string }, ack: Ack) => void;
   'host:action': (p: HostAction, ack: Ack) => void;
   'player:join': (
-    p: { code: string; name: string; avatar?: string; color?: string; requestedRole?: Role; oldToken?: string },
+    p: { code: string; name: string; avatar?: string; color?: string; requestedRole?: Role; oldToken?: string; accountToken?: string },
     ack: Ack<{ playerId: string; token: string }>,
   ) => void;
   'player:auth': (p: { code: string; playerId: string; token: string }, ack: Ack<{ token?: string }>) => void;

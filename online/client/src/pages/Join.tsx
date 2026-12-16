@@ -6,6 +6,7 @@ import { HatIcon } from '../components/Hat';
 import { Spinner } from '../components/ui';
 import { PopBackdrop } from '../components/Pop';
 import { emitAck, useGame } from '../socket';
+import { useAccount } from '../lib/account';
 import { SoundAndVibration } from '../components/Comfort';
 import { forgetProfile, loadProfile, saveProfile } from '../lib/profile';
 
@@ -13,6 +14,8 @@ export default function Join() {
   const { code: codeParam } = useParams();
   const nav = useNavigate();
   const { setSession, connected, toast, session } = useGame();
+  // Sent so a signed-in player's level and outfit follow them into the room.
+  const { token: accountToken } = useAccount();
   const [code, setCode] = useState((codeParam ?? '').toUpperCase());
   const saved = useMemo(loadProfile, []);
   const [name, setName] = useState(saved?.name ?? '');
@@ -38,7 +41,7 @@ export default function Join() {
   const join = async () => {
     if (busy) return;
     setBusy(true);
-    const r = await emitAck('player:join', { code, name, avatar, color, requestedRole: role, ...(session?.kind === 'player' && session.code === code ? { oldToken: session.token } : {}) });
+    const r = await emitAck('player:join', { code, name, avatar, color, requestedRole: role, accountToken, ...(session?.kind === 'player' && session.code === code ? { oldToken: session.token } : {}) });
     setBusy(false);
     if (!r.ok) return toast('error', r.error);
     saveProfile({ name, avatar, color, role });

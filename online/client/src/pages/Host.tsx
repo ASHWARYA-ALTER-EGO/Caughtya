@@ -7,6 +7,7 @@ import { Spinner } from '../components/ui';
 import { PopBackdrop } from '../components/Pop';
 import { ComfortButton } from '../components/Comfort';
 import { emitAck, useGame } from '../socket';
+import { useAccount } from '../lib/account';
 import { loadProfile, saveProfile } from '../lib/profile';
 import { Turnstile, captchaRequired } from '../components/Turnstile';
 
@@ -16,6 +17,8 @@ const TURN_PRESETS = [30, 45, 60, 90];
 export default function Host() {
   const nav = useNavigate();
   const { setSession, connected, toast } = useGame();
+  // Sent so a signed-in player's level and outfit follow them into the room.
+  const { token: accountToken } = useAccount();
   const saved = useMemo(loadProfile, []);
   const [name, setName] = useState(saved?.name ?? '');
   const [avatar, setAvatar] = useState<string>(saved?.avatar ?? AVATARS[Math.floor(Math.random() * AVATARS.length)]);
@@ -31,7 +34,7 @@ export default function Host() {
     setBusy(true);
     const base = defaultRules();
     const timer = { ...base.timer, detectiveSeconds: seconds, mrxSeconds: seconds, doubleMoveSeconds: seconds };
-    const r = await emitAck('online:create', { roomName: `${name.trim()}'s game`, name, avatar, color, mapId, rules: { timer }, isPublic, captcha });
+    const r = await emitAck('online:create', { roomName: `${name.trim()}'s game`, name, avatar, color, mapId, rules: { timer }, isPublic, captcha, accountToken });
     setBusy(false);
     if (!r.ok) return toast('error', r.error);
     saveProfile({ name, avatar, color });

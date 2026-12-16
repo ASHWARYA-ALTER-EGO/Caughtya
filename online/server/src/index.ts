@@ -286,6 +286,28 @@ export function createApp(dataDir = dataDirDefault()) {
       }
     };
 
+    /**
+     * Public rooms need an account. Guests are welcome in private rooms, but somebody dropped into a game
+     * with strangers should have a name that follows them, so a troll cannot come straight back under a
+     * new nickname. Returns the account, or the reason to refuse.
+     */
+    const publicSeat = (token: unknown): { ok: true; account: ReturnType<Accounts['session']> } | { ok: false; error: string } => {
+      const account = accounts.session(token);
+      if (!account) return { ok: false, error: 'Public rooms need a player card. Make one in a moment, it is free and needs no email.' };
+      return { ok: true, account };
+    };
+
+    /** Copies the account's level and outfit onto the seat, so every screen draws the same thing. */
+    const dressSeat = (room: Room, playerId: string, token: unknown) => {
+      const account = accounts.session(token);
+      if (!account) return;
+      const seat = room.players.get(playerId);
+      if (!seat) return;
+      seat.accountId = account.id;
+      const pub = accounts.public(account);
+      seat.look = { level: pub.level, hat: pub.loadout.hat, frame: pub.loadout.frame, trail: pub.loadout.trail, title: pub.loadout.title };
+    };
+
     const guarded =
       <P, R>(handler: (p: P) => R | Promise<R>) =>
       async (p: P, ack?: (r: R | { ok: false; error: string }) => void) => {
@@ -319,9 +341,14 @@ export function createApp(dataDir = dataDirDefault()) {
         const ip = socket.data.ip;
         if (!createLimit.take(ip)) return fail('You have made a lot of rooms. Please wait a little before making another.');
         const isPublic = p?.isPublic === true;
+        if (isPublic) {
+          const seat = publicSeat((p as { accountToken?: string })?.accountToken);
+          if (!seat.ok) return fail(seat.error);
+        }
         if (isPublic && !(await verifyCaptcha(p?.captcha, ip))) return fail('Please complete the check to make a public room.');
         const made = rooms.createOnline(p?.roomName, p?.name, p?.avatar, p?.color, p?.mapId, p?.rules, isPublic);
         if (!made.ok) return fail(made.error);
+        dressSeat(made.room, made.player.id, (p as { accountToken?: string })?.accountToken);
         attach(socket, made.room, { kind: 'player', playerId: made.player.id });
         await broadcast(made.room);
         return { ok: true as const, code: made.room.code, playerId: made.player.id, token: made.player.token };
@@ -330,13 +357,19 @@ export function createApp(dataDir = dataDirDefault()) {
 
     socket.on(
       'quick:play',
-      guarded(async (p: { name: string; avatar?: string; color?: string; captcha?: string }) => {
+      guarded(async (p: { name: string; avatar?: string; color?: string; captcha?: string; accountToken?: string; code?: string }) => {
         const ip = socket.data.ip;
         if (!joinLimit.take(ip)) return fail('Too many tries. Please wait a few minutes.');
-        const open = rooms.findQuickRoom();
+        const seat = publicSeat(p?.accountToken);
+        if (!seat.ok) return fail(seat.error);
+        // A code means they picked a room from the list rather than taking whatever is fullest.
+        const picked = typeof p?.code === 'string' ? rooms.get(p.code) : undefined;
+        if (typeof p?.code === 'string' && (!picked || !picked.isPublic || picked.game)) return fail('That game has already started or is gone. Pick another.');
+        const open = picked ?? rooms.findQuickRoom();
         if (open) {
           const r = rooms.join(open, p?.name, p?.avatar, null, p?.color);
           if (r.ok) {
+            dressSeat(open, r.player.id, p?.accountToken);
             attach(socket, open, { kind: 'player', playerId: r.player.id });
             sendChat(open, socket);
             await broadcast(open);
@@ -349,6 +382,7 @@ export function createApp(dataDir = dataDirDefault()) {
         if (!(await verifyCaptcha(p?.captcha, ip))) return fail('Please complete the check first.');
         const made = rooms.createOnline(`${String(p?.name ?? 'Player').slice(0, 20)}'s public game`, p?.name, p?.avatar, p?.color, undefined, undefined, true);
         if (!made.ok) return fail(made.error);
+        dressSeat(made.room, made.player.id, p?.accountToken);
         attach(socket, made.room, { kind: 'player', playerId: made.player.id });
         await broadcast(made.room);
         return { ok: true as const, code: made.room.code, playerId: made.player.id, token: made.player.token };
@@ -451,8 +485,14 @@ export function createApp(dataDir = dataDirDefault()) {
         if (!joinLimit.take(socket.data.ip)) return fail('Too many tries. Please wait a few minutes.');
         const room = rooms.get(p.code);
         if (!room) return fail('No room with that code');
+        // A public room always needs an account; a private one takes guests as well.
+        if (room.isPublic) {
+          const seat = publicSeat(p.accountToken);
+          if (!seat.ok) return fail(seat.error);
+        }
         const r = rooms.join(room, p.name, p.avatar, p.requestedRole, p.color, p.oldToken);
         if (!r.ok) return r;
+        dressSeat(room, r.player.id, p.accountToken);
         attach(socket, room, { kind: 'player', playerId: r.player.id });
         sendChat(room, socket);
         await broadcast(room);

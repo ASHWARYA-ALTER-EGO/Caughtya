@@ -131,6 +131,12 @@ export interface PlayerPublic {
   bot?: boolean;
   /** The player's own colour (a swatch from PLAYER_COLORS). */
   color?: string;
+  /** Set when this seat belongs to a signed-in account: their level and what they are wearing. */
+  level?: number;
+  hat?: string;
+  frame?: string;
+  trail?: string;
+  title?: string;
 }
 
 export interface DetectivePublic {
