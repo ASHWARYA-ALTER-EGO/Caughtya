@@ -16,8 +16,10 @@ The whole thing is one service: one container serves the web app, the API and th
 
 1. **New Project** then **Deploy from GitHub repo**, and pick your Caughtya repo.
 2. Railway creates a service and starts building the wrong thing: it looks at the top folder. Open the
-   service, go to **Settings** and set **Root Directory** to `online`. Railway then finds `online/railway.json`
-   and `online/Dockerfile` and builds the game.
+   service, go to **Settings** and set **Root Directory** to `online`. Railway then finds
+   and `online/Dockerfile` and builds the game. Railway has deprecated config files and newer
+   services cannot add one, so set these by hand in **Settings**: Healthcheck Path `/api/health`, timeout 120,
+   Restart Policy On Failure (10 retries), Serverless off, one replica.
 3. Still in **Settings**, under **Networking**, click **Generate Domain**. Railway gives you an address such as
    `chase-production.up.railway.app`. Copy it.
 4. Go to **Variables** and add:

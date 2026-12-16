@@ -7,6 +7,10 @@ COPY server/package.json server/
 COPY client/package.json client/
 RUN npm ci
 COPY . .
+# Baked into the web app while it builds. Hosts like Railway only pass a variable to the build if it is named here.
+ARG VITE_TURNSTILE_SITEKEY
+ARG VITE_OPERATOR_NAME
+ARG VITE_CONTACT_EMAIL
 RUN npm run build
 
 FROM node:22-alpine
@@ -19,7 +23,7 @@ COPY --from=build /app/client/dist ./client/dist
 RUN npm ci --omit=dev
 WORKDIR /app/server
 ENV CLIENT_DIST=/app/client/dist
-VOLUME /data
+# No VOLUME line: Railway refuses to build with one. Attach a volume at /data in the host's settings instead.
 EXPOSE 8080
 HEALTHCHECK CMD wget -qO- "http://127.0.0.1:${PORT}/api/health" || exit 1
 CMD ["node", "dist/index.js"]
