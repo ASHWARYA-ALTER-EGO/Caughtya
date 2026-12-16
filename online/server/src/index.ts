@@ -6,6 +6,8 @@ import { join, resolve, sep } from 'node:path';
 import { Server, type Socket } from 'socket.io';
 import { REACTIONS, ROOM_CODE_LENGTH, TAUNTS, type ChatMessage, type ClientToServerEvents, type FxReaction, type Identity, type ReactionKind, type ServerToClientEvents, type TeamMark, TeamMessage } from '@sy/shared';
 import { RoomManager, dataDirDefault, type Room } from './rooms.js';
+import { Accounts } from './accounts.js';
+import { mountAuth } from './auth-routes.js';
 import { CSP, IpLimiter, WindowLimiter, alert, cleanChat, clientIp, hashIp, verifyCaptcha } from './security.js';
 import { redisMirror } from './mirror.js';
 
@@ -92,6 +94,8 @@ export function createApp(dataDir = dataDirDefault()) {
     pingTimeout: 20_000,
   });
   const rooms = new RoomManager(dataDir);
+  // Accounts sit beside the rooms on the same disk, in their own file.
+  const accounts = new Accounts(join(dataDir, 'accounts'));
   // SY_LOADTEST=1 lifts the per-address limits so one test machine can pretend to be many players. Ignored in production.
   const L = process.env.SY_LOADTEST === '1' && process.env.NODE_ENV !== 'production' ? 1e6 : 1;
   const apiLimit = new IpLimiter(40 * L, 1 * L); // lookups: 40 at once, then 1 a second
@@ -117,8 +121,17 @@ export function createApp(dataDir = dataDirDefault()) {
     next();
   });
   app.get('/api/info', (_req, res) => {
-    res.json({ joinBase: joinBase(), rooms: rooms.rooms.size });
+    // Served at runtime rather than baked into the build, so the host can change the coffee link or the
+    // contact address with an environment variable instead of a rebuild.
+    res.json({
+      joinBase: joinBase(),
+      rooms: rooms.rooms.size,
+      supportUrl: process.env.SUPPORT_URL ?? '',
+      contactEmail: process.env.CONTACT_EMAIL ?? '',
+      accountsRequiredForPublic: true,
+    });
   });
+  mountAuth(app, accounts, apiLimit);
   app.get('/api/public-rooms', (req, res) => {
     if (!apiLimit.take(clientIp(req.headers, req.ip ?? ''), 2)) return res.status(429).json({ ok: false, error: 'Too many lookups. Slow down.' });
     res.json({ ok: true, rooms: rooms.listPublic().slice(0, 20) });
@@ -597,7 +610,7 @@ export function createApp(dataDir = dataDirDefault()) {
     socket.on('disconnect', () => leaveCurrent(socket));
   });
 
-  return { app, http, io, rooms };
+  return { app, http, io, rooms, accounts };
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
