@@ -8,6 +8,7 @@ import { REACTIONS, ROOM_CODE_LENGTH, TAUNTS, type ChatMessage, type ClientToSer
 import { RoomManager, dataDirDefault, type Room } from './rooms.js';
 import { Accounts } from './accounts.js';
 import { mountAuth } from './auth-routes.js';
+import { awardForGame } from './awards.js';
 import { CSP, IpLimiter, WindowLimiter, alert, cleanChat, clientIp, hashIp, verifyCaptcha } from './security.js';
 import { redisMirror } from './mirror.js';
 
@@ -132,6 +133,21 @@ export function createApp(dataDir = dataDirDefault()) {
     });
   });
   mountAuth(app, accounts, apiLimit);
+
+  /**
+   * Experience is given out here, once, the moment a game is recognised as finished. Everything counted
+   * comes from the finished game on the server, so a player cannot claim a win or a level they did not earn.
+   */
+  rooms.onGameFinished = (room, game) => {
+    const earned = awardForGame(room, game, accounts, rooms.boardOf(room));
+    for (const e of earned) {
+      const seat = room.players.get(e.playerId);
+      if (!seat) continue;
+      // Keep the look shown in the lobby in step with the new level.
+      if (seat.look) seat.look.level = e.level;
+      for (const sid of seat.sockets) io.to(sid).emit('account:earned', { xp: e.xp, level: e.level, levelUp: e.levelUp, newUnlocks: e.newUnlocks });
+    }
+  };
   app.get('/api/public-rooms', (req, res) => {
     if (!apiLimit.take(clientIp(req.headers, req.ip ?? ''), 2)) return res.status(429).json({ ok: false, error: 'Too many lookups. Slow down.' });
     res.json({ ok: true, rooms: rooms.listPublic().slice(0, 20) });

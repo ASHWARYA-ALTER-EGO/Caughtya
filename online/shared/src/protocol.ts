@@ -143,6 +143,8 @@ export interface ClientToServerEvents {
 }
 
 export interface ServerToClientEvents {
+  /** Sent to a signed-in player when a game they were in finishes, so the result screen can celebrate it. */
+  'account:earned': (p: { xp: number; level: number; levelUp: boolean; newUnlocks: string[] }) => void;
   view: (v: ClientView) => void;
   toast: (t: { kind: 'info' | 'error' | 'success'; message: string }) => void;
   kicked: () => void;

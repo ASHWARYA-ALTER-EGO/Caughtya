@@ -204,6 +204,9 @@ export class RoomManager {
     if (this.rooms.size) console.log(`Restored ${this.rooms.size} room(s) from disk`);
   }
 
+  /** Set by the server: called once when a game finishes, so accounts can be given their experience. */
+  onGameFinished?: (room: Room, game: EngineState) => void;
+
   /** Keep the game history in step with the game: add a record when a game finishes, drop it if that is undone. */
   private syncRecords(room: Room) {
     const g = room.game;
@@ -214,6 +217,12 @@ export class RoomManager {
       const finishedAt = g.events.length ? g.events[g.events.length - 1].at : Date.now();
       room.records.push(toRecord(toPublic(g), nameOf, finishedAt, this.boardOf(room)));
       if (room.records.length > 50) room.records.shift();
+      // Exactly once per finished game, and never again if the same game is loaded from disk.
+      try {
+        this.onGameFinished?.(room, g);
+      } catch (e) {
+        console.warn('could not award experience', (e as Error).message);
+      }
     } else if (g && g.startedAt) {
       const id = String(g.startedAt);
       room.records = room.records.filter((r) => r.id !== id);
