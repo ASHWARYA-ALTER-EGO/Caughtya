@@ -7,16 +7,22 @@ import { useCountdown } from './Timer';
 import { haptic } from '../lib/haptics';
 import { fun } from '../lib/fun';
 
-/** The springy entrance every lobby card shares, so the panels arrive as one piece of furniture. */
-export const cardIn = {
+/**
+ * The springy entrance every lobby card shares, so the panels arrive as one piece of furniture.
+ * Written as variants rather than as initial/animate props: a child that sets those itself opts out
+ * of its parent's stagger, and then the whole column lands in one lump.
+ */
+export const cardVariants = {
   initial: { opacity: 0, y: 14, scale: 0.97 },
-  animate: { opacity: 1, y: 0, scale: 1 },
+  animate: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring' as const, stiffness: 420, damping: 32, mass: 0.7 } },
   exit: { opacity: 0, y: -8, scale: 0.98 },
-  transition: { type: 'spring' as const, stiffness: 420, damping: 32, mass: 0.7 },
 };
 
-/** Staggers a column of cards in, one after another. */
-export const cardStack = { animate: { transition: { staggerChildren: 0.055 } } };
+/** Spread onto a card that animates on its own, outside a staggered column. */
+export const cardIn = { variants: cardVariants, initial: 'initial' as const, animate: 'animate' as const, exit: 'exit' as const };
+
+/** Put on the column: its cards then arrive one after another. */
+export const cardStack = { initial: 'initial' as const, animate: 'animate' as const, variants: { animate: { transition: { staggerChildren: 0.055 } } } };
 
 // ----------------------------------------------------------------------------------------------
 // READY-UP
@@ -51,7 +57,7 @@ export function ReadyBar({ view, meId }: { view: ClientView; meId: string }) {
   };
 
   return (
-    <motion.div {...cardIn} className="panel p-3 text-left">
+    <motion.div variants={cardVariants} className="panel p-3 text-left">
       <div className="flex items-center justify-between gap-2">
         <div className="eyebrow">Ready to play</div>
         <motion.div
@@ -143,7 +149,7 @@ export function SettingsBoard({ view }: { view: ClientView }) {
   }, [items]);
 
   return (
-    <motion.div {...cardIn} className="panel p-3 text-left">
+    <motion.div variants={cardVariants} className="panel p-3 text-left">
       <div className="eyebrow">Room settings</div>
       <dl className="mt-2 grid grid-cols-2 gap-1.5">
         {items.map((i) => (

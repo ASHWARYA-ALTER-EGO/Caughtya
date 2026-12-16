@@ -127,7 +127,7 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
           <p className="mt-2 text-slate">You are in. The host will give you a role.</p>
         )}
         <Earned />
-        <motion.div className="mt-6 grid w-full max-w-md gap-3" variants={cardStack} initial="initial" animate="animate">
+        <motion.div className="mt-6 grid w-full max-w-md gap-3" {...cardStack}>
           <InviteBar code={view.room.code} roomName={view.room.name} />
           <KickVotes view={view} meId={meId} />
           {!finished && <ReadyBar view={view} meId={meId} />}
@@ -774,7 +774,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
             )}
           </button>
         ))}
-        <button aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)} className={`flex flex-col items-center gap-0.5 py-2 text-[12px] font-extrabold uppercase ${moreOpen ? 'bg-brass text-[#1a1407]' : 'text-ivory'}`}>
+        <button aria-expanded={moreOpen} onClick={() => { haptic('toggle'); fun.whoosh(); setMoreOpen((o) => !o); }} className={`flex flex-col items-center gap-0.5 py-2 text-[12px] font-extrabold uppercase ${moreOpen ? 'bg-brass text-[#1a1407]' : 'text-ivory'}`}>
           <Icon name="settings" size={24} />
           More
         </button>
@@ -783,8 +783,30 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
       <AnimatePresence>
         {moreOpen && (
           <>
-            <motion.div key="more-bg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-40 bg-black/60" onClick={() => setMoreOpen(false)} />
-            <motion.div key="more" initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 60, opacity: 0 }} className="panel-dark fixed inset-x-0 bottom-0 z-50 max-h-[80dvh] overflow-y-auto rounded-t-2xl p-3 pb-6">
+            <motion.div key="more-bg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px]" onClick={() => setMoreOpen(false)} />
+            {/*
+              The sheet arrives on a spring and can be thrown back down with a thumb, the way a phone
+              sheet should. Dragging only goes downwards, and a flick counts as well as a long drag.
+            */}
+            <motion.div
+              key="more"
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', stiffness: 420, damping: 38, mass: 0.8 }}
+              drag="y"
+              dragDirectionLock
+              dragConstraints={{ top: 0, bottom: 0 }}
+              dragElastic={{ top: 0, bottom: 0.45 }}
+              onDragEnd={(_e, info) => {
+                if (info.offset.y > 120 || info.velocity.y > 650) {
+                  haptic('tap');
+                  setMoreOpen(false);
+                }
+              }}
+              className="panel-dark fixed inset-x-0 bottom-0 z-50 max-h-[80dvh] overflow-y-auto rounded-t-2xl p-3 pb-6"
+            >
+              <div className="mx-auto mb-2 h-1.5 w-11 rounded-full bg-ivory/35" aria-hidden />
               <div className="mb-2 flex items-center justify-between">
                 <div className="display text-2xl">More</div>
                 <button className="btn-icon !h-9 !w-9" aria-label="Close" onClick={() => setMoreOpen(false)}>
