@@ -22,11 +22,21 @@ npm test
 ```
 
 ## Put it online
+
+**Railway** (step by step: `../online-multiplayer/DEPLOY-RAILWAY.md`): deploy the repo, set the service's
+**Root Directory** to `online`, generate a domain, attach a volume at `/data`. `railway.json` pins the Docker
+build, the `/api/health` check and a single replica.
+
+**Any other Docker host** (Render, Fly.io, a VPS):
 1. Push this folder to a Git repo (it has a `Dockerfile` and `render.yaml`).
-2. On Render (or Fly.io, Railway, any Docker host) create a web service from it. HTTPS comes with the host.
+2. Create a web service from it. HTTPS comes with the host.
 3. Set `PUBLIC_URL` to your final address (for example `https://play.yourdomain.com`) and attach a custom domain.
 4. Keep a small disk mounted at `/data` so rooms survive restarts (`DATA_DIR=/data`).
-5. Optional: `ALLOWED_ORIGIN` (comma separated) to restrict cross-site connections.
+5. Set `ALLOWED_ORIGIN` (comma separated) to restrict cross-site connections.
+
+With neither `PUBLIC_URL` nor `ALLOWED_ORIGIN` set, the server uses the domain the host gives the container
+(`RAILWAY_PUBLIC_DOMAIN`, `RENDER_EXTERNAL_HOSTNAME`, `FLY_APP_NAME_DOMAIN`) for invite links *and* for the
+origin check, so a forgotten variable cannot leave game connections open to other websites.
 
 The server runs as a single instance: rooms live in memory and are saved to disk. Scale up the instance size, not the instance count.
 

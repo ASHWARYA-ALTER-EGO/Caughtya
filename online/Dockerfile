@@ -21,5 +21,5 @@ WORKDIR /app/server
 ENV CLIENT_DIST=/app/client/dist
 VOLUME /data
 EXPOSE 8080
-HEALTHCHECK CMD wget -qO- http://127.0.0.1:8080/api/health || exit 1
+HEALTHCHECK CMD wget -qO- "http://127.0.0.1:${PORT}/api/health" || exit 1
 CMD ["node", "dist/index.js"]

@@ -20,7 +20,29 @@ type IoServer = Server<ClientToServerEvents, ServerToClientEvents, {}, SocketDat
 type IoSocket = Socket<ClientToServerEvents, ServerToClientEvents, {}, SocketData>;
 
 const PORT = Number(process.env.PORT ?? 3001);
-const PUBLIC_URL = process.env.PUBLIC_URL?.replace(/\/$/, '');
+/**
+ * Our own address on the internet. PUBLIC_URL wins; otherwise Railway, Render and Fly each tell the container
+ * the domain they gave it, so a deploy works before anything is configured by hand.
+ */
+export function publicOrigin(): string | undefined {
+  const set = process.env.PUBLIC_URL?.trim();
+  if (set) return set.replace(/\/$/, '');
+  const domain = (process.env.RAILWAY_PUBLIC_DOMAIN ?? process.env.RENDER_EXTERNAL_HOSTNAME ?? process.env.FLY_APP_NAME_DOMAIN ?? '').trim().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+  return domain ? `https://${domain}` : undefined;
+}
+
+/**
+ * Which websites may open a game connection. ALLOWED_ORIGIN wins. If it is not set but the host told us our
+ * own https address, only that address is allowed: a forgotten variable must never leave the server open to
+ * every other site on the internet. Returns null only for local play, where anything goes.
+ */
+export function allowedOrigins(): string[] | null {
+  const listed = process.env.ALLOWED_ORIGIN?.split(',').map((o) => o.trim().replace(/\/$/, '')).filter(Boolean);
+  if (listed?.length) return listed;
+  const own = publicOrigin();
+  if (own?.startsWith('https://')) return [own];
+  return null;
+}
 const CLIENT_DIST = process.env.CLIENT_DIST ?? resolve(process.cwd(), '..', 'client', 'dist');
 
 /** Pick the address phones can actually reach: prefer Wi-Fi/Ethernet adapters, avoid VMware/Hyper-V/WSL/hotspot ones. LAN_IP overrides. */
@@ -48,7 +70,8 @@ export function lanAddress(): string | null {
 }
 
 export function joinBase(): string {
-  if (PUBLIC_URL) return PUBLIC_URL;
+  const own = publicOrigin();
+  if (own) return own;
   const lan = lanAddress();
   return `http://${lan ?? 'localhost'}:${PORT}`;
 }
@@ -57,11 +80,11 @@ export function createApp(dataDir = dataDirDefault()) {
   const app = express();
   const http = createServer(app);
   const io: IoServer = new Server(http, {
-    cors: { origin: process.env.ALLOWED_ORIGIN ? process.env.ALLOWED_ORIGIN.split(',') : true },
+    cors: { origin: allowedOrigins() ?? true },
     // In production, only pages served from our own address may open a game connection.
     allowRequest: (req, cb) => {
-      const allowed = process.env.ALLOWED_ORIGIN?.split(',').map((o) => o.trim()).filter(Boolean);
-      const origin = req.headers.origin;
+      const allowed = allowedOrigins();
+      const origin = req.headers.origin?.replace(/\/$/, '');
       cb(null, !allowed || !origin || allowed.includes(origin));
     },
     maxHttpBufferSize: 16 * 1024,
