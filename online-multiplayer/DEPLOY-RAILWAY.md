@@ -14,7 +14,7 @@ The whole thing is one service: one container serves the web app, the API and th
 
 ## Steps
 
-1. **New Project** then **Deploy from GitHub repo**, and pick your Scotland Yard repo.
+1. **New Project** then **Deploy from GitHub repo**, and pick your Caughtya repo.
 2. Railway creates a service and starts building the wrong thing: it looks at the top folder. Open the
    service, go to **Settings** and set **Root Directory** to `online`. Railway then finds `online/railway.json`
    and `online/Dockerfile` and builds the game.

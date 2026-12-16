@@ -95,7 +95,7 @@ export function createApp(dataDir = dataDirDefault()) {
     );
     app.get('*', (_req, res) => res.sendFile(join(CLIENT_DIST, 'index.html')));
   } else {
-    app.get('/', (_req, res) => res.type('text').send('Scotland Yard server is running. Start the client (npm run dev -w client) or build it.'));
+    app.get('/', (_req, res) => res.type('text').send('Caughtya server is running. Start the client (npm run dev -w client) or build it.'));
   }
 
   // ---------- helpers ----------
@@ -473,7 +473,7 @@ if (isMain || process.env.SY_START === '1') {
   process.on('SIGTERM', () => (flush(), process.exit(0)));
   process.on('exit', flush);
   http.listen(PORT, '0.0.0.0', () => {
-    console.log(`Scotland Yard server listening on http://localhost:${PORT}`);
+    console.log(`Caughtya server listening on http://localhost:${PORT}`);
     console.log(`Phones on this network can reach it at ${joinBase()}`);
     if (!existsSync(CLIENT_DIST)) console.log('Client build not found: in development run the Vite dev server too (npm run dev).');
   });

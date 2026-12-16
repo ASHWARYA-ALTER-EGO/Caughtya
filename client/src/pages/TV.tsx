@@ -133,7 +133,7 @@ function Lobby({ view, isHost, act }: { view: ClientView; isHost: boolean; act: 
     <div className="lb">
       <header className="lb-top">
         <HomeLink className="lb-brand">
-          Scotland <span>Yard</span>
+          Caught<span>ya</span>
         </HomeLink>
         <div className="lb-status">
           <ConnectionDot on={room.hostConnected} /> {isHost ? 'Hosting' : 'Watching'} {room.name}

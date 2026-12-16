@@ -1,5 +1,5 @@
 @echo off
-title Scotland Yard - starting
+title Caughtya - starting
 REM Double-click this to play. It builds the latest version of the game, starts the server on this laptop
 REM and opens the host screen. Phones on the same Wi-Fi join by scanning the QR code on the TV.
 cd /d "%~dp0"
@@ -14,14 +14,14 @@ if errorlevel 1 ( echo Build failed. Fix the error above, then run this again. &
 set PORT=3001
 echo.
 echo ============================================================
-echo  Scotland Yard is starting on port %PORT%.
+echo  Caughtya is starting on port %PORT%.
 echo  Keep this window open while you play. Close it to stop.
 echo  Host screen:  http://localhost:%PORT%/host
 echo  Phones:       scan the QR code on the TV (same Wi-Fi)
 echo ============================================================
 echo.
 start "" http://localhost:%PORT%/
-title Scotland Yard - running
+title Caughtya - running
 call npm start
 echo.
 echo The server stopped. Press any key to close.

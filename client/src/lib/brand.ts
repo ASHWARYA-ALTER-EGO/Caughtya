@@ -2,7 +2,7 @@
  * The game's name. To rename the game run `npm run rename -- "New Name"` from the project root (see RENAME.md);
  * it rewrites this line and the other places the name appears.
  */
-export const GAME_NAME = 'Scotland Yard';
+export const GAME_NAME = 'Caughtya';
 
 const cut = GAME_NAME.lastIndexOf(' ');
 /** The name split for the two-part headline: everything but the last word, then the last word. A one-word name has no first part. */

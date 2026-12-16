@@ -31,9 +31,9 @@ const SESSION_MS = SESSION_DAYS * 86_400_000;
 const MAX_SESSIONS = 12; // a phone, a laptop, a tablet, and room to spare
 
 export const USERNAME_RE = /^[a-z0-9_]{3,16}$/;
-const RESERVED = new Set(['admin', 'administrator', 'mod', 'moderator', 'system', 'server', 'host', 'root', 'support', 'help', 'official', 'staff', 'mrx', 'mr_x', 'scotlandyard', 'bot', 'null', 'undefined', 'anonymous', 'guest', 'me', 'you']);
+const RESERVED = new Set(['admin', 'administrator', 'mod', 'moderator', 'system', 'server', 'host', 'root', 'support', 'help', 'official', 'staff', 'mrx', 'mr_x', 'caughtya', 'bot', 'null', 'undefined', 'anonymous', 'guest', 'me', 'you']);
 /** Passwords so common that allowing them would be the same as allowing no password at all. */
-const COMMON = new Set(['password', 'password1', 'password123', '12345678', '123456789', '1234567890', 'qwertyui', 'qwerty123', 'iloveyou', 'letmein1', 'welcome1', 'abc12345', 'football', 'baseball', 'sunshine', 'princess', 'passw0rd', 'trustno1', 'monkey12', 'dragon12', 'scotlandyard', 'mrxmrxmrx']);
+const COMMON = new Set(['password', 'password1', 'password123', '12345678', '123456789', '1234567890', 'qwertyui', 'qwerty123', 'iloveyou', 'letmein1', 'welcome1', 'abc12345', 'football', 'baseball', 'sunshine', 'princess', 'passw0rd', 'trustno1', 'monkey12', 'dragon12', 'caughtya', 'mrxmrxmrx']);
 /** No 1, I, 0 or O: this gets read off a screen and typed back in by hand. */
 const RECOVERY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 

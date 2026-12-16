@@ -3,7 +3,7 @@
 # Full walkthrough: online-multiplayer/DEPLOY.md
 services:
   - type: web
-    name: scotland-yard-online
+    name: caughtya-online
     runtime: docker
     dockerfilePath: ./online/Dockerfile
     dockerContext: ./online
@@ -19,7 +19,7 @@ services:
         - online/**
     envVars:
       - key: PUBLIC_URL
-        sync: false # your https address, e.g. https://scotland-yard-online.onrender.com
+        sync: false # your https address, e.g. https://caughtya-online.onrender.com
       - key: ALLOWED_ORIGIN
         sync: false # the same address again; stops other websites opening game connections
       - key: DATA_DIR

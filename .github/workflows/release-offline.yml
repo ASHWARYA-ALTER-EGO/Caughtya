@@ -3,9 +3,9 @@ name: Release offline app
 # downloads repo. The source stays in this private repo.
 #
 # One-time setup:
-#   1. Create a public repo (for example "scotland-yard-downloads") that holds only a README.
+#   1. Create a public repo (for example "caughtya-downloads") that holds only a README.
 #   2. Create a fine-grained token with "Contents: read and write" on that repo only.
-#   3. Add it to THIS repo as the secret DOWNLOADS_TOKEN, and add a repo variable DOWNLOADS_REPO = youruser/scotland-yard-downloads.
+#   3. Add it to THIS repo as the secret DOWNLOADS_TOKEN, and add a repo variable DOWNLOADS_REPO = youruser/caughtya-downloads.
 on:
   push:
     tags: ['offline-v*']
@@ -46,4 +46,4 @@ jobs:
           REPO: ${{ vars.DOWNLOADS_REPO }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" dist/* --repo "$REPO" --title "Scotland Yard ${TAG#offline-}" --notes "Download the installer for your computer below. Windows: the .exe. Mac: the .dmg. Linux: the .AppImage."
+          gh release create "$TAG" dist/* --repo "$REPO" --title "Caughtya ${TAG#offline-}" --notes "Download the installer for your computer below. Windows: the .exe. Mac: the .dmg. Linux: the .AppImage."

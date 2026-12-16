@@ -1,10 +1,10 @@
 {
-  "name": "scotland-yard-offline",
-  "productName": "Scotland Yard",
+  "name": "caughtya-offline",
+  "productName": "Caughtya",
   "version": "1.0.0",
   "private": true,
-  "description": "Scotland Yard: play the hidden-movement board game with a TV and phones, no internet needed",
-  "author": "Scotland Yard",
+  "description": "Caughtya: play the hidden-movement board game with a TV and phones, no internet needed",
+  "author": "Caughtya",
   "license": "UNLICENSED",
   "main": "main.cjs",
   "scripts": {
@@ -19,15 +19,15 @@
     "esbuild": "^0.25.0"
   },
   "build": {
-    "appId": "com.example.scotlandyard.offline",
-    "productName": "Scotland Yard",
+    "appId": "com.example.caughtya.offline",
+    "productName": "Caughtya",
     "asar": true,
     "asarUnpack": ["app/**"],
     "files": ["main.cjs", "app/**", "LICENSE.txt"],
     "directories": { "output": "release" },
-    "win": { "target": ["nsis"], "artifactName": "ScotlandYard-Setup-${version}.${ext}" },
-    "mac": { "target": ["dmg"], "category": "public.app-category.board-games", "artifactName": "ScotlandYard-${version}.${ext}" },
-    "linux": { "target": ["AppImage"], "artifactName": "ScotlandYard-${version}.${ext}" },
+    "win": { "target": ["nsis"], "artifactName": "Caughtya-Setup-${version}.${ext}" },
+    "mac": { "target": ["dmg"], "category": "public.app-category.board-games", "artifactName": "Caughtya-${version}.${ext}" },
+    "linux": { "target": ["AppImage"], "artifactName": "Caughtya-${version}.${ext}" },
     "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "license": "LICENSE.txt" }
   }
 }

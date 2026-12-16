@@ -20,7 +20,7 @@ export function InviteBar({ code, roomName }: { code: string; roomName: string }
     }
   };
   const share = async () => {
-    const data = { title: 'Online Scotland Yard', text: `Join my game "${roomName}". Room code ${code}.`, url };
+    const data = { title: 'Caughtya', text: `Join my game "${roomName}". Room code ${code}.`, url };
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share(data);

@@ -264,7 +264,7 @@ export function PopBackdrop() {
 export function Wordmark() {
   return (
     <Link to="/" className="wm-collage" aria-label={`${GAME_NAME}, home`}>
-      Scotland <span>Yard</span>
+      Caught<span>ya</span>
     </Link>
   );
 }

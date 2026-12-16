@@ -195,7 +195,7 @@ export function createApp(dataDir = dataDirDefault()) {
     );
     app.get('*', (_req, res) => res.sendFile(join(CLIENT_DIST, 'index.html')));
   } else {
-    app.get('/', (_req, res) => res.type('text').send('Scotland Yard server is running. Start the client (npm run dev -w client) or build it.'));
+    app.get('/', (_req, res) => res.type('text').send('Caughtya server is running. Start the client (npm run dev -w client) or build it.'));
   }
 
   // Never show stack traces or internals to the outside, whatever NODE_ENV is.
@@ -705,7 +705,7 @@ if (isMain || process.env.SY_START === '1') {
   process.on('uncaughtException', (e) => {
     console.error('uncaughtException', e);
     flush();
-    void alert(`Online Scotland Yard crashed: ${e.message}`).finally(() => process.exit(1));
+    void alert(`Caughtya crashed: ${e.message}`).finally(() => process.exit(1));
   });
   process.on('unhandledRejection', (e) => {
     console.error('unhandledRejection', e);

@@ -1,11 +1,11 @@
-# Scotland Yard — TV + phones multiplayer
+# Caughtya — TV + phones multiplayer
 
-A complete, server-authoritative, browser-based implementation of the Ravensburger board game *Scotland Yard*.
+A complete, server-authoritative, browser-based implementation of the Ravensburger board game *Caughtya*.
 One laptop hosts the game and shows the board on a television; every player joins from their phone by scanning
 a QR code. Mr. X moves in secret, detectives coordinate in the open, and the server enforces every rule.
 
 ```
-scotland-yard/
+caughtya/
 ├── shared/   board graph (199 stations, 468 links), rules engine, socket protocol  (pure TypeScript, unit-tested)
 ├── server/   Node + Express + Socket.IO: rooms, roles, private/public views, reconnection, persistence
 └── client/   React + Vite + Tailwind + Framer Motion: landing, host/TV screen, lobby, phone dashboard, game over
@@ -93,8 +93,8 @@ undo restores a server-side snapshot and bumps the version so no client can repl
 
 ## Board data
 
-Station coordinates and the 468 links come from the AlexElvers/scotland-yard-data set (199 stations: taxi, bus,
-underground, ferry). It was cross-checked edge-by-edge against an independent transcription (binweg/ScotlandYard):
+Station coordinates and the 468 links come from the AlexElvers/caughtya-data set (199 stations: taxi, bus,
+underground, ferry). It was cross-checked edge-by-edge against an independent transcription (binweg/Caughtya):
 every bus, underground and ferry link agrees; the four taxi links that differ (32–33, 77–95, 184–196, 187–188)
 match the physical board. The board is rendered as SVG from this data, with an illustrated map (`client/public/board-art.webp`)
 is the board skin by default (blurred so its decorative numerals do not compete with the real stations; toggle with 🖼 on the TV). Its numbering is **not** used for game logic.

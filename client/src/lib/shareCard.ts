@@ -30,7 +30,7 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
 export function recapText(recap: Recap, game: PublicGameState, code: string): string {
   const t = recap.totals;
   return [
-    `Scotland Yard: ${recap.headline}.`,
+    `Caughtya: ${recap.headline}.`,
     `${t.rounds} rounds, ${t.revealsSeen} reveals, longest hidden streak ${t.hiddenStreak}, ${Math.max(1, Math.round(t.durationMs / 60000))} min.`,
     ...recap.awards.slice(0, 3).map((a) => `${a.title}: ${a.who || 'Mr. X'}`),
     `Room ${code}`,
@@ -60,7 +60,7 @@ export async function renderShareCard(recap: Recap, game: PublicGameState, opts:
 
   ctx.fillStyle = '#ecd299';
   ctx.font = `600 26px ${sans}`;
-  ctx.fillText('SCOTLAND YARD', 60, 84);
+  ctx.fillText('CAUGHTYA', 60, 84);
   ctx.fillStyle = '#8ea296';
   ctx.font = `500 24px ${sans}`;
   ctx.textAlign = 'right';

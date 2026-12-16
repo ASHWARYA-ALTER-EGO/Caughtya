@@ -13,7 +13,7 @@ import { Turnstile, captchaRequired } from '../components/Turnstile';
 
 const TURN_PRESETS = [30, 45, 60, 90];
 
-/** Online Scotland Yard: make a room and sit down in it. Friends join by link; there is no TV to set up. */
+/** Caughtya: make a room and sit down in it. Friends join by link; there is no TV to set up. */
 export default function Host() {
   const nav = useNavigate();
   const { setSession, connected, toast } = useGame();
@@ -57,7 +57,7 @@ export default function Host() {
         <ComfortButton />
       </div>
       <div className="pop-content mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 py-6">
-        <img src="/pop/logo.png" alt="Online Scotland Yard" className="h-20 w-auto self-start" draggable={false} />
+        <img src="/pop/logo.png" alt="Caughtya" className="h-20 w-auto self-start" draggable={false} />
         <h1 className="display mt-4 text-4xl text-white" style={{ textShadow: '4px 4px 0 var(--pop-pink)' }}>
           Start a game
         </h1>

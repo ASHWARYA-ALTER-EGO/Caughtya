@@ -1,4 +1,4 @@
-# Scotland Yard: 3 x 3 UI variation prompt
+# Caughtya: 3 x 3 UI variation prompt
 
 Use this with an image or UI design generator (Midjourney, Stitch, Figma AI, Galileo, Imagen and similar).
 Fill the two `[INSPIRATION]` slots with your reference images or notes, attach the snapshots from `docs/ui-snapshots`
@@ -10,7 +10,7 @@ PROMPTS at the end, one at a time, always pasting the SHARED BRIEF first.
 ## MASTER PROMPT (paste this whole block)
 
 Create a single presentation sheet containing a 3 x 3 grid of high-fidelity UI mockups for a digital version of the
-board game Scotland Yard (a hidden-traveller deduction game set in London). Columns are three different visual
+board game Caughtya (a hidden-traveller deduction game set in London). Columns are three different visual
 directions. Rows are three different screens. Every cell must show the same content in the same layout so the three
 directions can be compared side by side. Label each column header and each row label in small clean type above the
 grid. Flat, front-on screenshots only, no device frames, no perspective, no mockup scenery, 3:2 sheet, generous gutters,
@@ -40,7 +40,7 @@ every screen and must never be hidden behind large panels.
 ### THE THREE SCREENS (rows, top to bottom)
 
 **Row 1: TV shared board, live game, 1920 x 1080.**
-- Top bar: logo wordmark "Scotland Yard", room name "Friday night chase", a round strip of 24 numbered squares where
+- Top bar: logo wordmark "Caughtya", room name "Friday night chase", a round strip of 24 numbered squares where
   rounds 3, 8, 13, 18 and 24 are outlined as reveal rounds and round 4 is highlighted, then three icon buttons (settings,
   sound, full screen).
 - Left, about 70 percent of the width: the London board artwork filling the area edge to edge, with numbered station
@@ -88,7 +88,7 @@ One 3 x 3 sheet, labelled. Then, if possible, the nine cells as separate images 
 
 ## SHARED BRIEF (paste before each cell prompt if generating one at a time)
 
-Digital Scotland Yard: a London hidden-traveller board game played with one TV screen and one phone per player. The
+Digital Caughtya: a London hidden-traveller board game played with one TV screen and one phone per player. The
 London board illustration is the hero. Plain, readable, family-friendly UI for non-gamers. Custom line icons, no emoji, no
 sparkles, no neon bloom. Station discs are numbered 1 to 200. Transport is shown by colour and by line style: taxi solid
 yellow, bus dashed red or green, underground solid blue or dark red, ferry dotted cyan. Players: four coloured numbered

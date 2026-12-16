@@ -1,6 +1,6 @@
 # Deploy the online game on Render
 
-Render builds the game from your GitHub repo and gives it a free https address such as `https://scotland-yard-online.onrender.com`.
+Render builds the game from your GitHub repo and gives it a free https address such as `https://caughtya-online.onrender.com`.
 Every time you push changes to `online/` on the `main` branch, Render rebuilds and redeploys by itself.
 
 ## What you need
@@ -12,11 +12,11 @@ Every time you push changes to `online/` on the `main` branch, Render rebuilds a
 
 1. **Open Render** and sign in.
 2. Click **New** then **Blueprint**.
-3. **Connect GitHub** when asked and give Render access to your Scotland Yard repo (you can allow just that one repo).
-4. Pick the repo. Render finds `render.yaml` in the top folder and shows one service: `scotland-yard-online`.
+3. **Connect GitHub** when asked and give Render access to your Caughtya repo (you can allow just that one repo).
+4. Pick the repo. Render finds `render.yaml` in the top folder and shows one service: `caughtya-online`.
 5. It asks for two values. Leave them blank for now and click **Apply** (you fill them in at step 8, once you know your address).
 6. Wait for the first build, about 3 to 6 minutes. The log shows `Server listening on ...` and the status turns **Live**.
-7. Copy the address shown at the top of the service page, for example `https://scotland-yard-online.onrender.com`.
+7. Copy the address shown at the top of the service page, for example `https://caughtya-online.onrender.com`.
 8. Go to **Environment** on the service and set:
    - `PUBLIC_URL` to that address (no slash at the end). Invite links and QR codes use it.
    - `ALLOWED_ORIGIN` to the same address. Only your own site can then open game connections.

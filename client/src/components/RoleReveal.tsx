@@ -78,7 +78,7 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, onDone }: { is
           <div className="flex h-full flex-col items-center justify-center gap-3 text-slate">
             <Icon name="eye" size={44} />
             <div className="display text-2xl text-ivory">{seen ? 'Tap to look again' : 'Tap to see'}</div>
-            <div className="text-xs">Scotland Yard</div>
+            <div className="text-xs">Caughtya</div>
           </div>
         )}
       </motion.button>

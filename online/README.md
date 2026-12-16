@@ -1,4 +1,4 @@
-# Online Scotland Yard
+# Caughtya
 
 The online version of the game: everyone plays on their own phone or laptop, from anywhere. There is no TV and no shared laptop.
 The offline TV-and-phones game lives one folder up and is not changed by anything here.

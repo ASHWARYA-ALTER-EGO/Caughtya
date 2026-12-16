@@ -300,7 +300,7 @@ export class RoomManager {
     } while (this.rooms.has(code));
     const room: Room = {
       code,
-      name: sanitizeName(roomName, 'Scotland Yard', 40),
+      name: sanitizeName(roomName, 'Caughtya', 40),
       hostToken: token(),
       hostSockets: new Set(),
       spectatorSockets: new Set(),

@@ -1,4 +1,4 @@
-# Online Scotland Yard: one container serves the game and the web app.
+# Caughtya: one container serves the game and the web app.
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./

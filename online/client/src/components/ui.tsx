@@ -11,9 +11,9 @@ export function Logo({ size = 'md', tone = 'light' }: { size?: 'sm' | 'md' | 'lg
   const h = size === 'lg' ? 96 : size === 'sm' ? 38 : 58;
   return (
     <div className={`leading-none ${tone === 'dark' ? 'text-ivory' : 'text-ivory'}`}>
-      <img className="logo-img" src="/pop/logo.png" alt="Scotland Yard" style={{ height: h, width: 'auto' }} draggable={false} />
+      <img className="logo-img" src="/pop/logo.png" alt="Caughtya" style={{ height: h, width: 'auto' }} draggable={false} />
       <div className={`logo-text display ${cls}`}>
-        Scotland <span className="text-brass">Yard</span>
+        Caught<span className="text-brass">ya</span>
       </div>
     </div>
   );

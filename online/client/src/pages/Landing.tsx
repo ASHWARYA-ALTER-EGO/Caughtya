@@ -54,7 +54,7 @@ export default function Landing() {
       <div className="page">
         <header className="topbar">
           <div className="brand">
-            Online Scotland <span>Yard</span>
+            Caught<span>ya</span>
           </div>
           <div className="top-right">
             <div className="live">
@@ -73,7 +73,7 @@ export default function Landing() {
             <div className="copy">
               <div className="kicker">Case file 024 · The chase begins</div>
               <h1>
-                Scotland<span className="yard">Yard.</span>
+                Caught<span className="yard">ya.</span>
               </h1>
               <div className="slashed" />
               <p className="tagline">
@@ -152,7 +152,7 @@ export default function Landing() {
                 <div className="art-yellow" />
                 <img className="art-sky" alt="London skyline with Big Ben and the London Eye" src="/pop/intro-sky.jpg" draggable={false} />
                 <img className="art-detective" alt="Noir detective examining a city map with a magnifying glass" src="/pop/intro-detective.jpg" draggable={false} />
-                <div className="art-index">SCOTLAND YARD / 024</div>
+                <div className="art-index">CAUGHTYA / 024</div>
                 <div className="art-stamp">
                   Wanted
                   <br />
@@ -205,7 +205,7 @@ export default function Landing() {
         </main>
 
         <footer>
-          <span>Online Scotland Yard · <a href="/privacy" style={{ color: 'inherit' }}>Privacy &amp; cookies</a> · <a href="/terms" style={{ color: 'inherit' }}>Terms</a> · <a href="/safety" style={{ color: 'inherit' }}>Safety</a> · <a href="/support" style={{ color: 'inherit' }}>☕ Support</a></span>
+          <span>Caughtya · <a href="/privacy" style={{ color: 'inherit' }}>Privacy &amp; cookies</a> · <a href="/terms" style={{ color: 'inherit' }}>Terms</a> · <a href="/safety" style={{ color: 'inherit' }}>Safety</a> · <a href="/support" style={{ color: 'inherit' }}>☕ Support</a></span>
           <span>Hidden movement · Ticket economy · Scheduled reveals</span>
         </footer>
       </div>

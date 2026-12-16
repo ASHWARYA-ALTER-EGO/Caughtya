@@ -31,7 +31,7 @@ export default function About() {
         <section className="panel mt-6 p-6">
           <h2 className="eyebrow !text-[12px] !text-[#00503a]">Where the idea comes from</h2>
           <p className="mt-2 text-lg leading-relaxed">
-            It is inspired by the 1983 board game <i>Scotland Yard</i>, published by Ravensburger, which won the Spiel des Jahres that year. One player is Mr. X, a fugitive who moves in secret across London and only shows himself every few rounds. The others are detectives who share a limited supply of taxi, bus and underground tickets and have to close the net together.
+            It is inspired by the 1983 board game <i>Caughtya</i>, published by Ravensburger, which won the Spiel des Jahres that year. One player is Mr. X, a fugitive who moves in secret across London and only shows himself every few rounds. The others are detectives who share a limited supply of taxi, bus and underground tickets and have to close the net together.
           </p>
           <p className="mt-3 text-base italic text-[#4a463d]">{GAME_NAME} is an independent, fan-made game. It is not made, licensed or endorsed by Ravensburger or anyone connected with the original.</p>
         </section>

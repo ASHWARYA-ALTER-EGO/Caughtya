@@ -115,7 +115,7 @@ export function Reel({ game, players, squad, onClose }: { game: PublicGameState;
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `scotland-yard-highlights.${(rec?.mimeType || '').includes('mp4') ? 'mp4' : 'webm'}`;
+        a.download = `caughtya-highlights.${(rec?.mimeType || '').includes('mp4') ? 'mp4' : 'webm'}`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -304,7 +304,7 @@ export function Reel({ game, players, squad, onClose }: { game: PublicGameState;
       g.font = '700 18px "DM Mono", monospace';
       g.fillStyle = 'rgba(255,249,237,0.7)';
       g.textAlign = 'right';
-      g.fillText('SCOTLAND YARD · HIGHLIGHT REEL', CW - 28, CH - 22);
+      g.fillText('CAUGHTYA · HIGHLIGHT REEL', CW - 28, CH - 22);
 
       // intro card
       if (t < INTRO) {

@@ -19,7 +19,7 @@ export default function Landing() {
     <div className="sy">
       <header className="sy-top">
         <HomeLink className="sy-brand">
-          Scotland <span>Yard</span>
+          Caught<span>ya</span>
         </HomeLink>
         <nav className="sy-nav" aria-label="Main">
           <Link to="/menu" className="sy-link">
@@ -46,7 +46,7 @@ export default function Landing() {
           <div>
             <div className="sy-kicker">London, after dark · The chase begins</div>
             <h1 className="sy-title">
-              Scotland <span>Yard.</span>
+              Caught<span>ya.</span>
             </h1>
             <div className="sy-slash" />
             <p className="sy-lede">

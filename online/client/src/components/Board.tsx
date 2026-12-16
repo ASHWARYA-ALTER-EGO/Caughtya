@@ -832,7 +832,7 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
   const cap = (t: string) => (easy || bare ? <span className="text-xs font-extrabold uppercase leading-none tracking-wide">{t}</span> : null);
 
   return (
-    <div ref={stageRef} className={`map-stage relative overflow-hidden ${className}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} role="application" aria-label="Scotland Yard board">
+    <div ref={stageRef} className={`map-stage relative overflow-hidden ${className}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} role="application" aria-label="Caughtya board">
       <div ref={layerRef} className="map-layer" style={{ width: W, height: H }}>
         <img src={night ? IMG_NIGHT : IMG_DAY} width={W} height={H} alt="" draggable={false} decoding="async" />
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>

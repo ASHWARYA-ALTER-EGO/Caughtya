@@ -1,8 +1,8 @@
 {
-  "name": "online-scotland-yard",
+  "name": "caughtya-online",
   "private": true,
   "version": "1.0.0",
-  "description": "Online Scotland Yard: play the hidden-movement chase game with friends from anywhere",
+  "description": "Caughtya: play the hidden-movement chase game with friends from anywhere",
   "workspaces": [
     "shared",
     "server",

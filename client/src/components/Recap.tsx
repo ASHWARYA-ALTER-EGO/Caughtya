@@ -335,7 +335,7 @@ function ShareTab({ recap, game, roomName, code }: { recap: RecapData; game: Pub
     };
   }, [recap, game, roomName, code]);
 
-  const file = blob ? new File([blob], `scotland-yard-${code}.png`, { type: 'image/png' }) : null;
+  const file = blob ? new File([blob], `caughtya-${code}.png`, { type: 'image/png' }) : null;
   const canShare = !!file && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
   const flash = (m: string) => {
     setMsg(m);
@@ -345,7 +345,7 @@ function ShareTab({ recap, game, roomName, code }: { recap: RecapData; game: Pub
     <div className="flex flex-col gap-3">
       <div className="overflow-hidden rounded-xl border border-brass/40 bg-night-2">{url ? <img src={url} alt="Shareable result card" className="w-full" /> : <div className="flex aspect-[4/5] items-center justify-center text-sm text-slate">Drawing the card...</div>}</div>
       <div className="flex flex-wrap gap-2">
-        <a className={`btn btn-primary ${blob ? '' : 'pointer-events-none opacity-50'}`} href={url ?? undefined} download={`scotland-yard-${code}.png`} onClick={(e) => burst(e.clientX, e.clientY, 24)}>
+        <a className={`btn btn-primary ${blob ? '' : 'pointer-events-none opacity-50'}`} href={url ?? undefined} download={`caughtya-${code}.png`} onClick={(e) => burst(e.clientX, e.clientY, 24)}>
           <Icon name="camera" /> Save image
         </a>
         {canShare && (

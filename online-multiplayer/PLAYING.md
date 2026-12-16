@@ -4,7 +4,7 @@ Copy the part below into your group chat, with your address filled in.
 
 ---
 
-**Scotland Yard: let's play tonight**
+**Caughtya: let's play tonight**
 
 1. Open **https://YOUR-ADDRESS** on your phone or laptop. Nothing to install. (If it is slow the first time, give it a minute: the server is waking up.)
 2. **One person hosts:** tap **Play online**, then **Create the room**. Choose the settings (or keep the usual ones) and share the invite link in the chat.

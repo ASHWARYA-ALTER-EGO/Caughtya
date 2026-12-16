@@ -1,5 +1,5 @@
 /** Everything you will want to change when you rename the game or set up your own accounts. */
-export const SITE_NAME = 'Online Scotland Yard';
+export const SITE_NAME = 'Caughtya';
 /** Where players write to you (privacy requests, reports, takedowns). Set VITE_CONTACT_EMAIL when you build. */
 export const CONTACT_EMAIL: string = (import.meta.env.VITE_CONTACT_EMAIL as string | undefined) || 'contact@example.com';
 /** Your Buy Me a Coffee (or Ko-fi, Patreon) page. Leave empty until you have one: the support page then says "coming soon". */

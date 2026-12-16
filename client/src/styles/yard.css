@@ -6,7 +6,7 @@
 @font-face{font-family:'Space Grotesk';font-weight:700;font-display:swap;src:url('../assets/fonts/space-grotesk-latin-700-normal.woff2') format('woff2')}
 @font-face{font-family:'DM Mono';font-weight:500;font-display:swap;src:url('../assets/fonts/dm-mono-latin-500-normal.woff2') format('woff2')}
 
-/* Scotland Yard paper-collage theme. Everything is scoped under .sy so other pages are untouched. */
+/* Caughtya paper-collage theme. Everything is scoped under .sy so other pages are untouched. */
 .sy{--ink:#11100f;--paper:#f1ecdf;--cream:#fff9ed;--yellow:#ffe500;--pink:#ff287f;min-height:100svh;display:flex;flex-direction:column;overflow-x:hidden;color:var(--ink);background:var(--paper) radial-gradient(rgba(23,21,19,.15) .6px,transparent .6px);background-size:5px 5px;font-family:'Space Grotesk',sans-serif}
 .sy *{box-sizing:border-box}
 .sy a{text-decoration:none;color:inherit}

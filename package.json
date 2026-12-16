@@ -1,8 +1,8 @@
 {
-  "name": "scotland-yard",
+  "name": "caughtya",
   "private": true,
   "version": "1.0.0",
-  "description": "Scotland Yard: TV + phones multiplayer board game",
+  "description": "Caughtya: TV + phones multiplayer board game",
   "workspaces": [
     "shared",
     "server",

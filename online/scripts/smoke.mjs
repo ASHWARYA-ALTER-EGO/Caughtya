@@ -1,4 +1,4 @@
-// Browser smoke test for Online Scotland Yard: one player creates a room, a friend joins by link, the host starts, then pauses and resumes.
+// Browser smoke test for Caughtya: one player creates a room, a friend joins by link, the host starts, then pauses and resumes.
 // Run with:  npm run smoke   (needs a built app: npm run build, and Chrome or Edge installed)
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
@@ -83,7 +83,7 @@ try {
   host.on('console', (m) => { if (/Content Security Policy|violates/i.test(m.text())) errors.push('CSP: ' + m.text().slice(0, 160)); });
   await host.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   await host.goto(BASE, { waitUntil: 'networkidle2' });
-  check('home screen names the online game', (await text(host)).includes('online scotland'));
+  check('home screen names the game', (await text(host)).includes('caughtya'));
   check('welcome notice asks for agreement', (await text(host)).includes('agree and play'));
   await dismissNotice(host);
   await host.goto(`${BASE}/privacy`, { waitUntil: 'networkidle2' });

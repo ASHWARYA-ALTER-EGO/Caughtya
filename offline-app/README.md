@@ -1,4 +1,4 @@
-# Scotland Yard: offline desktop app
+# Caughtya: offline desktop app
 
 A small desktop app (Electron) around the offline game. Players install it, double-click, and the host screen opens.
 Phones on the same Wi-Fi scan the QR code. No Node, no internet, no source code to see.

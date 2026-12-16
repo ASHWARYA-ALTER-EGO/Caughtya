@@ -1,4 +1,4 @@
-name: Online Scotland Yard CI
+name: Caughtya CI
 on:
   push:
     paths: ['online/**', '.github/workflows/online.yml']

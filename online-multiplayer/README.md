@@ -1,6 +1,6 @@
 # Online multiplayer: start here
 
-This folder is the guide for putting Scotland Yard on the internet so friends can play from anywhere, each on their own phone or laptop.
+This folder is the guide for putting Caughtya on the internet so friends can play from anywhere, each on their own phone or laptop.
 The game code itself lives in [`../online`](../online). Nothing here changes the TV-and-phones game in the main folder.
 
 | File | What it is for |

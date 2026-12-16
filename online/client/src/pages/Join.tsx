@@ -65,7 +65,7 @@ export default function Join() {
     <div className="pop pop-page">
       <PopBackdrop />
       <div className="pop-content mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 py-6">
-        <img src="/pop/logo.png" alt="Scotland Yard" className="h-20 w-auto self-start" draggable={false} />
+        <img src="/pop/logo.png" alt="Caughtya" className="h-20 w-auto self-start" draggable={false} />
         {roomInfo ? (
           <p className="mt-3 inline-block self-start border-[3px] border-[#11100f] bg-[#ffe500] px-3 py-1 text-sm font-extrabold uppercase shadow-[4px_4px_0_#11100f]">
             {roomInfo.name} · {roomInfo.players} player{roomInfo.players === 1 ? '' : 's'}

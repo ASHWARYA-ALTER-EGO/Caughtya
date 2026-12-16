@@ -32,7 +32,7 @@ Already built in: server-checked moves, Mr. X's position sent only to Mr. X, rat
 - [ ] Your own domain, ideally behind Cloudflare
 - [ ] Uptime monitor (UptimeRobot on `/api/health`) and crash alerts (`ALERT_WEBHOOK_URL`)
 - [ ] Optional: Redis copy of rooms (`REDIS_URL`, e.g. Upstash free tier)
-- [ ] The game name and artwork: "Scotland Yard" is a published board game's name. For a public site, rename it and use your own art (`online/client/src/lib/config.ts`, `index.html`, `client/public`). See `../online/README.md`, "What is still on you before launch"
+- [ ] The game name and artwork: "Caughtya" is a published board game's name. For a public site, rename it and use your own art (`online/client/src/lib/config.ts`, `index.html`, `client/public`). See `../online/README.md`, "What is still on you before launch"
 - [ ] An outside security review if it gets real traffic
 
 ## 5. Keeping it running

@@ -1,7 +1,7 @@
-# One-click deploy on Render (https://render.com). Free HTTPS and a domain like online-scotland-yard.onrender.com.
+# One-click deploy on Render (https://render.com). Free HTTPS and a domain like caughtya.onrender.com.
 services:
   - type: web
-    name: online-scotland-yard
+    name: caughtya
     runtime: docker
     plan: starter          # a small paid plan keeps the server awake and gives a disk for saved rooms
     healthCheckPath: /api/health

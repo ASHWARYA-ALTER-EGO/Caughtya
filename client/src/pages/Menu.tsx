@@ -34,7 +34,7 @@ export default function Menu() {
     <div className="sy">
       <header className="sy-top">
         <HomeLink className="sy-brand">
-          Scotland <span>Yard</span>
+          Caught<span>ya</span>
         </HomeLink>
         <Link to="/" className="sy-link">
           Back

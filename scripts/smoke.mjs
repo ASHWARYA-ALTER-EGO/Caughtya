@@ -74,7 +74,7 @@ try {
 
   // 1. Home screen and host setup
   await tv.goto(BASE, { waitUntil: 'networkidle2' });
-  check('home screen shows the title', (await text(tv)).includes('scotland'));
+  check('home screen shows the title', (await text(tv)).includes('caughtya'));
   check('home screen has a Play button', (await text(tv)).includes('play'));
   await tv.goto(`${BASE}/host`, { waitUntil: 'networkidle2' });
   check('setup offers 45 second turns', await tv.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim().toLowerCase() === '45 sec' && b.getAttribute('aria-checked') === 'true')));

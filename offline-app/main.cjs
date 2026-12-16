@@ -1,4 +1,4 @@
-// Desktop wrapper: starts the Scotland Yard server on this computer and shows the host screen in a window.
+// Desktop wrapper: starts the Caughtya server on this computer and shows the host screen in a window.
 // Phones on the same Wi-Fi join by scanning the QR code, exactly like the browser version.
 const { app, BrowserWindow, dialog, shell, Menu } = require('electron');
 const { spawn } = require('node:child_process');
@@ -65,7 +65,7 @@ function startServer() {
   server.on('exit', (code) => {
     server = null;
     if (!app.isQuitting) {
-      dialog.showErrorBox('Scotland Yard', 'The game server stopped unexpectedly (code ' + code + '). Please start the app again.');
+      dialog.showErrorBox('Caughtya', 'The game server stopped unexpectedly (code ' + code + '). Please start the app again.');
       app.quit();
     }
   });
@@ -78,7 +78,7 @@ async function createWindow() {
     minWidth: 900,
     minHeight: 600,
     backgroundColor: '#11100f',
-    title: 'Scotland Yard',
+    title: 'Caughtya',
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
@@ -103,7 +103,7 @@ app.whenReady().then(async () => {
   try {
     await waitUp(port);
   } catch (e) {
-    dialog.showErrorBox('Scotland Yard', 'The game could not start. ' + e.message);
+    dialog.showErrorBox('Caughtya', 'The game could not start. ' + e.message);
     app.quit();
     return;
   }

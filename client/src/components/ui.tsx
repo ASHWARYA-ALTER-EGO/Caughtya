@@ -13,7 +13,7 @@ export function HomeLink({ children, className = '' }: { children: ReactNode; cl
     <Link
       to="/"
       className={`home-link ${className}`}
-      aria-label="Scotland Yard: go to the home screen"
+      aria-label="Caughtya: go to the home screen"
       onClick={(e) => {
         const p = window.location.pathname;
         if ((p.startsWith('/tv') || p.startsWith('/play') || p.startsWith('/watch')) && !window.confirm('Go to the home screen? The game keeps going, and you can come back to it from there.')) e.preventDefault();
@@ -29,9 +29,9 @@ export function Logo({ size = 'md', tone = 'light' }: { size?: 'sm' | 'md' | 'lg
   const h = size === 'lg' ? 96 : size === 'sm' ? 38 : 58;
   return (
     <HomeLink className={`block leading-none ${tone === 'dark' ? 'text-ivory' : 'text-ivory'}`}>
-      <img className="logo-img" src="/pop/logo.png" alt="Scotland Yard" style={{ height: h, width: 'auto' }} draggable={false} />
+      <img className="logo-img" src="/pop/logo.png" alt="Caughtya" style={{ height: h, width: 'auto' }} draggable={false} />
       <div className={`logo-text display ${cls}`}>
-        Scotland <span className="text-brass">Yard</span>
+        Caught<span className="text-brass">ya</span>
       </div>
     </HomeLink>
   );

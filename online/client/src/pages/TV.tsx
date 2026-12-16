@@ -127,7 +127,7 @@ function Lobby({ view, isHost, act }: { view: ClientView; isHost: boolean; act: 
       <div className="pop-content mx-auto grid min-h-full max-w-[1500px] gap-6 px-6 py-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       <div className="flex flex-col gap-5">
         <div className="flex items-center justify-between">
-          <img src="/pop/logo.png" alt="Scotland Yard" className="h-24 w-auto" draggable={false} />
+          <img src="/pop/logo.png" alt="Caughtya" className="h-24 w-auto" draggable={false} />
           <div className="flex items-center gap-2 border-[3px] border-[#11100f] bg-[#fffaf0] px-3 py-1.5 text-sm font-extrabold uppercase tracking-wide shadow-[4px_4px_0_#11100f]">
             <ConnectionDot on={room.hostConnected} /> {isHost ? 'Hosting' : 'Watching'} : {room.name}
           </div>

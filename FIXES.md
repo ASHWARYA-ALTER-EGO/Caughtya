@@ -1,4 +1,4 @@
-# Scotland Yard: fix list
+# Caughtya: fix list
 
 Status: ✅ done · 🔧 still to do · ⚠️ limit of the platform (cannot be fixed in the game)
 
