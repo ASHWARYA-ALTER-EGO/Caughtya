@@ -347,6 +347,26 @@ export function logLines(events: GameEvent[], players: PlayerPublic[]): Array<{ 
  * The running feed of what has happened, newest at the bottom. On a wide screen this sits down the
  * side of the board; on a phone it is the Log tab.
  */
+/** The latest happenings as a small card on the map. Tap it for the whole log. */
+export function LogPeek({ view, onOpen }: { view: ClientView; onOpen: () => void }) {
+  const game = view.room.game;
+  const lines = useMemo(() => (game ? logLines(game.events, view.room.players).filter((l) => l.text) : []), [game?.events, view.room.players]);
+  const last = lines.slice(-2);
+  if (!last.length) return null;
+  return (
+    <button type="button" onClick={onOpen} className="pointer-events-auto max-w-full rounded-xl border border-white/15 bg-[#07160fcc] px-2.5 py-1.5 text-left text-xs text-[#f6efdc] backdrop-blur-md" aria-label="Open the game log">
+      <AnimatePresence mode="popLayout" initial={false}>
+        {last.map((l) => (
+          <motion.div key={l.id} layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="truncate font-semibold">
+            {l.text}
+          </motion.div>
+        ))}
+      </AnimatePresence>
+      <span className="text-[10px] uppercase tracking-widest opacity-60">Tap for the full log</span>
+    </button>
+  );
+}
+
 export function GameLog({ view, className = '' }: { view: ClientView; className?: string }) {
   const game = view.room.game;
   const lines = useMemo(() => (game ? logLines(game.events, view.room.players).filter((l) => l.text) : []), [game?.events, view.room.players]);

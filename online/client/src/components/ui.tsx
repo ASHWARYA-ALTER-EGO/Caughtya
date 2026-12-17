@@ -8,10 +8,10 @@ import { Icon } from './icons';
 
 export function Logo({ size = 'md', tone = 'light' }: { size?: 'sm' | 'md' | 'lg'; tone?: 'light' | 'dark' }) {
   const cls = size === 'lg' ? 'text-5xl md:text-6xl' : size === 'sm' ? 'text-xl' : 'text-3xl';
-  const h = size === 'lg' ? 96 : size === 'sm' ? 38 : 58;
+  const h = size === 'lg' ? 150 : size === 'sm' ? 74 : 104;
   return (
     <div className={`leading-none ${tone === 'dark' ? 'text-ivory' : 'text-ivory'}`}>
-      <img className="logo-img" src="/pop/logo.png" alt="Caughtya" style={{ height: h, width: 'auto' }} draggable={false} />
+      <img className="logo-img logo-sticker" src="/art/s/logo.webp" alt="Caughtya" style={{ height: h, width: 'auto' }} draggable={false} />
       <div className={`logo-text display ${cls}`}>
         Caught<span className="text-brass">ya</span>
       </div>

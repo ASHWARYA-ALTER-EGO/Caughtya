@@ -20,6 +20,7 @@ const Practice = lazy(() => import('./pages/Practice'));
 const Account = lazy(() => import('./pages/Account'));
 const Admin = lazy(() => import('./pages/Admin'));
 const About = lazy(() => import('./pages/About'));
+const Crew = lazy(() => import('./pages/Crew'));
 
 export default function App() {
   const game = useGameProvider();
@@ -59,6 +60,7 @@ export default function App() {
         <Route path="/account" element={<Account />} />
         <Route path="/admin" element={<Admin />} />
         <Route path="/about" element={<About />} />
+        <Route path="/crew" element={<Crew />} />
         <Route path="/watch/:code" element={<TV spectator />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

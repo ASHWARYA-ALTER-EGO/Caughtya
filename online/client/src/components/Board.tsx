@@ -388,7 +388,12 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
     if (!el) return 0.1;
     return coverRef.current ? Math.max(el.clientWidth / W, el.clientHeight / H) : Math.min(el.clientWidth / W, el.clientHeight / H);
   }, []);
-  const minScale = useCallback(() => baseScale() * (coverRef.current ? 1 : MIN_SCALE_FACTOR), [baseScale]);
+  // Never zoom out past the point where the map fills the view, so its outside edge can never show.
+  const minScale = useCallback(() => {
+    const el = stageRef.current;
+    if (!el) return 0.1;
+    return Math.max(el.clientWidth / W, el.clientHeight / H);
+  }, []);
 
   const clampT = useCallback(
     (t: Transform): Transform => {
@@ -898,14 +903,16 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
       )}
 
       {legendOpen && (
-        <div className="panel-dark absolute bottom-2 right-2 z-20 w-64 p-3 text-xs" onPointerDown={(e) => e.stopPropagation()}>
-          <div className="mb-2 flex items-center justify-between">
-            <div className="eyebrow">Transport</div>
-            <button className="btn-icon !h-8 !w-8" onClick={() => setLegendOpen(false)} aria-label="Close key"><Icon name="cancel" size={14} /></button>
+        <div className="absolute inset-0 z-30 flex items-end justify-center bg-black/55 p-2 sm:items-center" onPointerDown={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) setLegendOpen(false); }}>
+        <div className="panel-dark max-h-full w-full max-w-sm overflow-y-auto p-3 text-sm" onPointerDown={(e) => e.stopPropagation()}>
+          <div className="sticky -top-3 z-10 -mx-3 -mt-3 mb-2 flex items-center justify-between bg-inherit px-3 py-2">
+            <div className="eyebrow">Map key</div>
+            <button className="btn btn-primary !min-h-[40px] !px-4 text-sm" onClick={() => setLegendOpen(false)} aria-label="Close key"><Icon name="cancel" size={14} /> Close</button>
           </div>
           <Legend />
           <div className="eyebrow mb-2 mt-3">Stations</div>
           <StationLegend />
+        </div>
         </div>
       )}
     </div>

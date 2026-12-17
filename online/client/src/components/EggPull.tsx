@@ -1,58 +1,51 @@
-import { useRef } from 'react';
-import { animate, motion, useMotionValue, useTransform } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-
-const THRESHOLD = 150;
+import { haptic, hapticPulse } from '../lib/haptics';
 
 /**
- * The skyline can be pulled down. Each notch of the pull buzzes harder than the last, and if you pull all the
- * way something is waiting behind it. Nothing on the page says so: it is for people who like to poke around.
+ * Scroll all the way to the bottom of the home page and keep going: a faint tick at first, then stronger and
+ * stronger buzzes, and at the very end the secret opens. Nothing on the page explains it.
  */
-export function EggPull() {
+export function ScrollEgg() {
   const nav = useNavigate();
-  const y = useMotionValue(0);
-  const last = useRef(0);
-  const reveal = useTransform(y, [0, 40, THRESHOLD], [0, 0.35, 1]);
-  const scale = useTransform(y, [0, THRESHOLD], [0.7, 1.15]);
-  const buzz = (v: number) => {
-    const step = Math.floor(v / 18);
-    if (step !== last.current && step > 0 && step > last.current) {
-      const strength = Math.min(60, 6 + step * 6);
-      try {
-        navigator.vibrate?.(strength);
-      } catch {
-        /* no vibration on this device */
+  const ref = useRef<HTMLDivElement>(null);
+  const [p, setP] = useState(0);
+  const lastStep = useRef(0);
+  const done = useRef(false);
+  useEffect(() => {
+    const onScroll = () => {
+      const el = ref.current;
+      if (!el || done.current) return;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      const h = el.offsetHeight;
+      const v = Math.max(0, Math.min(1, (window.scrollY + window.innerHeight - top - 40) / (h - 40)));
+      setP(v);
+      const step = Math.floor(v * 14);
+      if (step > lastStep.current) {
+        hapticPulse(Math.pow(step / 14, 1.4));
+        lastStep.current = step;
+      } else if (step < lastStep.current) lastStep.current = step;
+      if (v >= 0.995 && !done.current) {
+        done.current = true;
+        haptic('win');
+        window.setTimeout(() => nav('/about?found=1'), 700);
       }
-    }
-    last.current = step;
-  };
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [nav]);
   return (
-    <div className="egg-pull" aria-hidden>
-      <motion.div className="egg-behind" style={{ opacity: reveal }}>
-        <motion.span style={{ scale }}>🥚</motion.span>
-        <small>keep pulling</small>
-      </motion.div>
-      <motion.div
-        className="egg-skyline"
-        drag="y"
-        dragConstraints={{ top: 0, bottom: 0 }}
-        dragElastic={{ top: 0, bottom: 0.9 }}
-        style={{ y, touchAction: 'pan-x' }}
-        onDrag={(_, i) => buzz(Math.max(0, i.offset.y))}
-        onDragEnd={(_, i) => {
-          last.current = 0;
-          if (i.offset.y > THRESHOLD * 0.8) {
-            try {
-              navigator.vibrate?.([30, 40, 80, 40, 140]);
-            } catch {
-              /* ignore */
-            }
-            nav('/about?found=1');
-          } else void animate(y, 0, { type: 'spring', stiffness: 300, damping: 22 });
-        }}
-      >
-        <img src="/art/skyline.webp" alt="" draggable={false} />
-      </motion.div>
+    <div ref={ref} className="egg-zone" aria-hidden>
+      <div className="egg-rings" style={{ opacity: Math.min(1, p * 1.3) }}>
+        {[0, 1, 2].map((i) => (
+          <span key={i} style={{ transform: `scale(${0.4 + p * (0.8 + i * 0.35)})`, opacity: 0.55 - i * 0.14 }} />
+        ))}
+        <motion.b animate={{ scale: 0.6 + p * 0.7, rotate: p > 0.9 ? [0, -8, 8, 0] : 0 }} transition={{ type: 'spring', stiffness: 160, damping: 14 }}>
+          🥚
+        </motion.b>
+      </div>
     </div>
   );
 }

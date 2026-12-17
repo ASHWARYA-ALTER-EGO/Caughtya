@@ -99,9 +99,9 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, onDone }: { is
       <Haze tint={tint} />
 
       <motion.div initial={{ opacity: 0, y: -14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15, duration: 0.5 }} className="relative">
-        <div className="eyebrow">Eyes only · secret role</div>
-        <h2 className="display mt-1 text-4xl">Who is Mr. X?</h2>
-        <p className="mx-auto mt-1 max-w-xs text-sm text-slate">Make sure only you can see this screen. Press and hold the card to turn it over. Let go to hide it again.</p>
+        <div className="eyebrow">Your secret role</div>
+        <h2 className="display mt-1 text-4xl">Reveal your role</h2>
+        <p className="mx-auto mt-1 max-w-xs text-sm text-slate">Press and hold the card to see it. Let go to hide it again.</p>
       </motion.div>
 
       <div className="relative mt-8" style={{ perspective: 1100 }}>

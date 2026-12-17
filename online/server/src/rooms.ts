@@ -437,7 +437,7 @@ export class RoomManager {
     const player: Player = {
       id: token(9),
       name: cleanName,
-      avatar: [...(AVATARS as readonly string[]), 'secret'].includes(String(avatar)) ? String(avatar) : AVATARS[room.players.size % AVATARS.length],
+      avatar: [...(AVATARS as readonly string[]), 'secret', 'booth'].includes(String(avatar)) ? String(avatar) : AVATARS[room.players.size % AVATARS.length],
       role: !room.game || room.game.phase === 'finished' ? role : null,
       color: this.pickColor(room, color),
       approved: true,

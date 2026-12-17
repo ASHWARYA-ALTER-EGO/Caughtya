@@ -1,14 +1,22 @@
 /**
- * Who made the game. Edit this file to change the About page: put your photo at client/public/about/me.webp
- * and each contributor's small picture at client/public/about/<name>.webp (a missing picture shows initials).
+ * Who made the game: edit this file and the About and Crew pages follow.
+ *
+ * The maker is shown big. Everyone in `crew` is shown as a small round picture.
+ * Photos live in client/public/about/ . Put a file there (for example ravi.webp) and name it in `photo`.
+ * A missing picture shows the person's initial instead, so nothing ever looks broken.
  */
+export interface Person {
+  name: string;
+  role: string;
+  photo?: string;
+  link?: string;
+}
+
 export const ABOUT = {
-  name: 'Ashwarya',
-  role: 'Creator of Caughtya',
-  bio: 'Caughtya began as a board game night that needed a way to play across a city. It is a hidden-movement chase for 2 to 12 players, made with care in London colours.',
-  photo: '/about/me.webp',
-  link: 'https://github.com/ASHWARYA-ALTER-EGO/Caughtya',
-  contributors: [
-    { name: 'Claude', role: 'Pair programmer', photo: '/about/claude.webp' },
-  ] as Array<{ name: string; role: string; photo: string }>,
+  maker: { name: 'Ashwarya', role: 'Maker of Caughtya', photo: '/about/me.webp', link: 'https://github.com/ASHWARYA-ALTER-EGO/Caughtya' } as Person,
+  /** Leave empty to hide the line under the name. */
+  bio: '',
+  /** Shown as a "Write to us" button. Leave empty to hide it. */
+  email: 'amificent21@gmail.com',
+  crew: [] as Person[],
 };

@@ -32,7 +32,7 @@ describe('selfies', () => {
   it('disappear when the room goes public', () => {
     const { rm, room, id } = mk(false);
     rm.setPhoto(room, id, jpeg());
-    rm.applyHostAction(room, { type: 'setPublic', enabled: true });
+    (rm as unknown as { applyHostAction: (r: unknown, a: unknown) => unknown }).applyHostAction(room, { type: 'setPublic', enabled: true });
     expect(rm.publicView(room, 'x').players[0]?.photo).toBeUndefined();
   });
 });

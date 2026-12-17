@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
-import { EggPull } from '../components/EggPull';
+import { ScrollEgg } from '../components/EggPull';
+import { hapticPulse } from '../lib/haptics';
+import { unlockBooth } from '../lib/secret';
 import { ComfortButton } from '../components/Comfort';
 import { levelFromXp } from '@sy/shared';
 import { useAccount } from '../lib/account';
@@ -17,6 +19,20 @@ export default function Landing() {
   const [code, setCode] = useState('');
   const [help, setHelp] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
+  const [booth, setBooth] = useState(0);
+  // Seven quick taps on the red telephone box open the crew room.
+  const tapBooth = () => {
+    const n = booth + 1;
+    setBooth(n);
+    hapticPulse(n / 7);
+    window.clearTimeout((tapBooth as unknown as { t?: number }).t);
+    (tapBooth as unknown as { t?: number }).t = window.setTimeout(() => setBooth(0), 1600);
+    if (n >= 7) {
+      unlockBooth();
+      setBooth(0);
+      nav('/crew?found=1');
+    }
+  };
   const [note, setNote] = useState('');
   // A saved seat is only offered while its room still exists on the server (it survives restarts, sleep and crashes).
   const [saved, setSaved] = useState<{ name: string; phase: string; players: number } | null>(null);
@@ -55,10 +71,7 @@ export default function Landing() {
     <div className="lp">
       <div className="lp-wrap">
         <header className="lp-top">
-          <div className="lp-logo" aria-label="Caughtya">
-            <span>CAUGHT</span>
-            <b>YA</b>
-          </div>
+          <img className="lp-logo-img logo-sticker" src="/art/s/logo.webp" alt="Caughtya" draggable={false} />
           <div className="flex-1" />
           <button className="lp-icon" aria-label="Help" onClick={() => setHelp(true)}>
             ?
@@ -69,6 +82,9 @@ export default function Landing() {
         <section className="lp-hero">
           <motion.div className="lp-art" initial={{ opacity: 0, y: 24, rotate: -1.5 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ type: 'spring', stiffness: 120, damping: 18 }}>
             <img src="/art/hero.webp" alt="A detective, Big Ben and the London Eye" draggable={false} />
+            <img className="lp-deco d-mag" src="/art/s/magnifier.webp" alt="" draggable={false} />
+            <img className="lp-deco d-q1" src="/art/s/q-yellow.webp" alt="" draggable={false} />
+            <img className="lp-deco d-q2" src="/art/s/q-cream.webp" alt="" draggable={false} />
             <span className="lp-chip">CAUGHTYA / 024</span>
             <span className="lp-seen">LAST SEEN: UNKNOWN</span>
           </motion.div>
@@ -83,7 +99,9 @@ export default function Landing() {
                 CAUGHT
                 <span>YA.</span>
               </h1>
-              <img className="lp-booth" src="/art/booth.webp" alt="" draggable={false} />
+              <motion.button type="button" className="lp-booth" data-haptic="none" aria-label="Red telephone box" onClick={tapBooth} animate={{ rotate: booth % 2 ? 5 : 1, scale: 1 + booth * 0.03 }} transition={{ type: 'spring', stiffness: 500, damping: 12 }}>
+                <img src="/art/booth.webp" alt="" draggable={false} />
+              </motion.button>
             </div>
             <p className="lp-lede">
               No board? No problem. Play with friends anywhere, each on their own phone or laptop. <strong>Hunt Mr. X</strong> across London before his travel log runs out.
@@ -147,6 +165,9 @@ export default function Landing() {
         </section>
 
         <section className="lp-tiles" aria-label="Game features">
+          <img className="lp-deco d-env" src="/art/s/envelope.webp" alt="" draggable={false} />
+          <img className="lp-deco d-pol" src="/art/s/polaroid.webp" alt="" draggable={false} />
+          <img className="lp-deco d-steps" src="/art/s/steps.webp" alt="" draggable={false} />
           {[
             ['users', '2 – 12 Players', 'One team, one fugitive'],
             ['locate', 'London Map', 'A real city, your playground'],
@@ -162,6 +183,8 @@ export default function Landing() {
         </section>
 
         <section className="lp-more">
+          <img className="lp-deco d-note" src="/art/s/note.webp" alt="" draggable={false} />
+          <img className="lp-deco d-fp" src="/art/s/fingerprint.webp" alt="" draggable={false} />
           <Link to="/quick" className="lp-row">
             <Icon name="users" size={22} /> Quick play: join players from anywhere
           </Link>
@@ -171,13 +194,20 @@ export default function Landing() {
           <PlayerCardLink />
         </section>
 
-        <EggPull />
+        <div className="lp-street">
+          <img src="/art/s/sign.webp" alt="" draggable={false} />
+          <img src="/art/s/taxi.webp" alt="" draggable={false} />
+          <img src="/art/s/bus.webp" alt="" draggable={false} />
+        </div>
+        <img className="lp-skyline-img" src="/art/skyline.webp" alt="" draggable={false} />
 
         <footer className="lp-foot">
+          <b className="lp-thanks">Thanks for playing Caughtya</b>
           <span>
-            Caughtya · <a href="/privacy">Privacy &amp; cookies</a> · <a href="/terms">Terms</a> · <a href="/safety">Safety</a> · <a href="/support">Support</a>
+            <Link to="/about">About &amp; contact</Link> · <a href="/privacy">Privacy &amp; cookies</a> · <a href="/terms">Terms</a> · <a href="/safety">Safety</a> · <a href="/support">Support</a>
           </span>
         </footer>
+        <ScrollEgg />
       </div>
 
       <nav className="lp-nav" aria-label="Main">

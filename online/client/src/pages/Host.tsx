@@ -24,7 +24,7 @@ export default function Host() {
   const nav = useNavigate();
   const { setSession, connected, toast } = useGame();
   // Sent so a signed-in player's level and outfit follow them into the room.
-  const { token: accountToken } = useAccount();
+  const { token: accountToken, account } = useAccount();
   const saved = useMemo(loadProfile, []);
   const [name, setName] = useState(saved?.name ?? '');
   const [avatar, setAvatar] = useState<string>(saved?.avatar ?? AVATARS[Math.floor(Math.random() * AVATARS.length)]);
@@ -71,6 +71,9 @@ export default function Host() {
         <ComfortButton />
       </div>
       <div className="pop-content mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 py-6">
+        <button type="button" className="back-chip" onClick={() => nav('/')} aria-label="Back to home">
+          <span aria-hidden>&#8249;</span> Home
+        </button>
         <img src="/pop/logo.png" alt="Caughtya" className="h-20 w-auto self-start" draggable={false} />
         <h1 className="display mt-4 text-4xl text-white" style={{ textShadow: '4px 4px 0 var(--pop-pink)' }}>
           Start a game
@@ -139,6 +142,12 @@ export default function Host() {
             ))}
           </div>
           {isPublic && <p className="mt-2 text-xs font-semibold text-slate">Strangers can join and chat starts switched off. You can turn it on later.</p>}
+          {isPublic && !account && (
+            <div className="mt-2 rounded-xl border-2 border-dashed border-line p-3 text-sm">
+              Public rooms need a free player card, so strangers can be told apart. It takes a moment and needs no email.
+              <a href="/account" className="btn btn-primary mt-2 w-full">Make my player card</a>
+            </div>
+          )}
           {isPublic && <Turnstile onToken={setCaptcha} />}
         </div>
 
@@ -146,7 +155,7 @@ export default function Host() {
           <button className="btn btn-outline" onClick={() => nav('/')}>
             Back
           </button>
-          <button className="pop-cta yellow flex-1" disabled={!connected || busy || name.trim().length < 1 || (isPublic && captchaRequired && !captcha)} onClick={create}>
+          <button className="pop-cta yellow flex-1" disabled={!connected || busy || name.trim().length < 1 || (isPublic && !account) || (isPublic && captchaRequired && !captcha)} onClick={create}>
             {busy ? <Spinner /> : 'Create the room'}
           </button>
         </div>

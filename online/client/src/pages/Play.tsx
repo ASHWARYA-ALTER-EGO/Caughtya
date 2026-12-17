@@ -23,7 +23,7 @@ import { RulesGuide } from '../components/RulesGuide';
 import { ClockRing, turnTotal } from '../components/Timer';
 import { TicketTrail } from '../components/TicketTrail';
 import { HostControls, InviteBar, PlayerList, RoomChat, RoundRail } from '../components/Online';
-import { AfkBar, cardStack, GameLog, KickVotes, ReadyBar, Rematch, SettingsBoard, SettingsLine } from '../components/Lobby';
+import { AfkBar, cardStack, GameLog, LogPeek, KickVotes, ReadyBar, Rematch, SettingsBoard, SettingsLine } from '../components/Lobby';
 import { Earned } from '../components/Earned';
 import { nearMiss, RevealBanner } from '../components/CutScene';
 import { ReactionLayer } from '../components/Reactions';
@@ -32,7 +32,7 @@ import { setSpeakEnabled, speak, speakEnabled, speechSupported } from '../lib/sp
 import { Link } from 'react-router-dom';
 import { ChaseOverlay, useChaseCamera } from '../components/ChaseCamera';
 import { ConnectionDot, Logo, Spinner, TicketCard } from '../components/ui';
-import { detectiveColor, playerName, TICKET_HELP, TICKET_ICON, TICKET_LABEL } from '../lib/format';
+import { detectiveColor, playerName, TICKET_COLOR, TICKET_HELP, TICKET_ICON, TICKET_LABEL } from '../lib/format';
 import { playTransport, sfx, transportSfx } from '../lib/sound';
 import { useGame } from '../socket';
 
@@ -588,11 +588,11 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
           </div>
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1 rounded-2xl border border-line bg-black/15 p-1">
-            <button className="btn-icon !h-9 !w-9" aria-label="Leave or go home" onClick={() => { haptic('tap'); setLeaveAsk(true); }}>
-              <Icon name="stop" size={18} />
+            <button className="btn-icon !h-9 !w-9" aria-label="Leave or go home" title="Leave or go home" onClick={() => { haptic('tap'); setLeaveAsk(true); }}>
+              <Icon name="exit" size={18} />
             </button>
-            <button className="btn-icon !h-9 !w-9 text-lg leading-none" aria-label="Send an emote" aria-expanded={reactOpen} onClick={() => { haptic('tap'); setReactOpen((o) => !o); }}>
-              <EmoteArt kind="cheer" size={28} />
+            <button className="btn-icon !h-9 !w-9 text-lg leading-none" aria-label="Send an emote" title="Send an emote" aria-expanded={reactOpen} onClick={() => { haptic('tap'); setReactOpen((o) => !o); }}>
+              <Icon name="smile" size={20} />
             </button>
             <ComfortButton onHelp={() => setCoach(true)} />
             </div>
@@ -665,6 +665,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
               <ChaseOverlay shot={chase.shot} cine={chase.cine} wipe={chase.wipe} onSkip={chase.stop} />
               <AnimatePresence>{reactOpen && <ReactionTray isX={isX} onClose={() => setReactOpen(false)} />}</AnimatePresence>
               <div className="pointer-events-none absolute left-2 top-2 flex max-w-[70%] flex-col gap-1.5">
+                <LogPeek view={view} onOpen={() => setTab('log')} />
                 {!isX && game.mrx.lastRevealed && <div className="panel-dark px-2.5 py-1.5 text-xs">Mr. X last seen at <b>{game.mrx.lastRevealed.station}</b> (round {game.mrx.lastRevealed.round})</div>}
                 {nextReveal && <div className="panel-dark px-2.5 py-1.5 text-xs">{isX ? 'You surface' : 'Reveal'} on round <b>{nextReveal}</b></div>}
                 {isX && threats.length > 0 && <div className="rounded-md border-2 border-bus bg-bus px-2.5 py-1.5 text-xs font-extrabold text-white">Danger: {threats.map((t) => playerName(room.players, t)).join(' and ')} can reach you next move</div>}
@@ -784,14 +785,17 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                 </>
               )}
             </div>
-            <h2 className="eyebrow mt-6">What each ticket does</h2>
-            <ul className="mt-2 space-y-2">
+            <h2 className="eyebrow mt-6">How tickets work</h2>
+            <ul className="mt-2 grid gap-2.5">
               {(isX ? (['taxi', 'bus', 'underground', 'black', 'double'] as Ticket[]) : (['taxi', 'bus', 'underground'] as Ticket[])).map((t) => (
-                <li key={t} className="flex items-start gap-3 rounded-xl border border-line bg-night-3 p-3">
-                  <Stamp kind={t} size={40} />
-                  <div className="min-w-0 text-sm">
-                    <div className="font-bold">{TICKET_LABEL[t]} <span className="font-medium text-slate">· {TICKET_HELP[t].short}</span></div>
-                    <div className="text-slate">{TICKET_HELP[t].long}</div>
+                <li key={t} className="tg-card" style={{ ['--c' as string]: TICKET_COLOR[t] }}>
+                  <Stamp kind={t} size={52} />
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <b className="text-base">{TICKET_LABEL[t]}</b>
+                      <span className="tg-chip">{TICKET_HELP[t].short}</span>
+                    </div>
+                    <p className="mt-1 text-sm leading-snug text-slate">{TICKET_HELP[t].long}</p>
                   </div>
                 </li>
               ))}
@@ -972,15 +976,13 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                   [
                     ['compass', 'Where could I go?', 'Tap stations to see their connections', () => { setPlan(true); setPlanStation(null); setDest(null); setTicket(null); setTab('map'); }, false],
                     ...(!isX ? [['eye', showClues ? 'Hide: where could Mr. X be?' : 'Where could Mr. X be?', 'Rings the stations he might be on', () => setShowClues((v) => !v), showClues] as const, ['users', showDetectives ? 'Hide other detectives' : 'Show other detectives', 'Declutter the map', () => setShowDetectives((v) => !v), false] as const] : []),
-                    ['history', 'What happened so far', 'Every move, in order', () => setTab('log'), false],
-                    ['badge', 'Send an emote', 'Cheers, eek, tea time and more', () => setReactOpen(true), false],
-                    ...(speechSupported() ? [['sound', speaking ? 'Narrator: on' : 'Narrator: off', 'A voice calls out every move', () => { const v = !speaking; setSpeakEnabled(v); setSpeaking(v); if (v) speak('Announcements on'); }, speaking] as const] : []),
+                    ['sound', speaking ? 'Narrator: on' : 'Narrator: off', speechSupported() ? 'A voice calls out every move' : 'This browser cannot speak', () => { if (!speechSupported()) return; const v = !speaking; setSpeakEnabled(v); setSpeaking(v); if (v) speak('Announcements on'); }, speaking],
                     ['camera', follow ? 'Follow the action: on' : 'Follow the action: off', 'The map zooms to each move you are watching', () => { const v = !follow; setFollow(v); if (!v) chase.stop(); try { localStorage.setItem('sy.follow', v ? '1' : '0'); } catch { /* ignore */ } }, follow],
                     ...((chase.shot || chase.cine) ? [['camera', 'Skip the camera', 'End the cinematic shot right now', () => chase.stop(), false] as const] : []),
                     ['legend', 'How to play', 'A quick reminder of the rules', () => setCoach(true), false],
                   ] as Array<readonly [IconName, string, string, () => void, boolean]>
                 ).map(([icon, title, hint, fn, on]) => (
-                  <button key={title} onClick={() => { fn(); setMoreOpen(false); }} className={`flex items-center gap-3 rounded-lg border-2 px-3 py-3 text-left ${on ? 'border-brass bg-brass/20' : 'border-line-dark bg-night-3'}`}>
+                  <button key={title} onClick={() => { fn(); if (!/^(Narrator|Follow)/.test(title)) setMoreOpen(false); }} className={`flex items-center gap-3 rounded-lg border-2 px-3 py-3 text-left ${on ? 'border-brass bg-brass/20' : 'border-line-dark bg-night-3'}`}>
                     <Icon name={icon} size={26} />
                     <span className="min-w-0">
                       <span className="block text-base font-extrabold">{title}</span>

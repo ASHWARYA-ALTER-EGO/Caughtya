@@ -86,13 +86,18 @@ function iosTap() {
 }
 
 export function hapticsSupported(): boolean {
-  return typeof navigator !== 'undefined' && (typeof navigator.vibrate === 'function' || /iPhone|iPad/.test(navigator.userAgent));
+  return typeof navigator !== 'undefined' && (typeof navigator.vibrate === 'function' || /iPhone|iPad|iPod/.test(navigator.userAgent));
 }
+
+let lastAt = 0;
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints ?? 0) > 1);
 
 /** Plays a haptic pattern. Safe to call anywhere; does nothing where it is unsupported or switched off. */
 export function haptic(kind: Haptic) {
   if (!hapticsEnabled()) return;
-  const pattern = PATTERNS[kind];
+  lastAt = Date.now();
+  // A little stronger than the raw pattern, so it is felt through a phone case.
+  const pattern = PATTERNS[kind].map((n, i) => (i % 2 === 0 ? Math.round(n * 1.5) + 4 : n));
   try {
     if (typeof navigator.vibrate === 'function') {
       navigator.vibrate(pattern);
@@ -101,12 +106,53 @@ export function haptic(kind: Haptic) {
   } catch {
     /* blocked until the first tap */
   }
-  // iPhone: one tap at the start of each "on" segment.
-  if (/iPhone|iPad/.test(navigator.userAgent)) {
+  // iPhone cannot vibrate from a web page, but it ticks when a switch control is toggled. Longer "on" parts become a quick burst of ticks.
+  if (isIOS()) {
     let t = 0;
     pattern.forEach((ms, i) => {
-      if (i % 2 === 0) window.setTimeout(iosTap, t);
+      if (i % 2 === 0) {
+        const taps = Math.max(1, Math.min(5, Math.round(ms / 26)));
+        for (let k = 0; k < taps; k++) window.setTimeout(iosTap, t + k * 22);
+      }
       t += ms;
     });
   }
+}
+
+/** A buzz whose strength you choose (0 to 1): used where the feel should build, like the hidden pull at the bottom of the home page. */
+export function hapticPulse(strength: number) {
+  if (!hapticsEnabled()) return;
+  lastAt = Date.now();
+  const s = Math.max(0, Math.min(1, strength));
+  try {
+    if (typeof navigator.vibrate === 'function') {
+      navigator.vibrate(Math.round(8 + s * 70));
+      return;
+    }
+  } catch {
+    /* ignore */
+  }
+  if (isIOS()) {
+    const taps = 1 + Math.round(s * 5);
+    for (let k = 0; k < taps; k++) window.setTimeout(iosTap, k * 24);
+  }
+}
+
+/** Every button and tab gives a small tap, unless something more specific already buzzed for the same press. */
+export function installTapHaptics() {
+  const w = window as unknown as { __tapHaptics?: boolean };
+  if (w.__tapHaptics) return;
+  w.__tapHaptics = true;
+  document.addEventListener(
+    'click',
+    (e) => {
+      const el = (e.target as HTMLElement | null)?.closest?.('button, a, [role="tab"], [role="radio"], summary');
+      if (!el || (el as HTMLButtonElement).disabled || (el as HTMLElement).dataset.haptic === 'none') return;
+      const at = Date.now();
+      window.setTimeout(() => {
+        if (lastAt < at) haptic('tap');
+      }, 40);
+    },
+    true,
+  );
 }

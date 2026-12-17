@@ -10,7 +10,7 @@ export type IconName =
   | 'confirm' | 'cancel' | 'history' | 'settings' | 'legend' | 'sound' | 'soundOff' | 'pause' | 'play' | 'undo'
   | 'skip' | 'stop' | 'restart' | 'users' | 'wheel' | 'qr' | 'wifi' | 'camera' | 'edit' | 'check' | 'tv' | 'phone' | 'eye' | 'map'
   // avatars
-  | 'hat' | 'magnifier' | 'badge' | 'pipe' | 'umbrella' | 'key' | 'compass' | 'lantern' | 'mask' | 'cab' | 'tube' | 'fox' | 'owl' | 'cat' | 'violin' | 'share' | 'chat' | 'secret' | 'home';
+  | 'hat' | 'magnifier' | 'badge' | 'pipe' | 'umbrella' | 'key' | 'compass' | 'lantern' | 'mask' | 'cab' | 'tube' | 'fox' | 'owl' | 'cat' | 'violin' | 'share' | 'chat' | 'secret' | 'home' | 'smile' | 'exit' | 'booth';
 
 export const ICON_PATHS: Record<IconName, string[]> = {
   taxi: ['M5 11l1.5-4.5A1 1 0 0 1 7.5 6h9a1 1 0 0 1 1 .5L19 11', 'M4 11h16a1 1 0 0 1 1 1v4h-2a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H3v-4a1 1 0 0 1 1-1z', 'M9 6V4h6v2', 'M7 13.5h.01M17 13.5h.01'],
@@ -58,6 +58,9 @@ export const ICON_PATHS: Record<IconName, string[]> = {
   share: ['M12 3v12', 'M7.5 7.5L12 3l4.5 4.5', 'M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7'],
   chat: ['M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z', 'M8 10h8M8 13h5'],
   home: ['M3 11l9-8 9 8', 'M5 10v10h5v-6h4v6h5V10'],
+  smile: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M8.5 14.5q3.5 3.5 7 0', 'M9 9.5h.01M15 9.5h.01'],
+  exit: ['M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4', 'M16 8l4 4-4 4', 'M20 12H9'],
+  booth: ['M6 21V6a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v15', 'M4 21h16', 'M9 7h6M9 11h6M9 15h6M12 7v8'],
   secret: ['M12 3c4 0 7 6 7 11a7 7 0 0 1-14 0c0-5 3-11 7-11z', 'M12 8l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z'],
   // avatars
   hat: ['M4 16h16', 'M6 16V9h12v7', 'M9 9V5h6v4', 'M4 16a8 3 0 0 0 16 0'],

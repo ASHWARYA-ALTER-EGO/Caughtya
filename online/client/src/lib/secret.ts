@@ -16,5 +16,20 @@ export const unlockSecret = () => {
     /* private mode: it just will not be remembered */
   }
 };
+const KEY2 = 'sy.secret.v2';
+export const hasBooth = () => {
+  try {
+    return localStorage.getItem(KEY2) === '1';
+  } catch {
+    return false;
+  }
+};
+export const unlockBooth = () => {
+  try {
+    localStorage.setItem(KEY2, '1');
+  } catch {
+    /* not remembered */
+  }
+};
 /** The badges on offer when picking a look: the secret one appears only once it has been found. */
-export const pickerAvatars = (): IconName[] => (hasSecret() ? [...AVATARS, SECRET_AVATAR] as IconName[] : [...AVATARS]);
+export const pickerAvatars = (): IconName[] => (([...AVATARS, ...(hasSecret() ? [SECRET_AVATAR] : []), ...(hasBooth() ? ['booth'] : [])] as IconName[]));

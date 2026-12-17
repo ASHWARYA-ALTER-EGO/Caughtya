@@ -66,6 +66,9 @@ export default function Join() {
     <div className="pop pop-page">
       <PopBackdrop />
       <div className="pop-content mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 py-6">
+        <button type="button" className="back-chip" onClick={() => nav('/')} aria-label="Back to home">
+          <span aria-hidden>&#8249;</span> Home
+        </button>
         <img src="/pop/logo.png" alt="Caughtya" className="h-20 w-auto self-start" draggable={false} />
         {roomInfo ? (
           <p className="mt-3 inline-block self-start border-[3px] border-[#11100f] bg-[#ffe500] px-3 py-1 text-sm font-extrabold uppercase shadow-[4px_4px_0_#11100f]">

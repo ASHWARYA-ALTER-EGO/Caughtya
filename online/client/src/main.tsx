@@ -24,9 +24,11 @@ import './brutal.css';
 import { MAP_OPTIONS, setActiveMap } from '@sy/shared';
 import { applyPrefs } from './lib/prefs';
 import { installErrorReporting } from './lib/report';
+import { installTapHaptics } from './lib/haptics';
 
 applyPrefs();
 installErrorReporting();
+installTapHaptics();
 
 // Learn which maps are switched on before the first screen, so the picker never flashes a map that is off.
 async function boot() {
