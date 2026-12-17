@@ -17,6 +17,7 @@ import '@fontsource/space-grotesk/700.css';
 import './styles.css';
 import './pop-landing.css';
 import './pop.css';
+import './london.css';
 import { applyPrefs } from './lib/prefs';
 import { installErrorReporting } from './lib/report';
 

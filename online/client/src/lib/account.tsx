@@ -15,6 +15,7 @@ export interface PublicAccount {
   level: number;
   xp: number;
   deeds: Partial<Record<DeedKey, number>>;
+  achieved?: string[];
   unlocked: string[];
   loadout: Loadout;
   createdAt: number;

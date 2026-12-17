@@ -43,7 +43,7 @@ import {
 } from '@sy/shared';
 
 import { ROOM_CODE_LENGTH } from '@sy/shared';
-import { isRude } from './security.js';
+import { hasContactInfo, isRude } from './security.js';
 import type { RoomMirror } from './mirror.js';
 
 export interface Player {
@@ -116,7 +116,7 @@ function token(bytes = 24): string {
 
 /** Very small profanity check for names (leet-speak and separators removed). */
 export function isRudeName(name: string): boolean {
-  return isRude(name);
+  return isRude(name) || hasContactInfo(name);
 }
 
 function sanitizeName(raw: unknown, fallback: string, max = 24): string {

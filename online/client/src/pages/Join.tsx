@@ -71,7 +71,7 @@ export default function Join() {
             {roomInfo.name} · {roomInfo.players} player{roomInfo.players === 1 ? '' : 's'}
           </p>
         ) : (
-          <p className="mt-3 text-sm font-semibold text-white/85">Enter the room code shown on the TV.</p>
+          <p className="mt-3 text-sm font-semibold text-white/85">Enter the room code from your invite.</p>
         )}
 
         {returning ? (

@@ -127,6 +127,19 @@ function settingsOf(room: ClientView['room']): Setting[] {
   ];
 }
 
+/** The same settings on one quiet line, for the main lobby view. */
+export function SettingsLine({ view }: { view: ClientView }) {
+  const v = Object.fromEntries(settingsOf(view.room).map((i) => [i.key, i.value]));
+  return (
+    <div className="rounded-xl border border-line px-3 py-2.5 text-center">
+      <div className="eyebrow">Room settings</div>
+      <div className="mt-1 text-sm font-semibold">
+        {v.map} map · {v.rounds} rounds · {v.timer} per move · chat {v.chat}
+      </div>
+    </div>
+  );
+}
+
 /**
  * What everybody in the room sees: the settings as they stand, flashing whichever one the host has
  * just changed. The host changes them in Host controls; this is the shared copy so nobody has to ask

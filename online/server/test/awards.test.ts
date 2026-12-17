@@ -122,3 +122,18 @@ describe('experience when a game finishes', () => {
     expect(levelFromXp(a.account.xp)).toBeGreaterThan(1);
   });
 });
+
+describe('scoring and achievements', () => {
+  it('itemises the score and pays an achievement bonus once', async () => {
+    const a = await accounts.signUp('achiever_one', 'long-pass-phrase-1', 'x');
+    if (!a.ok) throw new Error('setup');
+    const first = awardForGame(room([{ id: 'x', accountId: a.account.id }, { id: 'd1' }]), finishedGame('mrx', { rounds: 12 }), accounts, board);
+    expect(first[0].lines.map((l) => l.label)).toContain('Finished the game');
+    expect(first[0].lines.map((l) => l.label)).toContain('First game today');
+    expect(first[0].newAchievements).toContain('first_steps');
+    expect(first[0].xp).toBeGreaterThan(first[0].lines.reduce((n, l) => n + l.xp, 0) - 1);
+    const second = awardForGame(room([{ id: 'x', accountId: a.account.id }, { id: 'd1' }]), finishedGame('mrx', { rounds: 12 }), accounts, board);
+    expect(second[0].newAchievements).not.toContain('first_steps');
+    expect(second[0].lines.map((l) => l.label)).not.toContain('First game today');
+  });
+});

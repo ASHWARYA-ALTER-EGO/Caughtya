@@ -189,19 +189,16 @@ export function ChaseOverlay({ shot, cine, wipe, onSkip }: { shot: Shot | null; 
       )}
       <AnimatePresence mode="wait">
         {shot && (
-          <motion.div key={shot.id} className="pointer-events-none absolute bottom-[9vh] left-0 z-[40] max-w-[78%]" initial={{ x: '-105%' }} animate={{ x: 0 }} exit={{ x: '-105%' }} transition={{ type: 'spring', stiffness: 220, damping: 26, delay: 0.5 }}>
-            <div className="flex items-stretch border-[4px] border-[#11100f] bg-[#fffaf0] shadow-[8px_8px_0_#11100f]" style={{ clipPath: 'none' }}>
-              <div className="flex w-3 shrink-0" style={{ background: shot.kind === 'reveal' ? '#ffd600' : shot.color }} />
-              <div className="flex items-center gap-4 px-5 py-3">
-                {shot.kind !== 'reveal' && shot.kind !== 'hidden' && <Stamp kind={shot.ticket} size={46} />}
-                {shot.kind === 'hidden' && <Stamp kind={shot.ticket} size={46} />}
-                <div className="min-w-0 text-[#11100f]">
-                  <div className="font-mono text-xs font-bold uppercase tracking-[0.3em]">{shot.kind === 'reveal' ? 'Live Â· reveal round' : 'Live Â· the chase'}</div>
-                  <div className="display whitespace-nowrap text-3xl leading-none md:text-4xl">{shot.title}</div>
-                  <div className="mt-1 text-lg font-bold">{shot.sub}</div>
+          <motion.div key={shot.id} className="pointer-events-none absolute bottom-[6vh] left-0 z-[40] max-w-[92%]" initial={{ x: '-105%' }} animate={{ x: 0 }} exit={{ x: '-105%' }} transition={{ type: 'spring', stiffness: 220, damping: 26, delay: 0.5 }}>
+            <div className="flex max-w-full items-stretch overflow-hidden rounded-r-md border-2 border-l-0 border-[#11100f] bg-[#fffaf0] shadow-[3px_3px_0_#11100f]">
+              <div className="w-2 shrink-0" style={{ background: shot.kind === 'reveal' ? '#ffd600' : shot.color }} />
+              <div className="flex min-w-0 items-center gap-2 px-2.5 py-1">
+                <Stamp kind={shot.ticket} size={22} />
+                <div className="min-w-0 leading-tight text-[#11100f]">
+                  <div className="truncate font-mono text-[9px] font-bold uppercase tracking-[0.22em] opacity-70">{shot.kind === 'reveal' ? 'Live · reveal' : 'Live · chase'}</div>
+                  <div className="truncate text-[13px] font-extrabold uppercase">{shot.title}<span className="ml-2 font-semibold normal-case opacity-75">{shot.sub}</span></div>
                 </div>
               </div>
-              <div className="w-8 shrink-0" style={{ background: 'repeating-linear-gradient(135deg, #ffd600 0 10px, #11100f 10px 20px)' }} />
             </div>
           </motion.div>
         )}

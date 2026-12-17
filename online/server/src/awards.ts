@@ -5,7 +5,7 @@
  * here is read from the finished game on the server, never sent up by a player, so there is nothing to
  * forge: a client cannot claim a win it did not have.
  */
-import { xpForGame, type Deeds } from '@sy/shared';
+import { xpBreakdown, type Deeds, type XpLine } from '@sy/shared';
 import type { EngineState } from '@sy/shared';
 import type { Accounts } from './accounts.js';
 import type { Room } from './rooms.js';
@@ -16,10 +16,16 @@ const MIN_ROUNDS = 3;
 export interface Awarded {
   playerId: string;
   accountId: string;
+  /** What this game was worth, with achievement bonuses. */
   xp: number;
+  /** Where the figure came from, line by line. */
+  lines: XpLine[];
+  /** Their experience in total after this game. */
+  total: number;
   level: number;
   levelUp: boolean;
   newUnlocks: string[];
+  newAchievements: string[];
 }
 
 /**
@@ -48,6 +54,14 @@ export function awardForGame(room: Room, game: EngineState, accounts: Accounts, 
     const won = game.winner === (isMrX ? 'mrx' : 'detectives');
 
     const deeds: Deeds = { games: 1 };
+    const mine = myMoves(game, seat.id, isMrX);
+    deeds.moves = mine.total;
+    if (mine.tube) deeds.tubeRides = mine.tube;
+    if (rounds >= 18) deeds.longGames = 1;
+    if (humans >= 5) deeds.fullTable = 1;
+    const today = new Date().toISOString().slice(0, 10);
+    const firstToday = account.lastPlayDay !== today;
+    if (firstToday) deeds.daysPlayed = 1;
     if (won) deeds.wins = 1;
     if (won && isMrX) {
       deeds.mrxWins = 1;
@@ -55,18 +69,25 @@ export function awardForGame(room: Room, game: EngineState, accounts: Accounts, 
     }
     if (won && !isMrX) deeds.detectiveWins = 1;
     // Only the detective who actually made the arrest gets the capture.
-    if (!isMrX && game.winner === 'detectives' && caughtBy(game) === seat.id) deeds.captures = 1;
+    const arrest = !isMrX && game.winner === 'detectives' && caughtBy(game) === seat.id;
+    if (arrest) {
+      deeds.captures = 1;
+      if (rounds <= 10) deeds.quickCatches = 1;
+      if (rounds >= 20) deeds.lateCatches = 1;
+    }
     if (isMrX) {
-      deeds.doubleMoves = countEvents(game, 'double_move');
+      deeds.doubleMoves = countEvents(game, 'mrx_double_move') + countEvents(game, 'double_move');
       deeds.blackTickets = blackTickets(game);
     }
 
     const closeCall = isMrX && won && survivedNextDoor(game, board);
     if (closeCall) deeds.closeCalls = 1;
 
-    const xp = rounds < MIN_ROUNDS ? 0 : xpForGame({ won, role, rounds, humans, closeCall });
-    const gain = accounts.award(account, xp, deeds, metIds);
-    out.push({ playerId: seat.id, accountId: account.id, ...gain });
+    const lines = rounds < MIN_ROUNDS ? [] : xpBreakdown({ won, role, rounds, humans, closeCall, arrest, firstToday });
+    const xp = lines.reduce((n, l) => n + l.xp, 0);
+    if (rounds >= MIN_ROUNDS) account.lastPlayDay = today;
+    const gain = accounts.award(account, xp, deeds, metIds, rounds >= MIN_ROUNDS);
+    out.push({ playerId: seat.id, accountId: account.id, xp: xp + gain.bonusXp, lines, total: gain.xp, level: gain.level, levelUp: gain.levelUp, newUnlocks: gain.newUnlocks, newAchievements: gain.newAchievements });
   }
   return out;
 }
@@ -81,6 +102,16 @@ function caughtBy(game: EngineState): string | null {
 
 function countEvents(game: EngineState, type: string): number {
   return game.events.filter((e) => e.type === type).length;
+}
+
+/** How many moves a seat made, and how many of those were underground rides. */
+function myMoves(game: EngineState, seatId: string, isMrX: boolean): { total: number; tube: number } {
+  if (isMrX) {
+    const log = game.mrx?.log ?? [];
+    return { total: log.length, tube: log.filter((l) => l.ticket === 'underground').length };
+  }
+  const mine = game.events.filter((e) => e.type === 'detective_moved' && e.playerId === seatId);
+  return { total: mine.length, tube: mine.filter((e) => e.type === 'detective_moved' && e.ticket === 'underground').length };
 }
 
 function blackTickets(game: EngineState): number {

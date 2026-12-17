@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { levelProgress, UNLOCK_BY_ID } from '@sy/shared';
+import { ACHIEVEMENT_BY_ID, levelProgress, UNLOCK_BY_ID } from '@sy/shared';
 import { getSocket } from '../socket';
 import { useAccount } from '../lib/account';
 import { Icon } from './icons';
 import { haptic } from '../lib/haptics';
 import { fun } from '../lib/fun';
 
-type Earn = { xp: number; level: number; levelUp: boolean; newUnlocks: string[] };
+type Earn = { xp: number; total: number; lines: Array<{ label: string; xp: number }>; level: number; levelUp: boolean; newUnlocks: string[]; newAchievements: string[] };
 
 /**
  * What the game just earned you. The server works the figures out and sends them when a game ends,
@@ -23,7 +23,7 @@ export function Earned() {
     const on = (e: Earn) => {
       setEarn(e);
       haptic(e.levelUp ? 'win' : 'success');
-      if (e.levelUp || e.newUnlocks.length) fun.fanfare();
+      if (e.levelUp || e.newUnlocks.length || e.newAchievements?.length) fun.fanfare();
       else fun.bell();
       // The profile page and the player card read from the account, so pull the new figures in.
       void refresh();
@@ -36,7 +36,8 @@ export function Earned() {
 
   if (!earn) return null;
   const unlocks = earn.newUnlocks.map((id) => UNLOCK_BY_ID.get(id)).filter((u): u is NonNullable<typeof u> => !!u);
-  const bar = levelProgress(earn.xp);
+  const bar = levelProgress(earn.total);
+  const achievements = (earn.newAchievements ?? []).map((id) => ACHIEVEMENT_BY_ID.get(id)).filter((a): a is NonNullable<typeof a> => !!a);
 
   return (
     <AnimatePresence>
@@ -66,6 +67,17 @@ export function Earned() {
           <span className="text-sm font-extrabold uppercase tracking-wider text-slate">experience</span>
         </div>
 
+        {earn.lines?.length > 0 && (
+          <ul className="mt-2 divide-y divide-white/10 text-sm">
+            {earn.lines.map((l, i) => (
+              <motion.li key={l.label} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 + i * 0.07 }} className="flex justify-between py-1">
+                <span className="text-slate">{l.label}</span>
+                <span className="font-mono font-bold">+{l.xp}</span>
+              </motion.li>
+            ))}
+          </ul>
+        )}
+
         {earn.levelUp && (
           <motion.p
             className="mt-1 text-lg font-black text-[#2ecc71]"
@@ -93,6 +105,24 @@ export function Earned() {
             />
           </div>
         </div>
+
+        {achievements.length > 0 && (
+          <div className="mt-3">
+            <div className="eyebrow">Achievement{achievements.length > 1 ? 's' : ''}</div>
+            <ul className="mt-1.5 grid gap-1.5">
+              {achievements.map((a, i) => (
+                <motion.li key={a.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.3 + i * 0.1, type: 'spring', stiffness: 400, damping: 22 }} className="flex items-center gap-2 rounded-lg border border-brass/60 bg-brass/10 px-2.5 py-1.5">
+                  <span aria-hidden>🏆</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-bold">{a.name}</span>
+                    <span className="block text-xs text-slate">{a.how}</span>
+                  </span>
+                  <span className="font-mono text-xs font-bold text-brass-2">+{a.xp}</span>
+                </motion.li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {unlocks.length > 0 && (
           <div className="mt-3">

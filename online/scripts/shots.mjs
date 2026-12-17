@@ -47,12 +47,18 @@ try {
   await pg.goto(BASE, { waitUntil: 'networkidle2' });
   await dismiss(pg);
   await pg.screenshot({ path: join(out, '1-home.png') });
+  await pg.goto(`${BASE}/join/ABC234`, { waitUntil: 'networkidle2' });
+  await sleep(500);
+  await pg.screenshot({ path: join(out, '1b-join.png') });
   await pg.goto(`${BASE}/host`, { waitUntil: 'networkidle2' });
+  await sleep(500);
+  await pg.screenshot({ path: join(out, '1c-host.png') });
   await pg.type('input[placeholder="Inspector"]', 'Asha');
   await click(pg, 'Create the room');
   await pg.waitForFunction(() => document.body.innerText.toLowerCase().includes('invite friends'), { timeout: 15000 });
   await sleep(1200);
   await pg.screenshot({ path: join(out, '2-lobby.png') });
+  await pg.screenshot({ path: join(out, '2b-lobby-full.png'), fullPage: true });
   await click(pg, 'Fill the table');
   await sleep(500);
   await click(pg, 'I am ready');

@@ -21,7 +21,7 @@ import { RulesGuide } from '../components/RulesGuide';
 import { ClockRing, turnTotal } from '../components/Timer';
 import { TicketTrail } from '../components/TicketTrail';
 import { HostControls, InviteBar, PlayerList, RoomChat, RoundRail } from '../components/Online';
-import { AfkBar, cardStack, GameLog, KickVotes, ReadyBar, Rematch, SettingsBoard } from '../components/Lobby';
+import { AfkBar, cardStack, GameLog, KickVotes, ReadyBar, Rematch, SettingsBoard, SettingsLine } from '../components/Lobby';
 import { Earned } from '../components/Earned';
 import { nearMiss, RevealBanner } from '../components/CutScene';
 import { ReactionLayer } from '../components/Reactions';
@@ -104,6 +104,7 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
   const game = view.room.game;
   const finished = game?.phase === 'finished';
   const [recapOpen, setRecapOpen] = useState(false);
+  const [tab, setTab] = useState<'lobby' | 'settings' | 'chat'>('lobby');
   const isHost = view.room.hostPlayerId === meId;
   const iWon = finished && ((game.winner === 'mrx' && game.mrxPlayerId === meId) || (game.winner === 'detectives' && !!game.detectives[meId]));
   if (recapOpen && game && finished) {
@@ -119,68 +120,86 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
       </div>
     );
   }
+  const seated = view.room.players.filter((p) => !p.bot && p.approved);
+  const readyCount = seated.filter((p) => p.ready).length;
+  const status = finished
+    ? iWon
+      ? 'You won'
+      : game!.winner === 'mrx'
+        ? 'Mr. X got away'
+        : 'Mr. X was caught'
+    : !me.approved
+      ? 'Waiting for the host to let you in'
+      : me.role
+        ? `You will play as ${me.role === 'mrx' ? 'Mr. X' : 'a detective'}`
+        : isHost
+          ? 'You are the host'
+          : 'You are in. The host starts the game.';
+  const tabs: Array<[typeof tab, string]> = [['lobby', 'Players'], ['settings', 'Settings'], ['chat', 'Chat']];
   return (
-    <div className="flex min-h-full flex-col px-5 py-6">
-      <div className="flex items-center justify-between">
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-6 pt-5">
+      <header className="flex items-center justify-between">
         <Logo size="sm" />
         <span className="chip">
           <ConnectionDot on={view.room.hostConnected} /> Room {view.room.code}
         </span>
-      </div>
-      <div className="flex flex-1 flex-col items-center justify-center text-center">
-        <Avatar id={me.avatar} size={92} tone={me.role === 'mrx' ? 'dark' : 'brass'} />
-        <h1 className="display mt-5 text-3xl">{me.name}</h1>
-        {finished ? (
-          <>
-            <p className="mt-2 text-lg text-brass">{iWon ? 'You won.' : game.winner === 'mrx' ? 'Mr. X got away.' : 'Mr. X was caught.'}</p>
-            <p className="text-sm text-slate">{game.winReason}</p>
-            <button className="btn btn-primary mt-5" onClick={() => setRecapOpen(true)}>
+      </header>
+
+      <section className="mt-6 flex flex-col items-center text-center">
+        <Avatar id={me.avatar} size={72} tone={me.role === 'mrx' ? 'dark' : 'brass'} />
+        <h1 className="display mt-3 text-3xl leading-none">{me.name}</h1>
+        <p className="mt-1.5 text-sm text-slate">{status}</p>
+        {finished && (
+          <div className="mt-4 grid w-full gap-2">
+            <p className="text-sm text-slate">{game!.winReason}</p>
+            <button className="btn btn-primary w-full" onClick={() => setRecapOpen(true)}>
               <Icon name="play" /> Replay, stats and awards
             </button>
-            <div className="mt-4 w-full max-w-md"><Rematch view={view} meId={meId} /></div>
-            <Link to="/support" className="mt-3 text-sm font-bold underline">Enjoyed the game? Say thanks</Link>
-          </>
-        ) : !me.approved ? (
-          <p className="mt-2 text-slate">Waiting for the host to let you in.</p>
-        ) : me.role ? (
-          <>
-            <p className="mt-2 flex items-center gap-2 text-slate">
-              You will play as <Icon name={me.role === 'mrx' ? 'mrx' : 'detective'} size={16} /> <b className="text-ivory">{me.role === 'mrx' ? 'Mr. X' : 'a detective'}</b>
-            </p>
-            {!isHost && <p className="mt-4 text-sm text-slate">The host will start the game when everyone has joined.</p>}
-          </>
-        ) : (
-          <p className="mt-2 text-slate">You are in. The host will give you a role.</p>
+            <Rematch view={view} meId={meId} />
+            <Link to="/support" className="text-sm font-semibold text-slate underline">Enjoyed the game? Say thanks</Link>
+          </div>
         )}
         <Earned />
-        <motion.div className="mt-6 grid w-full max-w-md gap-3" {...cardStack}>
-          <InviteBar code={view.room.code} roomName={view.room.name} />
-          <KickVotes view={view} meId={meId} />
-          {!finished && <ReadyBar view={view} meId={meId} />}
-          <SettingsBoard view={view} />
-          <PlayerList view={view} meId={meId} isHost={isHost} />
-          <RoomChat view={view} meId={meId} />
-          {isHost && <div className="panel p-3 text-left"><HostControls view={view} meId={meId} /></div>}
-          {!isHost && !finished && !view.room.hostConnected && <p className="text-xs font-semibold text-slate">The host seems to be away. If they do not come back, the room passes to another player.</p>}
-        </motion.div>
+      </section>
+
+      <div className="mt-5 grid gap-3">
+        <InviteBar code={view.room.code} roomName={view.room.name} />
+        <KickVotes view={view} meId={meId} />
       </div>
-      {!finished && me.approved && (
-        <ol className="mb-3 grid gap-2 border-[3px] border-line bg-night-2 p-3 text-left text-base font-bold" aria-label="How a turn works">
-          <li className="flex gap-3"><span className="display text-2xl text-brass">1</span> Wait until the top bar says <b>Your turn</b>.</li>
-          <li className="flex gap-3"><span className="display text-2xl text-brass">2</span> Tap a glowing station on the map, then choose a ticket.</li>
-          <li className="flex gap-3"><span className="display text-2xl text-brass">3</span> Press <b>Confirm</b>. That is your whole turn.</li>
-          <li className="text-sm font-semibold text-slate">Detectives work together to catch Mr. X, who hides. You have 45 seconds per turn.</li>
-        </ol>
-      )}
+
+      <div className="mt-5 grid grid-cols-3 rounded-xl border border-line bg-black/20 p-1" role="tablist" aria-label="Room">
+        {tabs.map(([id, label]) => (
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`!min-h-[40px] rounded-lg text-sm font-semibold transition ${tab === id ? 'bg-[var(--lc-gold,#f2c230)] text-[#1a1407]' : 'text-slate'}`}>
+            {label}
+            {id === 'lobby' && seated.length > 0 && <span className="ml-1.5 font-mono text-xs opacity-70">{readyCount}/{seated.length}</span>}
+          </button>
+        ))}
+      </div>
+
+      <motion.div key={tab} className="mt-3 grid gap-3" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
+        {tab === 'lobby' && (
+          <>
+            {!finished && <ReadyBar view={view} meId={meId} />}
+            {isHost && !finished && <div className="panel p-3 text-left"><HostControls view={view} meId={meId} part="start" /></div>}
+            <PlayerList view={view} meId={meId} isHost={isHost} />
+            <SettingsLine view={view} />
+            {!finished && me.approved && <p className="px-1 text-center text-xs text-slate">Wait for <b className="text-ivory">Your turn</b>, tap a glowing station, pick a ticket, then press Confirm.</p>}
+            {!isHost && !finished && !view.room.hostConnected && <p className="text-center text-xs font-semibold text-slate">The host seems to be away. If they do not come back, the room passes to another player.</p>}
+          </>
+        )}
+        {tab === 'settings' && (isHost ? <div className="panel p-3 text-left"><HostControls view={view} meId={meId} part="options" /></div> : <SettingsBoard view={view} />)}
+        {tab === 'chat' && <RoomChat view={view} meId={meId} />}
+      </motion.div>
+
       {!finished && (
-        <details className="panel mb-3 p-3">
-          <summary className="eyebrow cursor-pointer">While you wait: how to play</summary>
+        <details className="mt-4 rounded-xl border border-line px-3 py-2">
+          <summary className="cursor-pointer text-sm font-semibold text-slate">How to play</summary>
           <div className="mt-3">
             <RulesGuide rules={view.room.rules} compact />
           </div>
         </details>
       )}
-      <button className="btn btn-outline safe-bottom" onClick={async () => { await leave(); nav('/'); }}>
+      <button className="btn btn-outline mt-4 w-full safe-bottom" onClick={async () => { await leave(); nav('/'); }}>
         Leave room
       </button>
     </div>

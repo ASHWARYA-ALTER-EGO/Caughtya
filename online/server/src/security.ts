@@ -79,28 +79,86 @@ export const CSP = [
 ].join('; ');
 
 // ---------- text moderation ----------
-const BLOCKED = ['fuck', 'shit', 'bitch', 'cunt', 'nigg', 'fagg', 'rape', 'nazi', 'hitler', 'whore', 'slut', 'dick', 'cock', 'pussy', 'porn', 'retard', 'kys', 'killyourself'];
-const LEET: Record<string, string> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', $: 's', '!': 'i' };
+// Words that are blocked wherever they appear inside a word once disguises are undone (they have no innocent look-alikes).
+const SEVERE = [
+  'fuck', 'shit', 'bitch', 'cunt', 'nigg', 'fagg', 'whore', 'slut', 'pussy', 'porn', 'retard', 'twat', 'bastard', 'asshole', 'arsehole', 'dickhead',
+  'bollock', 'prick', 'jizz', 'cumshot', 'blowjob', 'handjob', 'rapist', 'nazi', 'hitler', 'kike', 'chink', 'tranny', 'killyourself', 'suicide',
+  'molest', 'paedo', 'incest', 'gangbang', 'dildo', 'cocksuck', 'motherfuck',
+  'chutiya', 'madarchod', 'behenchod', 'bhosd', 'gandu', 'harami', 'mierda', 'pendejo', 'scheisse',
+];
+// Short words that only count as whole words, so "class", "cockpit" and "Dickens" stay fine.
+const WHOLE = ['kys', 'wank', 'pedo', 'ass', 'dick', 'cock', 'cum', 'tit', 'tits', 'rape', 'raped', 'fag', 'dyke', 'piss', 'sex', 'sexy', 'nude', 'nudes', 'boob', 'boobs', 'horny', 'anus', 'penis', 'vagina', 'stfu', 'spic', 'gook', 'paki', 'coon', 'nonce', 'anal', 'lund', 'randi', 'puta', 'merde'];
+const LEET: Record<string, string> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', $: 's', '!': 'i', '|': 'i', '+': 't' };
+// Cyrillic and Greek letters that look like Latin ones.
+const HOMOGLYPH: Record<string, string> = { 'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'у': 'y', 'х': 'x', 'і': 'i', 'ѕ': 's', 'ј': 'j', 'ο': 'o', 'α': 'a', 'ν': 'v', 'ρ': 'p', 'ι': 'i', 'κ': 'k', 'τ': 't', 'υ': 'u' };
 
-export function flatten(text: string): string {
+/** Undoes the usual disguises: accents, look-alike letters, zero-width characters and number-for-letter swaps. */
+function normalise(text: string): string {
   return text
+    .normalize('NFKD')
+    .replace(/[̀-ͯ​-‏⁠﻿­]/g, '')
     .toLowerCase()
-    .replace(/[01345@$!7]/g, (c) => LEET[c] ?? c)
-    .replace(/[^a-z]/g, '');
+    .replace(/[Ͱ-ϿЀ-ӿ]/g, (c) => HOMOGLYPH[c] ?? c)
+    .replace(/[013457@$!|+]/g, (c) => LEET[c] ?? c);
+}
+const squash = (t: string) => t.replace(/(.)\1{2,}/g, '$1$1'); // fuuuuck -> fuuck
+const dedupe = (t: string) => t.replace(/(.)\1+/g, '$1'); // fuuck -> fuck
+
+/** The same text with only letters, in the forms a word list should be checked against. */
+export function flatten(text: string): string {
+  return normalise(text).replace(/[^a-z]/g, '');
+}
+function hasSevere(text: string): boolean {
+  const n = flatten(text);
+  return [n, dedupe(n)].some((f) => SEVERE.some((w) => f.includes(w)));
+}
+function wholeWordHit(text: string): boolean {
+  const words = squash(normalise(text)).split(/[^a-z]+/).filter(Boolean);
+  return words.some((w) => WHOLE.includes(w) || WHOLE.includes(dedupe(w)));
+}
+/** "f u c k", "f.u.c.k", "f-u-c-k": runs of single letters are joined and looked at again. */
+function spacedHit(text: string): boolean {
+  const runs = normalise(text).match(/(?:\b[a-z][^a-z0-9]{1,2}){3,}[a-z]\b/g) ?? [];
+  return runs.some((r) => {
+    const joined = r.replace(/[^a-z]/g, '');
+    return hasSevere(joined) || WHOLE.includes(joined);
+  });
 }
 export function isRude(text: string): boolean {
-  const f = flatten(text);
-  return BLOCKED.some((w) => f.includes(w));
+  return hasSevere(text) || wholeWordHit(text) || spacedHit(text);
 }
-/** Chat: stars out whole words that contain a blocked term; spaced-out or symbol tricks reject the message. */
-export function cleanChat(raw: string): { ok: true; text: string } | { ok: false } {
-  const text = raw.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
-  if (!text) return { ok: false };
-  if (/https?:\/\/|www\./i.test(text)) return { ok: false }; // no links: keeps spam and phishing out
-  const words = text.split(' ').map((w) => (isRude(w) ? '*'.repeat(Math.min(w.length, 6)) : w));
-  const out = words.join(' ');
-  if (isRude(out.replace(/\*+/g, ''))) return { ok: false };
-  return { ok: true, text: out };
+/** Anything that gives away who someone is or leads off the site: links, e-mail, phone numbers, handles, invite codes. */
+export function hasContactInfo(text: string): boolean {
+  const t = text.normalize('NFKC');
+  if (/https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|gg|ly|me|co|app|xyz|link|ru|tk|ml|cc|to)\b/i.test(t)) return true;
+  if (/[a-z0-9._%+-]+\s*(@|\(at\)|\[at\])\s*[a-z0-9.-]+/i.test(t)) return true;
+  if (/discord(app)?\.gg|t\.me\/|wa\.me\/|snap(chat)?\s*[:=]|insta(gram)?\s*[:=]/i.test(t)) return true;
+  if (/(\d[\s().-]*){8,}/.test(t)) return true;
+  return false;
+}
+/**
+ * Chat: rude words are starred out, and a message with contact details, links or heavy abuse is refused outright.
+ * Long runs of the same character are trimmed so one person cannot flood the screen.
+ */
+export function cleanChat(raw: string): { ok: true; text: string } | { ok: false; reason: string } {
+  let text = raw.replace(/[\u0000-\u001f\u007f​-‏‪-‮⁠﻿]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!text) return { ok: false, reason: 'Say something first' };
+  if (hasContactInfo(text)) return { ok: false, reason: 'Links, e-mail addresses and phone numbers are not allowed in chat' };
+  text = text.replace(/(.)\1{4,}/g, '$1$1$1');
+  if (spacedHit(text)) return { ok: false, reason: 'Please keep it friendly' };
+  let hits = 0;
+  const out = text.split(' ').map((w) => {
+    if (isRude(w)) {
+      hits++;
+      return '*'.repeat(Math.max(3, Math.min(w.length, 6)));
+    }
+    return w;
+  });
+  if (hits > 2) return { ok: false, reason: 'Please keep it friendly' };
+  // A rude word split over two words ("fu ck") survives the word-by-word pass: check the whole line squashed together.
+  const rest = out.filter((w) => !/^\*+$/.test(w));
+  if (rest.length > 1 && hasSevere(rest.join(''))) return { ok: false, reason: 'Please keep it friendly' };
+  return { ok: true, text: out.join(' ') };
 }
 
 export function hashIp(ip: string): string {

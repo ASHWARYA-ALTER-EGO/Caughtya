@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { DEEDS, UNLOCKS, levelProgress, unlockProgress, type Unlock, type UnlockKind } from '@sy/shared';
+import { ACHIEVEMENTS, DEEDS, UNLOCKS, levelProgress, unlockProgress, type Unlock, type UnlockKind } from '@sy/shared';
 import { useAccount, useNameFree } from '../lib/account';
 import { PopBackdrop } from '../components/Pop';
 import { Spinner } from '../components/ui';
@@ -328,7 +328,12 @@ function Profile() {
         <AnimatePresence mode="wait">
           <motion.div key={tab} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.18 }} className="mt-4 flex-1">
             {tab === 'wardrobe' && <Wardrobe onWear={(w) => void setLoadout(w)} />}
-            {tab === 'record' && <Record />}
+            {tab === 'record' && (
+              <div className="grid gap-4">
+                <Record />
+                <Achievements />
+              </div>
+            )}
             {tab === 'settings' && <Settings />}
           </motion.div>
         </AnimatePresence>
@@ -431,8 +436,44 @@ function UnlockArt({ u }: { u: Unlock }) {
       </FrameRing>
     );
   if (u.kind === 'trail') return <TrailMark trail={u.id} />;
-  if (u.kind === 'badge') return <span className="text-2xl">{u.id === 'badge_coffee' ? '☕' : '⭐'}</span>;
+  if (u.kind === 'badge') return <span className="text-2xl">{({ badge_coffee: '☕', badge_party: '🎉', badge_week: '📅', badge_century: '💯', badge_arrow: '🎯' } as Record<string, string>)[u.id] ?? '⭐'}</span>;
   return <span className="text-lg font-black">“ ”</span>;
+}
+
+function Achievements() {
+  const { account } = useAccount();
+  if (!account) return null;
+  const done = new Set(account.achieved ?? []);
+  return (
+    <div className="panel p-4">
+      <div className="flex items-baseline justify-between">
+        <h2 className="eyebrow">Achievements</h2>
+        <span className="font-mono text-sm font-bold">{done.size} / {ACHIEVEMENTS.length}</span>
+      </div>
+      <ul className="mt-3 grid gap-2">
+        {ACHIEVEMENTS.map((a) => {
+          const have = Math.min(a.need, account.deeds[a.deed] ?? 0);
+          const ok = done.has(a.id);
+          return (
+            <li key={a.id} className={`rounded-xl border px-3 py-2 ${ok ? 'border-brass/60 bg-brass/10' : 'border-line bg-black/10 opacity-80'}`}>
+              <div className="flex items-center gap-2">
+                <span aria-hidden>{ok ? '🏆' : '🔒'}</span>
+                <span className="flex-1 text-sm font-bold">{a.name}</span>
+                <span className="font-mono text-xs text-brass-2">+{a.xp} xp</span>
+              </div>
+              <div className="mt-0.5 text-xs text-slate">{a.how}</div>
+              {!ok && (
+                <div className="mt-1.5 flex items-center gap-2">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/30"><div className="h-full bg-brass" style={{ width: `${(have / a.need) * 100}%` }} /></div>
+                  <span className="font-mono text-[11px] text-slate">{have}/{a.need}</span>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
 }
 
 function Record() {

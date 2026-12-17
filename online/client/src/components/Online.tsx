@@ -87,7 +87,7 @@ export function InviteBar({ code, roomName }: { code: string; roomName: string }
 const TURN_PRESETS = [30, 45, 60, 90];
 
 /** Everything the room's host can do, on their own phone. Lobby and in-game versions. */
-export function HostControls({ view, meId }: { view: ClientView; meId: string }) {
+export function HostControls({ view, meId, part = 'all' }: { view: ClientView; meId: string; part?: 'all' | 'start' | 'options' }) {
   const { hostAction, toast } = useGame();
   const room = view.room;
   const g = room.game;
@@ -140,7 +140,9 @@ export function HostControls({ view, meId }: { view: ClientView; meId: string })
   const start = () => act({ type: g ? 'restart' : 'start' }).then((r) => { if (r.ok && g) void act({ type: 'start' }); });
   return (
     <div className="grid gap-3">
-      <div className="eyebrow">Host controls</div>
+      {part !== 'options' && <div className="eyebrow">Host controls</div>}
+      {part !== 'options' && (
+      <>
       {/*
         The button lights up once the room has readied up, but it is never locked: one person who has
         wandered off must not be able to hold the whole room hostage. Starting early asks first.
@@ -159,8 +161,7 @@ export function HostControls({ view, meId }: { view: ClientView; meId: string })
       >
         <Icon name="play" /> {!enough ? 'Need at least 2 players' : allReady ? 'Everyone is ready. Start!' : `Start (${seated.length - waiting.length} of ${seated.length} ready)`}
       </motion.button>
-      <p className="-mt-1 text-xs font-semibold text-slate">Mr. X is picked at random unless someone is chosen below. Empty seats can be filled with computer players.</p>
-
+      <p className="-mt-1 text-xs font-semibold text-slate">Mr. X is picked at random unless someone is chosen in Settings. Empty seats can be filled with computer players.</p>
       <div className="grid grid-cols-2 gap-2">
         <button className="btn btn-outline" onClick={() => act({ type: 'addBot', role: 'detective' })}>
           + Computer detective
@@ -169,6 +170,11 @@ export function HostControls({ view, meId }: { view: ClientView; meId: string })
           Fill the table
         </button>
       </div>
+      </>
+      )}
+      {part !== 'start' && (
+      <>
+
 
       <div>
         <div className="eyebrow mb-1">Computer difficulty</div>
@@ -227,6 +233,8 @@ export function HostControls({ view, meId }: { view: ClientView; meId: string })
             ))}
           </div>
         </div>
+      )}
+      </>
       )}
     </div>
   );

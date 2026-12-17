@@ -34,7 +34,14 @@ export type DeedKey =
   | 'closeCalls'
   | 'doubleMoves'
   | 'blackTickets'
-  | 'friendsPlayed';
+  | 'friendsPlayed'
+  | 'moves'
+  | 'tubeRides'
+  | 'longGames'
+  | 'quickCatches'
+  | 'lateCatches'
+  | 'fullTable'
+  | 'daysPlayed';
 
 export const DEEDS: Record<DeedKey, string> = {
   games: 'Games finished',
@@ -47,6 +54,13 @@ export const DEEDS: Record<DeedKey, string> = {
   doubleMoves: 'Double moves used',
   blackTickets: 'Black tickets used',
   friendsPlayed: 'Different players met',
+  moves: 'Moves made',
+  tubeRides: 'Underground rides',
+  longGames: 'Long chases (18+ rounds)',
+  quickCatches: 'Quick arrests (10 rounds or fewer)',
+  lateCatches: 'Last-minute arrests (round 20 or later)',
+  fullTable: 'Games with 5 or more real players',
+  daysPlayed: 'Different days played',
 };
 
 // ---------------------------------------------------------------- levels
@@ -84,15 +98,83 @@ export interface GameOutcome {
   /** Everyone who was in the game, so a full table is worth a little more than playing with bots. */
   humans: number;
   closeCall?: boolean;
+  /** This detective made the arrest. */
+  arrest?: boolean;
+  /** First finished game of the day for this account. */
+  firstToday?: boolean;
+}
+
+export interface XpLine {
+  label: string;
+  xp: number;
+}
+
+/** Every part of the score, so the end-of-game card can show where it came from. */
+export function xpBreakdown(o: GameOutcome): XpLine[] {
+  const lines: XpLine[] = [{ label: 'Finished the game', xp: 20 }];
+  if (o.won) lines.push({ label: 'Victory', xp: 18 });
+  const long = Math.min(15, Math.round(o.rounds * 0.7)); // a long chase is worth more than a two-round one
+  if (long > 0) lines.push({ label: 'Length of the chase', xp: long });
+  const company = Math.min(12, Math.max(0, o.humans - 1) * 4); // real people, not bots
+  if (company > 0) lines.push({ label: 'Real company', xp: company });
+  if (o.closeCall) lines.push({ label: 'Close call', xp: 6 });
+  if (o.won && o.role === 'mrx') lines.push({ label: 'Vanished as Mr. X', xp: 10 });
+  if (o.arrest) lines.push({ label: 'Made the arrest', xp: 12 });
+  if (o.firstToday) lines.push({ label: 'First game today', xp: 15 });
+  return lines;
 }
 
 export function xpForGame(o: GameOutcome): number {
-  let xp = 20; // finishing at all
-  if (o.won) xp += 18;
-  xp += Math.min(15, Math.round(o.rounds * 0.7)); // a long chase is worth more than a two-round one
-  xp += Math.min(12, Math.max(0, o.humans - 1) * 4); // real people, not bots
-  if (o.closeCall) xp += 6;
-  return xp;
+  return xpBreakdown(o).reduce((n, l) => n + l.xp, 0);
+}
+
+// ---------------------------------------------------------------- achievements
+export interface Achievement {
+  id: string;
+  name: string;
+  how: string;
+  deed: DeedKey;
+  need: number;
+  /** Bonus experience, paid once when it is earned. */
+  xp: number;
+}
+
+const A = (id: string, name: string, how: string, deed: DeedKey, need: number, xp: number): Achievement => ({ id, name, how, deed, need, xp });
+
+export const ACHIEVEMENTS: Achievement[] = [
+  A('first_steps', 'First steps', 'Finish your first game', 'games', 1, 20),
+  A('regular', 'Getting the hang of it', 'Finish 5 games', 'games', 5, 30),
+  A('veteran', 'Veteran', 'Finish 25 games', 'games', 25, 80),
+  A('centurion', 'Centurion', 'Finish 100 games', 'games', 100, 250),
+  A('first_win', 'Sweet taste', 'Win a game', 'wins', 1, 25),
+  A('winner_10', 'On a roll', 'Win 10 games', 'wins', 10, 80),
+  A('winner_50', 'Legend of the yard', 'Win 50 games', 'wins', 50, 250),
+  A('shadow_1', 'Into the fog', 'Win as Mr. X', 'mrxWins', 1, 30),
+  A('shadow_10', 'Master of disguise', 'Win 10 games as Mr. X', 'mrxWins', 10, 100),
+  A('inspector_1', 'Good police work', 'Win as a detective', 'detectiveWins', 1, 30),
+  A('inspector_10', 'Chief inspector', 'Win 10 games as a detective', 'detectiveWins', 10, 100),
+  A('arrest_1', 'Gotcha', 'Make an arrest', 'captures', 1, 30),
+  A('arrest_10', 'Ten collars', 'Make 10 arrests', 'captures', 10, 100),
+  A('houdini_3', 'Too close to call', 'Escape a detective standing next to you 3 times', 'closeCalls', 3, 60),
+  A('double_5', 'Twice as clever', 'Use 5 double moves', 'doubleMoves', 5, 40),
+  A('blackout_10', 'Lights out', 'Use 10 black tickets', 'blackTickets', 10, 60),
+  A('social_5', 'Good company', 'Play with 5 different people', 'friendsPlayed', 5, 50),
+  A('social_25', 'The whole street', 'Play with 25 different people', 'friendsPlayed', 25, 150),
+  A('marathon_5', 'Marathon', 'Play 5 long chases', 'longGames', 5, 80),
+  A('sprint_3', 'Quick work', 'Make 3 quick arrests', 'quickCatches', 3, 60),
+  A('late_3', 'Never give up', 'Make 3 arrests in the last rounds', 'lateCatches', 3, 80),
+  A('table_3', 'Full house', 'Play 3 games with 5 or more real players', 'fullTable', 3, 60),
+  A('tube_50', 'Mind the gap', 'Ride the underground 50 times', 'tubeRides', 50, 50),
+  A('traveller', 'Seasoned traveller', 'Make 300 moves', 'moves', 300, 80),
+  A('days_7', 'Habit forming', 'Play on 7 different days', 'daysPlayed', 7, 100),
+  A('days_30', 'Part of the furniture', 'Play on 30 different days', 'daysPlayed', 30, 300),
+];
+
+export const ACHIEVEMENT_BY_ID = new Map(ACHIEVEMENTS.map((a) => [a.id, a]));
+
+/** Achievements whose goal is met by these deeds. */
+export function achievedFrom(deeds: Deeds): string[] {
+  return ACHIEVEMENTS.filter((a) => (deeds[a.deed] ?? 0) >= a.need).map((a) => a.id);
 }
 
 // ---------------------------------------------------------------- unlocks
@@ -105,6 +187,16 @@ export const UNLOCKS: Unlock[] = [
   { id: 'hat_gold', kind: 'hat', name: 'Gold brim', how: 'Reach level 12', level: 12, value: '#e8b31c' },
   { id: 'hat_mono', kind: 'hat', name: 'Ink black', how: 'Win 10 games', deed: 'wins', need: 10, value: '#11100f' },
   { id: 'hat_mint', kind: 'hat', name: 'Peppermint', how: 'Finish 25 games', deed: 'games', need: 25, value: '#25a07a' },
+  { id: 'hat_tweed', kind: 'hat', name: 'Tweed', how: 'Reach level 3', level: 3, value: '#7a6a4f' },
+  { id: 'hat_navy', kind: 'hat', name: 'Harbour navy', how: 'Reach level 5', level: 5, value: '#23407a' },
+  { id: 'hat_ember', kind: 'hat', name: 'Ember', how: 'Reach level 9', level: 9, value: '#e8741c' },
+  { id: 'hat_rose', kind: 'hat', name: 'Rose', how: 'Reach level 14', level: 14, value: '#e0527f' },
+  { id: 'hat_silver', kind: 'hat', name: 'Silver band', how: 'Reach level 18', level: 18, value: '#b8c2cc' },
+  { id: 'hat_emerald', kind: 'hat', name: 'Emerald', how: 'Reach level 24', level: 24, value: '#13a05a' },
+  { id: 'hat_royal', kind: 'hat', name: 'Royal', how: 'Reach level 32', level: 32, value: '#5b3bc4' },
+  { id: 'hat_platinum', kind: 'hat', name: 'Platinum', how: 'Reach level 40', level: 40, value: '#e6ecf2' },
+  { id: 'hat_crimson', kind: 'hat', name: 'Crimson', how: 'Win 25 games', deed: 'wins', need: 25, value: '#b3122e' },
+  { id: 'hat_fog', kind: 'hat', name: 'Fog grey', how: 'Use 25 black tickets', deed: 'blackTickets', need: 25, value: '#8a949e' },
 
   // Frames: the ring drawn around your photo or badge.
   { id: 'frame_none', kind: 'frame', name: 'No frame', how: 'You start with this one' },
@@ -113,12 +205,21 @@ export const UNLOCKS: Unlock[] = [
   { id: 'frame_neon', kind: 'frame', name: 'Neon', how: 'Reach level 10', level: 10 },
   { id: 'frame_cuffs', kind: 'frame', name: 'Handcuffs', how: 'Catch Mr. X 10 times', deed: 'captures', need: 10 },
   { id: 'frame_smoke', kind: 'frame', name: 'Smoke', how: 'Get away as Mr. X 10 times', deed: 'escapes', need: 10 },
+  { id: 'frame_gold', kind: 'frame', name: 'Gold leaf', how: 'Reach level 15', level: 15 },
+  { id: 'frame_laurel', kind: 'frame', name: 'Laurel', how: 'Win 25 games', deed: 'wins', need: 25 },
+  { id: 'frame_diamond', kind: 'frame', name: 'Diamond', how: 'Reach level 25', level: 25 },
+  { id: 'frame_flame', kind: 'frame', name: 'Flame', how: 'Win 15 games as Mr. X', deed: 'mrxWins', need: 15 },
+  { id: 'frame_royal', kind: 'frame', name: 'Royal', how: 'Reach level 40', level: 40 },
 
   // Trails: how your route is drawn behind you.
   { id: 'trail_plain', kind: 'trail', name: 'Plain line', how: 'You start with this one' },
   { id: 'trail_dots', kind: 'trail', name: 'Dotted', how: 'Reach level 5', level: 5 },
   { id: 'trail_steps', kind: 'trail', name: 'Footprints', how: 'Reach level 9', level: 9 },
   { id: 'trail_fog', kind: 'trail', name: 'Fog', how: 'Use 15 black tickets', deed: 'blackTickets', need: 15 },
+  { id: 'trail_dashes', kind: 'trail', name: 'Long dashes', how: 'Reach level 12', level: 12 },
+  { id: 'trail_comet', kind: 'trail', name: 'Comet', how: 'Reach level 20', level: 20 },
+  { id: 'trail_ticker', kind: 'trail', name: 'Ticker tape', how: 'Make 300 moves', deed: 'moves', need: 300 },
+  { id: 'trail_royal', kind: 'trail', name: 'Royal road', how: 'Reach level 35', level: 35 },
 
   // Titles: a line under your name in the lobby.
   { id: 'title_none', kind: 'title', name: 'No title', how: 'You start with this one' },
@@ -128,10 +229,24 @@ export const UNLOCKS: Unlock[] = [
   { id: 'title_regular', kind: 'title', name: 'The Regular', how: 'Finish 50 games', deed: 'games', need: 50 },
   { id: 'title_sociable', kind: 'title', name: 'Good company', how: 'Play with 20 different people', deed: 'friendsPlayed', need: 20 },
   { id: 'title_escape', kind: 'title', name: 'Houdini', how: 'Escape 5 detectives standing right next to you', deed: 'closeCalls', need: 5 },
+  { id: 'title_constable', kind: 'title', name: 'Constable', how: 'Reach level 5', level: 5 },
+  { id: 'title_sergeant', kind: 'title', name: 'Sergeant', how: 'Reach level 15', level: 15 },
+  { id: 'title_commissioner', kind: 'title', name: 'Commissioner', how: 'Reach level 30', level: 30 },
+  { id: 'title_ghost', kind: 'title', name: 'The Ghost', how: 'Win 15 games as Mr. X', deed: 'mrxWins', need: 15 },
+  { id: 'title_bloodhound', kind: 'title', name: 'Bloodhound', how: 'Make 10 arrests', deed: 'captures', need: 10 },
+  { id: 'title_marathon', kind: 'title', name: 'Long hauler', how: 'Play 5 long chases', deed: 'longGames', need: 5 },
+  { id: 'title_tube', kind: 'title', name: 'Tube regular', how: 'Ride the underground 50 times', deed: 'tubeRides', need: 50 },
+  { id: 'title_devoted', kind: 'title', name: 'Devoted', how: 'Play on 30 different days', deed: 'daysPlayed', need: 30 },
+  { id: 'title_sprinter', kind: 'title', name: 'Quick on the draw', how: 'Make 3 quick arrests', deed: 'quickCatches', need: 3 },
+  { id: 'title_late', kind: 'title', name: 'Last gasp', how: 'Make 3 last-minute arrests', deed: 'lateCatches', need: 3 },
 
   // Badges: a small mark on your lobby card.
   { id: 'badge_founder', kind: 'badge', name: 'Early player', how: 'Given to the first players' },
   { id: 'badge_coffee', kind: 'badge', name: 'Bought a coffee', how: 'Given by hand, with thanks' },
+  { id: 'badge_party', kind: 'badge', name: 'Full house', how: 'Play 3 games with 5 or more real players', deed: 'fullTable', need: 3 },
+  { id: 'badge_week', kind: 'badge', name: 'Seven days', how: 'Play on 7 different days', deed: 'daysPlayed', need: 7 },
+  { id: 'badge_century', kind: 'badge', name: 'Centurion', how: 'Finish 100 games', deed: 'games', need: 100 },
+  { id: 'badge_arrow', kind: 'badge', name: 'Sharp shooter', how: 'Make 25 arrests', deed: 'captures', need: 25 },
 ];
 
 export const UNLOCK_BY_ID = new Map(UNLOCKS.map((u) => [u.id, u]));

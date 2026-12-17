@@ -6,6 +6,8 @@ import { join, resolve, sep } from 'node:path';
 import { Server, type Socket } from 'socket.io';
 import { REACTIONS, ROOM_CODE_LENGTH, TAUNTS, type ChatMessage, type ClientToServerEvents, type FxReaction, type Identity, type ReactionKind, type ServerToClientEvents, type TeamMark, TeamMessage } from '@sy/shared';
 import { RoomManager, dataDirDefault, type Room } from './rooms.js';
+import { Usage } from './usage.js';
+import { timingSafeEqual } from 'node:crypto';
 import { Accounts } from './accounts.js';
 import { mountAuth } from './auth-routes.js';
 import { awardForGame } from './awards.js';
@@ -97,6 +99,8 @@ export function createApp(dataDir = dataDirDefault()) {
   const rooms = new RoomManager(dataDir);
   // Accounts sit beside the rooms on the same disk, in their own file.
   const accounts = new Accounts(join(dataDir, 'accounts'));
+  const usage = new Usage(join(dataDir, 'usage'));
+  accounts.onSignup = () => usage.signup();
   // SY_LOADTEST=1 lifts the per-address limits so one test machine can pretend to be many players. Ignored in production.
   const L = process.env.SY_LOADTEST === '1' && process.env.NODE_ENV !== 'production' ? 1e6 : 1;
   const apiLimit = new IpLimiter(40 * L, 1 * L); // lookups: 40 at once, then 1 a second
@@ -118,7 +122,7 @@ export function createApp(dataDir = dataDirDefault()) {
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     res.setHeader('Content-Security-Policy', CSP);
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-    if (req.secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    if (req.secure || req.headers['x-forwarded-proto'] === 'https') res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     next();
   });
   app.get('/api/info', (_req, res) => {
@@ -139,13 +143,14 @@ export function createApp(dataDir = dataDirDefault()) {
    * comes from the finished game on the server, so a player cannot claim a win or a level they did not earn.
    */
   rooms.onGameFinished = (room, game) => {
+    usage.game([...room.players.values()].filter((p) => !p.bot).length);
     const earned = awardForGame(room, game, accounts, rooms.boardOf(room));
     for (const e of earned) {
       const seat = room.players.get(e.playerId);
       if (!seat) continue;
       // Keep the look shown in the lobby in step with the new level.
       if (seat.look) seat.look.level = e.level;
-      for (const sid of seat.sockets) io.to(sid).emit('account:earned', { xp: e.xp, level: e.level, levelUp: e.levelUp, newUnlocks: e.newUnlocks });
+      for (const sid of seat.sockets) io.to(sid).emit('account:earned', { xp: e.xp, total: e.total, lines: e.lines, level: e.level, levelUp: e.levelUp, newUnlocks: e.newUnlocks, newAchievements: e.newAchievements });
     }
   };
   app.get('/api/public-rooms', (req, res) => {
@@ -157,6 +162,34 @@ export function createApp(dataDir = dataDirDefault()) {
     if (!t || req.headers['x-admin-token'] !== t) return res.status(404).end();
     const all = [...rooms.rooms.values()];
     res.json({ rooms: all.length, publicRooms: rooms.listPublic().length, playing: all.filter((r) => r.game?.phase === 'playing').length, players: all.reduce((n, r) => n + r.players.size, 0), sockets: io.engine.clientsCount, memoryMb: Math.round(process.memoryUsage().rss / 1048576), uptimeSec: Math.round(process.uptime()), ...stats });
+  });
+  // The owner's dashboard: counts only, behind ADMIN_TOKEN. Wrong or missing tokens get the same empty 404 as a page that does not exist.
+  const adminOk = (req: express.Request) => {
+    const t = process.env.ADMIN_TOKEN;
+    if (!t || t.length < 12) return false;
+    const given = String(req.headers['x-admin-token'] ?? req.headers.authorization?.replace(/^Bearer\s+/i, '') ?? '');
+    const a = Buffer.from(given);
+    const b = Buffer.from(t);
+    return a.length === b.length && timingSafeEqual(a, b);
+  };
+  const adminLimit = new WindowLimiter(30, 60_000);
+  app.get('/api/admin/stats', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!adminLimit.take(clientIp(req.headers, req.ip ?? ''))) return res.status(429).end();
+    if (!adminOk(req)) return res.status(404).end();
+    const all = [...rooms.rooms.values()];
+    const day = Date.now() - 24 * 3600_000;
+    const week = Date.now() - 7 * 24 * 3600_000;
+    const snap = usage.snapshot();
+    res.json({
+      now: Date.now(),
+      online: { connections: io.engine.clientsCount, inRooms: all.reduce((n, r) => n + [...r.players.values()].filter((p) => !p.bot && p.sockets.size > 0).length, 0), rooms: all.length, playing: all.filter((r) => r.game?.phase === 'playing').length, publicRooms: rooms.listPublic().length },
+      profiles: { total: accounts.size, active24h: accounts.countSeenSince(day), active7d: accounts.countSeenSince(week), newToday: snap.days[new Date().toISOString().slice(0, 10)]?.signups ?? 0 },
+      games: { total: snap.games, withFriends: snap.gamesWithHumans, today: snap.days[new Date().toISOString().slice(0, 10)]?.games ?? 0 },
+      totals: { rooms: snap.rooms, visitors: snap.visitors, peakOnline: snap.peakOnline, peakAt: snap.peakAt, since: snap.since },
+      days: snap.days,
+      server: { memoryMb: Math.round(process.memoryUsage().rss / 1048576), uptimeSec: Math.round(process.uptime()) },
+    });
   });
   app.get('/api/health', (_req, res) => res.json({ ok: true, rooms: rooms.rooms.size, uptime: Math.round(process.uptime()) }));
   // Browser errors reported by the game itself (a small built-in replacement for an error-monitoring service).
@@ -287,6 +320,8 @@ export function createApp(dataDir = dataDirDefault()) {
   });
 
   io.on('connection', (socket) => {
+    usage.visitor();
+    usage.online(io.engine.clientsCount);
     socket.data.bucket = { tokens: 30, last: Date.now() };
     const lastFx = new Map<string, number>();
     const teamLog = (code: string) => {
@@ -344,6 +379,7 @@ export function createApp(dataDir = dataDirDefault()) {
         if (!createLimit.take(socket.data.ip)) return fail('You have made a lot of rooms. Please wait a little before making another.');
         const made = rooms.create(p?.roomName, p?.mapId, p?.rules, p?.seasonGames);
         if (!made.ok) return fail(made.error);
+        usage.room();
         const room = made.room;
         attach(socket, room, { kind: 'host' });
         await broadcast(room);
@@ -364,6 +400,7 @@ export function createApp(dataDir = dataDirDefault()) {
         if (isPublic && !(await verifyCaptcha(p?.captcha, ip))) return fail('Please complete the check to make a public room.');
         const made = rooms.createOnline(p?.roomName, p?.name, p?.avatar, p?.color, p?.mapId, p?.rules, isPublic);
         if (!made.ok) return fail(made.error);
+        usage.room();
         dressSeat(made.room, made.player.id, (p as { accountToken?: string })?.accountToken);
         attach(socket, made.room, { kind: 'player', playerId: made.player.id });
         await broadcast(made.room);
@@ -398,6 +435,7 @@ export function createApp(dataDir = dataDirDefault()) {
         if (!(await verifyCaptcha(p?.captcha, ip))) return fail('Please complete the check first.');
         const made = rooms.createOnline(`${String(p?.name ?? 'Player').slice(0, 20)}'s public game`, p?.name, p?.avatar, p?.color, undefined, undefined, true);
         if (!made.ok) return fail(made.error);
+        usage.room();
         dressSeat(made.room, made.player.id, p?.accountToken);
         attach(socket, made.room, { kind: 'player', playerId: made.player.id });
         await broadcast(made.room);
@@ -421,7 +459,7 @@ export function createApp(dataDir = dataDirDefault()) {
         const win = (chatWindow.get(room.code) ?? []).filter((t) => now - t < 60_000);
         if (win.length >= 40) return fail('The chat is moving too fast. Wait a moment.');
         const clean = cleanChat(String(p?.text ?? ''));
-        if (!clean.ok) return fail('That message cannot be sent. Keep it friendly and without links.');
+        if (!clean.ok) return fail(clean.reason);
         lastFx.set('chat', now);
         win.push(now);
         chatWindow.set(room.code, win);
@@ -588,7 +626,9 @@ export function createApp(dataDir = dataDirDefault()) {
         const id = socket.data.identity;
         if (!room || id?.kind !== 'player') return fail('Join the room first');
         if (!room.game || !room.game.detectives[id.playerId]) return fail('Only detectives can use the team channel');
-        const text = String(p?.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 140);
+        const cleaned = String(p?.text ?? '').trim() ? cleanChat(String(p?.text ?? '').slice(0, 140)) : ({ ok: true, text: '' } as const);
+        if (!cleaned.ok) return fail(cleaned.reason);
+        const text = cleaned.text;
         const ping = Number.isInteger(p?.ping) && rooms.boardOf(room).has(p.ping!) ? p.ping : undefined;
         if (!text && ping === undefined) return fail('Say something first');
         const now = Date.now();
@@ -706,12 +746,12 @@ export function createApp(dataDir = dataDirDefault()) {
     socket.on('disconnect', () => leaveCurrent(socket));
   });
 
-  return { app, http, io, rooms, accounts };
+  return { app, http, io, rooms, accounts, usage };
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 if (isMain || process.env.SY_START === '1') {
-  const { http, io, rooms } = createApp(process.env.DATA_DIR ?? dataDirDefault());
+  const { http, io, rooms, usage } = createApp(process.env.DATA_DIR ?? dataDirDefault());
   void (async () => {
     if (process.env.REDIS_URL) {
       rooms.mirror = await redisMirror(process.env.REDIS_URL);
@@ -736,6 +776,7 @@ if (isMain || process.env.SY_START === '1') {
     console.log(`Shutting down (${why}): saving rooms`);
     io.emit('toast', { kind: 'info', message: 'The game server is restarting. You will be reconnected in a moment and your seat is safe.' });
     flush();
+    usage.stop();
     // Give the message and the Redis writes a moment to leave, then stop accepting connections.
     setTimeout(() => http.close(() => process.exit(0)), 1500).unref();
     setTimeout(() => process.exit(0), 5000).unref();

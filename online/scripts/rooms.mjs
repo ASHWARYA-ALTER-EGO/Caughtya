@@ -95,7 +95,10 @@ try {
   await click(joiners[0], 'I am ready');
   await sleep(600);
   check('a ready shows on the host screen', (await text(a)).includes('1 of 3 ready'));
+  await click(a, 'Settings');
+  await sleep(300);
   await click(a, 'Illustrated');
+  await click(a, 'Players');
   await sleep(900);
   check('the map change reaches the other players', (await text(joiners[0])).includes('illustrated'));
   check('changing a setting clears everybody\u2019s ready', (await text(a)).includes('0 of 3 ready'));

@@ -189,7 +189,7 @@ describe('levels and unlocks', () => {
   it('caps what one game can be worth', async () => {
     const r = ok(await acc.signUp('cheater', 'trying-it-on-here', 'x'));
     acc.award(r.account, 99_999, { wins: 9_999 });
-    expect(r.account.xp).toBeLessThanOrEqual(500);
+    expect(r.account.xp).toBeLessThanOrEqual(500 + 400); // one game's worth, plus the one-off achievement bonuses it unlocked
     expect(r.account.deeds.wins).toBeLessThanOrEqual(50);
   });
 });

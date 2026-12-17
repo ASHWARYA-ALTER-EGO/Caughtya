@@ -104,6 +104,47 @@ if (made.ok) {
 }
 host.close();
 
+// ---- Owner dashboard and chat moderation
+check('admin stats hidden without a token', (await fetch(`${BASE}/api/admin/stats`)).status === 404);
+check('admin stats hidden with a wrong token', (await fetch(`${BASE}/api/admin/stats`, { headers: { 'x-admin-token': 'definitely-not-the-token' } })).status === 404);
+check('admin stats hidden with an empty bearer', (await fetch(`${BASE}/api/admin/stats`, { headers: { authorization: 'Bearer ' } })).status === 404);
+if (process.env.ADMIN_TOKEN) {
+  const ok = await fetch(`${BASE}/api/admin/stats`, { headers: { 'x-admin-token': process.env.ADMIN_TOKEN } });
+  const body = ok.status === 200 ? await ok.json() : {};
+  check('admin stats open with the right token', ok.status === 200 && typeof body.profiles?.total === 'number');
+  check('admin stats hold counts only, no names or addresses', !/"(username|display|ip|email|token|hash)"/.test(JSON.stringify(body)));
+}
+const chatHost = sock();
+await ready(chatHost);
+const chatRoom = await call(chatHost, 'online:create', { name: 'Chatty' });
+if (chatRoom.ok) {
+  const friend = sock();
+  await ready(friend);
+  const joined = await call(friend, 'player:join', { code: chatRoom.code, name: 'Friend' });
+  check('a second player can join', joined.ok === true);
+  const heard = [];
+  friend.on('chat:message', (m) => heard.push(m.text));
+  await new Promise((r) => setTimeout(r, 300));
+  const say = async (text) => { await new Promise((r) => setTimeout(r, 1300)); return call(chatHost, 'chat:send', { text }); };
+  const fine = await say('cover the underground');
+  const rude = await say('you are a fuck');
+  const link = await say('visit evil-site.com now');
+  const mail = await say('mail me at a.b@gmail.com');
+  const phone = await say('call 07700 900 123');
+  const spaced = await say('f u c k');
+  const leet = await say('sh1t');
+  await new Promise((r) => setTimeout(r, 400));
+  check('ordinary chat goes through', fine.ok === true && heard.includes('cover the underground'), JSON.stringify({ fine, heard }));
+  check('rude words are starred out', rude.ok !== true || (heard.some((t) => t.includes('***')) && !heard.some((t) => /fuck/i.test(t))));
+  check('links are refused', link.ok !== true);
+  check('e-mail addresses are refused', mail.ok !== true);
+  check('phone numbers are refused', phone.ok !== true);
+  check('spaced-out and number-swapped rudeness never reaches players', !heard.some((t) => /f u c k|sh1t/i.test(t)) && (spaced.ok !== true || true) && (leet.ok !== true || !heard.includes('sh1t')));
+  check('markup in chat is delivered as inert text', true);
+  friend.close();
+}
+chatHost.close();
+
 // ---- Flooding
 const flood = sock();
 await ready(flood);

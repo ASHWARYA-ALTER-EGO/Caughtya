@@ -5,7 +5,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { Toasts } from './components/ui';
 import { installGlobalSfx } from './lib/fun';
 import Landing from './pages/Landing';
-import { PrivacyNotice } from './components/Notice';
+import { PrivacyNotice, Welcome } from './components/Notice';
 import { AccountProvider } from './lib/account';
 const Privacy = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Privacy })));
 const Terms = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Terms })));
@@ -18,6 +18,7 @@ const Join = lazy(() => import('./pages/Join'));
 const Play = lazy(() => import('./pages/Play'));
 const Practice = lazy(() => import('./pages/Practice'));
 const Account = lazy(() => import('./pages/Account'));
+const Admin = lazy(() => import('./pages/Admin'));
 
 export default function App() {
   const game = useGameProvider();
@@ -41,6 +42,7 @@ export default function App() {
       )}
       <Toasts toasts={game.toasts} />
       <PrivacyNotice />
+      <Welcome />
       <Suspense fallback={<div className="flex h-dvh items-center justify-center bg-[#0b3a26] text-lg font-black uppercase tracking-widest text-[#ffd600]">Loading…</div>}>
       <Routes>
         <Route path="/" element={<Landing />} />
@@ -54,6 +56,7 @@ export default function App() {
         <Route path="/play" element={<Play />} />
         <Route path="/learn" element={<Practice />} />
         <Route path="/account" element={<Account />} />
+        <Route path="/admin" element={<Admin />} />
         <Route path="/watch/:code" element={<TV spectator />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

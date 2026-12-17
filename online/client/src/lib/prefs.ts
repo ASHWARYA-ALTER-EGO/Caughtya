@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 const listeners = new Set<() => void>();
 
 const DEFAULTS = {
-  'sy.theme': 'brutal',
+  'sy.theme': 'london',
   'sy.size': 'normal',
   'sy.contrast': 'off',
   'sy.easy': 'on',

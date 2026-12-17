@@ -597,3 +597,6 @@ html[data-theme='london'] .panel, html[data-theme='london'] .panel-dark { backgr
 html[data-theme='london'] .display { text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55); }
 html[data-theme='london'] body { background-image: radial-gradient(ellipse at 50% 0%, #1d6a49 0%, #0b3a26 55%, #07281a 100%); }
 @media (prefers-reduced-motion: reduce) { .panel, .panel-dark { animation: none; } .btn-primary:hover::before { animation: none; } }
+
+/* Nothing may push the page wider than the screen: a wide child used to make phones zoom out and leave the layout half-width. */
+html, body, #root { max-width: 100%; overflow-x: clip; }

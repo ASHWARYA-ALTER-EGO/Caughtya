@@ -16,7 +16,7 @@ import { createHash, randomBytes, randomInt, scrypt as scryptCb, timingSafeEqual
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { DEFAULT_LOADOUT, STARTER_UNLOCKS, cleanLoadout, earnedUnlocks, levelFromXp, type DeedKey, type Deeds, type Loadout } from '@sy/shared';
+import { ACHIEVEMENTS, DEFAULT_LOADOUT, STARTER_UNLOCKS, achievedFrom, cleanLoadout, earnedUnlocks, levelFromXp, type DeedKey, type Deeds, type Loadout } from '@sy/shared';
 import { isRude } from './security.js';
 
 const scrypt = promisify(scryptCb) as (p: string | Buffer, s: Buffer, k: number, o: { N: number; r: number; p: number }) => Promise<Buffer>;
@@ -63,6 +63,10 @@ export interface Account {
   loadout: Loadout;
   /** People they have finished a game with, so "different players met" cannot be farmed with one friend. */
   met: string[];
+  /** Achievements already paid out, so each bonus is given once. */
+  achieved?: string[];
+  /** The last UTC day (YYYY-MM-DD) a game was finished, for the first-game-today bonus. */
+  lastPlayDay?: string;
   sessions: Session[];
   /** Set when an account is blocked. Signing in says so and nothing else happens. */
   banned?: { at: number; reason: string };
@@ -77,6 +81,7 @@ export interface PublicAccount {
   deeds: Deeds;
   unlocked: string[];
   loadout: Loadout;
+  achieved: string[];
   createdAt: number;
 }
 
@@ -162,6 +167,15 @@ export class Accounts {
     this.timer.unref();
   }
 
+  /** Called after a new profile is created, for the owner's counters. */
+  onSignup?: () => void;
+
+  countSeenSince(t: number): number {
+    let n = 0;
+    for (const a of this.byId.values()) if (a.lastSeen >= t) n++;
+    return n;
+  }
+
   get size(): number {
     return this.byId.size;
   }
@@ -176,6 +190,7 @@ export class Accounts {
         a.deeds ??= {};
         a.granted ??= [];
         a.met ??= [];
+        a.achieved ??= achievedFrom(a.deeds); // older accounts: what they already earned is not paid out again
         a.xp ??= 0;
         a.loadout = cleanLoadout(a.loadout, this.unlockedOf(a));
         a.sessions = (a.sessions ?? []).filter((s) => s.hash && now - s.lastSeen < SESSION_MS);
@@ -237,6 +252,7 @@ export class Accounts {
       deeds: a.deeds,
       unlocked: this.unlockedOf(a),
       loadout: a.loadout,
+      achieved: a.achieved ?? [],
       createdAt: a.createdAt,
     };
   }
@@ -337,6 +353,7 @@ export class Accounts {
       granted: [],
       loadout: { ...DEFAULT_LOADOUT },
       met: [],
+      achieved: [],
       sessions: [],
     };
     // Two sign-ups racing for the same name: the first one to get here wins.
@@ -345,6 +362,7 @@ export class Accounts {
     this.byName.set(account.username, account);
     const token = this.issue(account, device);
     this.save();
+    this.onSignup?.();
     return { ok: true, account, token, recoveryCode: code };
   }
 
@@ -424,7 +442,7 @@ export class Accounts {
   }
 
   /** Called when a game finishes. Returns what changed, so the client can celebrate it. */
-  award(a: Account, xp: number, deeds: Deeds, metIds: string[] = []): { xp: number; level: number; levelUp: boolean; newUnlocks: string[] } {
+  award(a: Account, xp: number, deeds: Deeds, metIds: string[] = [], payBonus = true): { xp: number; level: number; levelUp: boolean; newUnlocks: string[]; newAchievements: string[]; bonusXp: number } {
     const before = { level: levelFromXp(a.xp), unlocked: new Set(this.unlockedOf(a)) };
     a.xp += Math.max(0, Math.min(500, Math.round(xp))); // a single game can never be worth more than 500
     for (const [k, v] of Object.entries(deeds)) {
@@ -436,6 +454,16 @@ export class Accounts {
     }
     if (a.met.length > 500) a.met = a.met.slice(-500);
     a.deeds.friendsPlayed = a.met.length;
+    // Achievements pay a one-off bonus the first time their goal is met.
+    a.achieved ??= [];
+    // A game that ended almost at once pays no bonus, so restarting quickly cannot farm them.
+    const newAchievements = payBonus ? ACHIEVEMENTS.filter((x) => (a.deeds[x.deed] ?? 0) >= x.need && !a.achieved!.includes(x.id)) : [];
+    let bonusXp = 0;
+    for (const x of newAchievements) {
+      a.achieved.push(x.id);
+      bonusXp += x.xp;
+    }
+    a.xp += bonusXp;
     a.lastSeen = Date.now();
     const after = this.unlockedOf(a);
     // A locked item they are now wearing nothing of: keep the loadout honest.
@@ -446,6 +474,8 @@ export class Accounts {
       level: levelFromXp(a.xp),
       levelUp: levelFromXp(a.xp) > before.level,
       newUnlocks: after.filter((u) => !before.unlocked.has(u)),
+      newAchievements: newAchievements.map((x) => x.id),
+      bonusXp,
     };
   }
 

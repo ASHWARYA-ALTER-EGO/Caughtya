@@ -118,10 +118,16 @@ try {
   check('friend has no host controls', !(await text(friend)).includes('start the game'));
 
   // chat between the two
+  await click(host, 'Chat');
+  await click(friend, 'Chat');
+  await sleep(300);
   await host.type('input[aria-label="Chat message"]', 'hello from the host');
   await host.keyboard.press('Enter');
   await sleep(800);
+  await sleep(300);
   check('friend receives the chat message', (await text(friend)).includes('hello from the host'));
+  await click(host, 'Players');
+  await click(friend, 'Players');
 
   // 4. Everybody readies up, then the host adds a computer detective and starts
   check('friend can ready up', await click(friend, 'I am ready'));
