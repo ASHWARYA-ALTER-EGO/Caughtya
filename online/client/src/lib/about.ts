@@ -17,6 +17,6 @@ export const ABOUT = {
   /** Leave empty to hide the line under the name. */
   bio: '',
   /** Shown as a "Write to us" button. Leave empty to hide it. */
-  email: 'amificent21@gmail.com',
+  email: 'pradhanashwarya2122@gmail.com',
   crew: [] as Person[],
 };
