@@ -107,7 +107,7 @@ export interface GameRecord {
 }
 
 /** Swatches a player can pick as their own colour. */
-export const PLAYER_COLORS = ['#e0402f', '#3b7be0', '#25a07a', '#e89a1c', '#8a52d0', '#14a3a3', '#d94f82', '#7a8a2a', '#2f4f8f', '#b8651b', '#6aa84f', '#9b2d8a'];
+export const PLAYER_COLORS = ['#e53935', '#fb8c00', '#fdd835', '#7cb342', '#2e9d4f', '#00acc1', '#1e88e5', '#283593', '#8e24aa', '#ec407a', '#6d4c41', '#37474f'];
 
 export interface MrXLogEntry {
   round: number;

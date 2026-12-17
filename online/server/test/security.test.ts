@@ -161,8 +161,9 @@ describe('cheating attempts', () => {
     expect((await call(d, 'host:action', { type: 'kick', playerId: made.playerId })).ok).toBe(false);
     const x = client();
     await call(x, 'player:join', { code: made.code, name: 'Third' });
+    const playing = nextView(d, (view) => view.room.game?.phase === 'playing');
     expect((await call(h, 'host:action', { type: 'start' })).ok).toBe(true);
-    const v = await nextView(d, (view) => view.room.game?.phase === 'playing');
+    const v = await playing;
     expect((await call(d, 'player:move', { version: 999, to: 1, ticket: 'taxi' })).ok).toBe(false);
     expect((await call(d, 'player:move', { version: v.room.game!.version, to: 99999, ticket: 'taxi' })).ok).toBe(false);
     const w = client();

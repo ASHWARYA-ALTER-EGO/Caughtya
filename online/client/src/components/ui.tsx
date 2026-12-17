@@ -21,7 +21,7 @@ export function Logo({ size = 'md', tone = 'light' }: { size?: 'sm' | 'md' | 'lg
 
 export function Toasts({ toasts }: { toasts: Toast[] }) {
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-3 z-50 flex flex-col items-center gap-2 px-4">
+    <div className="pointer-events-none fixed inset-x-0 top-3 z-[95] flex flex-col items-center gap-2 px-4">
       <AnimatePresence>
         {toasts.map((t) => (
           <motion.div
@@ -32,6 +32,11 @@ export function Toasts({ toasts }: { toasts: Toast[] }) {
             className={`panel-dark px-4 py-2 text-sm font-medium ${t.kind === 'error' ? '!border-bus' : t.kind === 'success' ? '!border-ferry' : ''}`}
           >
             {t.message}
+            {t.action && (
+              <button className="pointer-events-auto ml-3 rounded-full bg-[#f2c230] px-3 py-1 text-xs font-extrabold text-[#1a1405]" onClick={t.action.run}>
+                {t.action.label}
+              </button>
+            )}
           </motion.div>
         ))}
       </AnimatePresence>

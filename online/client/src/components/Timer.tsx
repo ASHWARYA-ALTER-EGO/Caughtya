@@ -27,17 +27,19 @@ function useTimerSounds(left: number | null, on: boolean, warning: number, pause
  * so every device shows the same number regardless of its own clock.
  */
 export function useCountdown(deadline: number | null, serverTime: number, pausedAt: number | null): number | null {
-  const [now, setNow] = useState(Date.now());
-  const [offset, setOffset] = useState(0);
-  useEffect(() => setOffset(serverTime - Date.now()), [serverTime]);
+  const calc = () => (deadline === null ? null : Math.max(0, Math.ceil((deadline - (pausedAt ?? Date.now() + (serverTime - Date.now()))) / 1000)));
+  const [left, setLeft] = useState<number | null>(calc);
   useEffect(() => {
-    if (deadline === null) return;
-    const t = setInterval(() => setNow(Date.now()), 250);
+    // The offset between this device's clock and the server's is fixed when the state arrives.
+    const off = serverTime - Date.now();
+    const next = () => (deadline === null ? null : Math.max(0, Math.ceil((deadline - (pausedAt ?? Date.now() + off)) / 1000)));
+    setLeft(next());
+    if (deadline === null || pausedAt !== null) return;
+    // Only a change of whole seconds re-renders, so the screen is not redrawn four times a second.
+    const t = setInterval(() => setLeft(next()), 250);
     return () => clearInterval(t);
-  }, [deadline]);
-  if (deadline === null) return null;
-  const effectiveNow = pausedAt ?? now + offset;
-  return Math.max(0, Math.ceil((deadline - effectiveNow) / 1000));
+  }, [deadline, serverTime, pausedAt]);
+  return left;
 }
 
 export function fmt(s: number): string {

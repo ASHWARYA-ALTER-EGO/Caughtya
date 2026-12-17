@@ -5,7 +5,6 @@ import { useNavigate } from 'react-router-dom';
 import { activeMap, AVATARS, MAP_OPTIONS, PLAYER_COLORS, defaultRules, setActiveMap, type MapId } from '@sy/shared';
 import { pickerAvatars } from '../lib/secret';
 import { Icon } from '../components/icons';
-import { HatIcon } from '../components/Hat';
 import { Spinner } from '../components/ui';
 import { ComfortButton } from '../components/Comfort';
 import { emitAck, useGame } from '../socket';
@@ -101,11 +100,11 @@ export default function Host() {
             ))}
           </div>
 
-          <label className="eyebrow mt-4 block">Your hat colour</label>
+          <label className="eyebrow mt-4 block">Your colour</label>
           <div className="mt-1 flex flex-wrap gap-2" role="radiogroup" aria-label="Your colour">
             {PLAYER_COLORS.map((c) => (
-              <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={`Colour ${c}`} onClick={() => setColor(c)} className={`flex h-12 w-12 items-center justify-center border-[3px] border-[#11100f] ${color === c ? 'bg-[#ffe500] shadow-[3px_3px_0_#11100f]' : 'bg-[#fffaf0]'}`}>
-                <HatIcon color={c} size={36} />
+              <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={`Colour ${c}`} onClick={() => setColor(c)} className={`cp-dot ${color === c ? 'on' : ''}`} style={{ background: c }}>
+                {color === c ? '✓' : ''}
               </button>
             ))}
           </div>

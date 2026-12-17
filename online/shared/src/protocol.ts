@@ -69,6 +69,7 @@ export type HostAction =
   | { type: 'approve'; playerId: string }
   | { type: 'kick'; playerId: string }
   | { type: 'assignRole'; playerId: string; role: Role | null }
+  | { type: 'clearRoles' }
   | { type: 'setOrder'; playerIds: string[] }
   | { type: 'updateRules'; rules: Partial<Rules> }
   | { type: 'updateTimer'; timer: Partial<TimerRules> }
@@ -176,6 +177,8 @@ export interface ServerToClientEvents {
   toast: (t: { kind: 'info' | 'error' | 'success'; message: string }) => void;
   kicked: () => void;
   'fx:reaction': (r: FxReaction) => void;
+  'room:closed': (m: { message: string }) => void;
+  'friend:incoming': (m: { playerId: string; name: string; state: string }) => void;
   'chat:message': (m: ChatMessage) => void;
   'chat:history': (m: ChatMessage[]) => void;
   'team:message': (m: TeamMessage) => void;

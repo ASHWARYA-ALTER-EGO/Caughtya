@@ -72,7 +72,7 @@ try {
   check('room made', code.length === 6, code);
 
   // The settings board is visible to the host from the start.
-  check('settings board shows the map and rounds', (await text(a)).includes('room settings') && (await text(a)).includes('rounds'));
+  check('settings board shows the map and rounds', (await text(a)).includes('rules of this room') && (await text(a)).includes('rounds'));
 
   // Two friends join.
   const joiners = [];

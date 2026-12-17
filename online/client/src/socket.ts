@@ -1,3 +1,4 @@
+import { haptic } from './lib/haptics';
 import { io, type Socket } from 'socket.io-client';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { activeMap } from '@sy/shared';
@@ -59,6 +60,12 @@ export function getSocket(): SySocket {
   return g.__sySocket;
 }
 
+let pending = 0;
+function setBusy(delta: number) {
+  pending = Math.max(0, pending + delta);
+  window.dispatchEvent(new CustomEvent('sy:busy', { detail: pending }));
+}
+
 type AckResult<T> = Parameters<Ack<T>>[0];
 /** Like emitAck, but waits for (re)authentication first so a tap right after a reconnect is not rejected. */
 export async function emitAuthed<K extends keyof ClientToServerEvents>(
@@ -74,6 +81,8 @@ export function emitAck<K extends keyof ClientToServerEvents>(
   payload: Parameters<ClientToServerEvents[K]>[0] extends Ack ? undefined : Parameters<ClientToServerEvents[K]>[0],
 ): Promise<AckResult<Record<string, unknown>>> {
   const s = getSocket();
+  const quiet = ev === 'chat:send' || ev === 'player:react' || ev === 'team:say';
+  if (!quiet) setBusy(1);
   return new Promise((resolve) => {
     let settled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -81,6 +90,7 @@ export function emitAck<K extends keyof ClientToServerEvents>(
     const finish = (result: AckResult<Record<string, unknown>>) => {
       if (settled) return;
       settled = true;
+      if (!quiet) setBusy(-1);
       if (timer) clearTimeout(timer);
       if (connectTimer) clearTimeout(connectTimer);
       s.off('connect', send);
@@ -112,6 +122,8 @@ export interface Toast {
   id: number;
   kind: 'info' | 'error' | 'success';
   message: string;
+  /** A button on the toast, such as "Add back". */
+  action?: { label: string; run: () => void };
 }
 
 export interface GameContextValue {
@@ -121,7 +133,7 @@ export interface GameContextValue {
   authState: 'idle' | 'authing' | 'ok' | 'failed';
   setSession: (s: Session | null) => void;
   toasts: Toast[];
-  toast: (kind: Toast['kind'], message: string) => void;
+  toast: (kind: Toast['kind'], message: string, action?: Toast['action']) => void;
   hostAction: (a: HostAction) => Promise<AckResult<Record<string, unknown>>>;
   move: (version: number, to: number, ticket: Ticket) => Promise<AckResult<Record<string, unknown>>>;
   doubleMove: (version: number) => Promise<AckResult<Record<string, unknown>>>;
@@ -164,10 +176,10 @@ export function useGameProvider(): GameContextValue {
   const sessionRef = useRef(session);
   sessionRef.current = session;
 
-  const toast = (kind: Toast['kind'], message: string) => {
+  const toast = (kind: Toast['kind'], message: string, action?: Toast['action']) => {
     const id = Date.now() + Math.random();
-    setToasts((t) => [...t.slice(-3), { id, kind, message }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3500);
+    setToasts((t) => [...t.slice(-3), { id, kind, message, action }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), action ? 9000 : 3500);
   };
 
   const setSession = (s: Session | null) => {
@@ -261,6 +273,23 @@ export function useGameProvider(): GameContextValue {
     const onMarks = (m: Record<string, TeamMark>) => setMarks(m);
     const onChat = (m: ChatMessage) => setChat((l) => (l.some((x) => x.id === m.id) ? l : [...l.slice(-79), m]));
     const onChatHistory = (m: ChatMessage[]) => setChat(m);
+    const onFriend = (m: { playerId: string; name: string; state: string }) => {
+      haptic('message');
+      if (m.state === 'friends') {
+        toast('success', `You and ${m.name} are now friends. You can chat.`);
+        return;
+      }
+      toast('info', `${m.name} added you as a friend`, {
+        label: 'Add back',
+        run: () => void emitAuthed('friend:request', { playerId: m.playerId }).then((r) => toast(r.ok ? 'success' : 'error', r.ok ? `You and ${m.name} are now friends.` : (r as { error: string }).error)),
+      });
+    };
+    const onClosed = (m: { message: string }) => {
+      toast('info', m.message);
+      setSession(null);
+    };
+    s.on('room:closed', onClosed);
+    s.on('friend:incoming', onFriend);
     s.on('chat:message', onChat);
     s.on('chat:history', onChatHistory);
     s.on('team:marks', onMarks);
@@ -280,6 +309,8 @@ export function useGameProvider(): GameContextValue {
     window.addEventListener('focus', wake);
     if (s.connected) onConnect();
     return () => {
+      s.off('room:closed', onClosed);
+      s.off('friend:incoming', onFriend);
       s.off('chat:message', onChat);
       s.off('chat:history', onChatHistory);
       s.off('team:marks', onMarks);

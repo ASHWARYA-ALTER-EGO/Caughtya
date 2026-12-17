@@ -74,6 +74,8 @@ export interface Player {
 }
 
 export interface Room {
+  /** Runtime only: when the last person left the room, to close empty rooms quickly. */
+  emptySince?: number;
   /** True when the host picked Mr. X by hand (the wheel). Otherwise every game draws Mr. X at random. */
   rolesChosen?: boolean;
   code: string;
@@ -106,9 +108,9 @@ export interface Room {
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const MAX_PLAYERS = 12;
 const MAX_HISTORY = 60;
-const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
+const ROOM_TTL_MS = 6 * 60 * 60 * 1000;
 /** An abandoned room (nobody connected) is removed after this long. */
-const EMPTY_TTL_MS = 3 * 60 * 60 * 1000;
+const EMPTY_TTL_MS = 30 * 60 * 1000;
 /** The host player is replaced when they have been gone this long. */
 const HOST_GONE_MS = 45 * 1000;
 const MAX_ROOMS = 2000;
@@ -285,6 +287,34 @@ export class RoomManager {
     } catch (e) {
       console.warn('Could not save room', room.code, e);
     }
+  }
+
+  /**
+   * Rooms that should be closed now, to keep the server small and cheap:
+   *  - nobody connected for 2 minutes in a lobby that never started (15 min after a game, 1 hour in a live game);
+   *  - a lobby where nobody else joined within 10 minutes of being made;
+   *  - a lobby that has not started after 30 minutes without any activity.
+   * The caller tells the people in them, then calls destroy().
+   */
+  idleRooms(now = Date.now()): Array<{ room: Room; message: string }> {
+    const out: Array<{ room: Room; message: string }> = [];
+    for (const room of this.rooms.values()) {
+      const humans = [...room.players.values()].filter((p) => !p.bot);
+      const live = humans.filter((p) => p.sockets.size > 0).length;
+      if (live === 0) room.emptySince ??= now;
+      else room.emptySince = undefined;
+      const started = room.records.length > 0 || !!room.game;
+      const running = !!room.game && room.game.phase !== 'finished';
+      const grace = running ? 60 * 60_000 : started ? 15 * 60_000 : 2 * 60_000;
+      if (live === 0 && room.emptySince && now - room.emptySince > grace) {
+        out.push({ room, message: 'The room was closed because nobody was in it.' });
+      } else if (!started && live === 1 && humans.length <= 1 && now - room.createdAt > 10 * 60_000) {
+        out.push({ room, message: 'The room was closed because nobody joined in time. Start a new one any time.' });
+      } else if (!started && now - room.updatedAt > 30 * 60_000) {
+        out.push({ room, message: 'The room was closed because the game did not start. Start a new one any time.' });
+      }
+    }
+    return out;
   }
 
   private sweep() {
@@ -626,6 +656,12 @@ export class RoomManager {
         room.rolesChosen = true;
         p.role = a.role;
         if (a.role) p.approved = true;
+        return { ok: true };
+      }
+      case 'clearRoles': {
+        if (!inLobby) return { ok: false, error: 'Roles are locked while a game is running' };
+        for (const o of room.players.values()) o.role = null;
+        room.rolesChosen = false;
         return { ok: true };
       }
       case 'setOrder': {

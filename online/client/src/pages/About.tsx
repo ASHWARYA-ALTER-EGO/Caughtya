@@ -75,7 +75,7 @@ export default function About() {
             <ul>
               {ABOUT.crew.map((c) => (
                 <li key={c.name}>
-                  <PersonChip p={c} size={56} />
+                  <PersonChip p={c} size={52} />
                 </li>
               ))}
             </ul>

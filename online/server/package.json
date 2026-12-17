@@ -12,11 +12,13 @@
   },
   "dependencies": {
     "@sy/shared": "*",
+    "compression": "^1.8.2",
     "express": "^4.21.2",
     "ioredis": "^5.11.1",
     "socket.io": "^4.8.1"
   },
   "devDependencies": {
+    "@types/compression": "^1.8.1",
     "@types/express": "^4.17.21",
     "@types/node": "^22.13.1",
     "esbuild": "^0.25.0",

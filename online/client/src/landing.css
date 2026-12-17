@@ -166,3 +166,10 @@ html[data-theme='brutal'] .fog-backdrop { display:none; }
 .booth-prize b { font:900 20px var(--font-display, inherit); letter-spacing:.04em; text-transform:uppercase; color:#7a1015; }
 .booth-prize span { font-weight:700; font-size:14px; }
 @keyframes prize-in { from { transform:scale(.7) rotate(-4deg); opacity:0; } to { transform:none; opacity:1; } }
+/* About: the maker in the middle and big, the three contributors small in a row underneath */
+.about-wrap { display:flex; flex-direction:column; align-items:center; }
+.about-card { text-align:center; display:grid; justify-items:center; width:100%; max-width:520px; }
+.about-crew { width:100%; max-width:520px; margin-top:28px; text-align:center; }
+.about-crew ul { justify-content:center; gap:22px; }
+.about-crew li { width:96px; }
+.about-crew li b { font-size:13px; }

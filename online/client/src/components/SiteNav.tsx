@@ -33,6 +33,20 @@ export function SiteNav() {
   return (
     <>
     <div aria-hidden className="nav-spacer" />
+    <div aria-hidden className="top-spacer" />
+    <nav className="top-nav" aria-label="Main">
+      <Link to="/" className="top-brand">
+        <img src="/art/s/logo.webp" alt="Caughtya" height={40} draggable={false} />
+      </Link>
+      <div className="top-links">
+        {TABS.map((t) => (
+          <Link key={t.to} to={t.to} className={pathname === t.to ? 'on' : ''} aria-current={pathname === t.to ? 'page' : undefined}>
+            <Icon name={t.icon} size={18} />
+            {t.label}
+          </Link>
+        ))}
+      </div>
+    </nav>
     <nav ref={ref} className="lp-nav" aria-label="Main">
       {TABS.map((t) => (
         <Link key={t.to} to={t.to} className={pathname === t.to ? 'on' : ''} aria-current={pathname === t.to ? 'page' : undefined}>

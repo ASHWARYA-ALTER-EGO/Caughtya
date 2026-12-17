@@ -23,7 +23,7 @@ import { Avatar, Icon, type IconName } from '../components/icons';
 import { RulesGuide } from '../components/RulesGuide';
 import { ClockRing, turnTotal } from '../components/Timer';
 import { TicketTrail } from '../components/TicketTrail';
-import { HostControls, InviteBar, PlayerList, RoomChat, RoundRail } from '../components/Online';
+import { HostControls, RolesCard, InviteBar, PlayerList, RoomChat, RoundRail } from '../components/Online';
 import { AfkBar, cardStack, GameLog, LogPeek, KickVotes, ReadyBar, Rematch, SettingsBoard, SettingsLine } from '../components/Lobby';
 import { Earned } from '../components/Earned';
 import { nearMiss, RevealBanner } from '../components/CutScene';
@@ -99,6 +99,21 @@ function InGame({ view, meId, leave }: { view: ClientView; meId: string; leave: 
 
 function Center({ children }: { children: React.ReactNode }) {
   return <div className="flex min-h-full flex-col items-center justify-center p-6 text-center">{children}</div>;
+}
+
+/** Shown while waiting: a one-tap way to have every move read out loud, for anyone who finds the screen hard to see. */
+function NarratorHint() {
+  const [on, setOn] = useState(speakEnabled());
+  if (!speechSupported()) return null;
+  return (
+    <button type="button" className="narr-hint" aria-pressed={on} onClick={() => { const v = !on; setSpeakEnabled(v); setOn(v); if (v) speak('Narrator on. Every move will be read out loud.'); }}>
+      <Icon name="sound" size={22} />
+      <span>
+        <b>{on ? 'Narrator is on' : 'Hard to see the screen?'}</b>
+        <small>{on ? 'Every move is read out loud. Tap to turn it off.' : 'Tap to have every move read out loud. You can change it later in More.'}</small>
+      </span>
+    </button>
+  );
 }
 
 function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; leave: () => Promise<void> }) {
@@ -186,12 +201,14 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
         ))}
       </div>
 
+      {!finished && me.approved && <NarratorHint />}
       <motion.div key={tab} className="mt-3 grid gap-3" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
         {tab === 'lobby' && (
           <>
             {!finished && <ReadyBar view={view} meId={meId} />}
             {isHost && !finished && <div className="panel p-3 text-left"><HostControls view={view} meId={meId} part="start" /></div>}
             <PlayerList view={view} meId={meId} isHost={isHost} />
+            {isHost && !finished && <RolesCard view={view} />}
             <SettingsLine view={view} />
             {!finished && me.approved && <p className="px-1 text-center text-xs text-slate">Wait for <b className="text-ivory">Your turn</b>, tap a glowing station, pick a ticket, then press Confirm.</p>}
             {!isHost && !finished && !view.room.hostConnected && <p className="text-center text-xs font-semibold text-slate">The host seems to be away. If they do not come back, the room passes to another player.</p>}
@@ -260,6 +277,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
   const [reactOpen, setReactOpen] = useState(false);
   const [leaveAsk, setLeaveAsk] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [playersOpen, setPlayersOpen] = useState(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
@@ -842,6 +860,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
             players={room.players}
             order={game.detectiveOrder}
             onSend={async (t) => { const r = await say(t); if (!r.ok) toast('error', r.error); }}
+            onPingMode={() => { setTab('map'); setPlan(true); toast('info', 'Tap a station on the map, then press Ping.'); }}
             onLook={(s) => { setTab('map'); setPlan(true); setPlanStation(s); setTimeout(() => boardRef.current?.focus(s, 0.8), 150); }}
           />
         )}
@@ -900,7 +919,8 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                 players={room.players}
                 order={game.detectiveOrder}
                 onSend={async (t) => { const r = await say(t); if (!r.ok) toast('error', r.error); }}
-                onLook={(s) => { setTab('map'); setPlan(true); setPlanStation(s); setTimeout(() => boardRef.current?.focus(s, 0.8), 150); }}
+                onPingMode={() => { setTab('map'); setPlan(true); toast('info', 'Tap a station on the map, then press Ping.'); }}
+            onLook={(s) => { setTab('map'); setPlan(true); setPlanStation(s); setTimeout(() => boardRef.current?.focus(s, 0.8), 150); }}
               />
             </section>
           )}
@@ -944,7 +964,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
       <AnimatePresence>
         {moreOpen && (
           <>
-            <motion.div key="more-bg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px]" onClick={() => setMoreOpen(false)} />
+            <motion.div key="more-bg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-40 bg-black/60-[2px]" onClick={() => setMoreOpen(false)} />
             {/*
               The sheet arrives on a spring and can be thrown back down with a thumb, the way a phone
               sheet should. Dragging only goes downwards, and a flick counts as well as a long drag.
@@ -979,6 +999,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                   [
                     ['compass', 'Where could I go?', 'Tap stations to see their connections', () => { setPlan(true); setPlanStation(null); setDest(null); setTicket(null); setTab('map'); }, false],
                     ...(!isX ? [['eye', showClues ? 'Hide: where could Mr. X be?' : 'Where could Mr. X be?', 'Rings the stations he might be on', () => setShowClues((v) => !v), showClues] as const, ['users', showDetectives ? 'Hide other detectives' : 'Show other detectives', 'Declutter the map', () => setShowDetectives((v) => !v), false] as const] : []),
+                    ['users', 'Players', 'See everyone, add friends, vote someone out', () => setPlayersOpen(true), false],
                     ['sound', speaking ? 'Narrator: on' : 'Narrator: off', speechSupported() ? 'A voice calls out every move' : 'This browser cannot speak', () => { if (!speechSupported()) return; const v = !speaking; setSpeakEnabled(v); setSpeaking(v); if (v) speak('Announcements on'); }, speaking],
                     ['camera', follow ? 'Follow the action: on' : 'Follow the action: off', 'The map zooms to each move you are watching', () => { const v = !follow; setFollow(v); if (!v) chase.stop(); try { localStorage.setItem('sy.follow', v ? '1' : '0'); } catch { /* ignore */ } }, follow],
                     ...((chase.shot || chase.cine) ? [['camera', 'Skip the camera', 'End the cinematic shot right now', () => chase.stop(), false] as const] : []),
@@ -1007,6 +1028,18 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
       </AnimatePresence>
 
       <AnimatePresence>
+        {playersOpen && (
+          <motion.div key="players" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[70] flex items-end justify-center bg-black/70 p-3 sm:items-center" onClick={() => setPlayersOpen(false)}>
+            <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} className="panel max-h-[85dvh] w-full max-w-md overflow-y-auto p-4 text-left" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Players">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="display text-2xl">Players</h2>
+                <button className="btn btn-primary !min-h-[40px] !px-4 text-sm" onClick={() => setPlayersOpen(false)}>Close</button>
+              </div>
+              <PlayerList view={view} meId={meId} isHost={isHost} />
+              <p className="mt-3 text-xs text-slate">Voting someone out needs at least 3 players and a majority of the others.</p>
+            </motion.div>
+          </motion.div>
+        )}
         {leaveAsk && (
           <motion.div key="leave" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[70] flex items-end justify-center bg-black/70 p-4 sm:items-center" onClick={() => setLeaveAsk(false)}>
             <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 30 }} className="panel w-full max-w-sm p-5 text-center" onClick={(e) => e.stopPropagation()}>

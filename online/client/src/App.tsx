@@ -1,3 +1,4 @@
+import { BusyIndicator } from './components/BusyIndicator';
 import { SiteNav } from './components/SiteNav';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ComfortButton } from './components/Comfort';
@@ -46,7 +47,7 @@ export default function App() {
       <Toasts toasts={game.toasts} />
       <PrivacyNotice />
       <Welcome />
-      <Suspense fallback={<div className="flex h-dvh items-center justify-center bg-[#0b3a26] text-lg font-black uppercase tracking-widest text-[#ffd600]">Loading…</div>}>
+      <Suspense fallback={<div className="page-spin"><span className="busy-ring" aria-label="Loading" /></div>}>
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/host" element={<Host />} />
@@ -66,6 +67,7 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <SiteNav />
+      <BusyIndicator />
       </Suspense>
       </AccountProvider>
     </GameContext.Provider>

@@ -89,7 +89,6 @@ export function HostControls({ view, meId, part = 'all' }: { view: ClientView; m
   const inGame = !!g && g.phase !== 'finished';
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [confirmStart, setConfirmStart] = useState(false);
-  const [wheel, setWheel] = useState(false);
   const act = async (a: Parameters<typeof hostAction>[0]) => {
     const r = await hostAction(a);
     if (!r.ok) toast('error', r.error);
@@ -222,26 +221,6 @@ export function HostControls({ view, meId, part = 'all' }: { view: ClientView; m
         </div>
       </div>
 
-      {humans.length > 1 && (
-        <div>
-          <div className="eyebrow mb-1">Who is Mr. X?</div>
-          <button className="btn btn-primary w-full !min-h-[52px] text-base" onClick={() => setWheel(true)}>
-            <Icon name="wheel" /> Spin the wheel
-          </button>
-        </div>
-      )}
-      <AnimatePresence>
-        {wheel && (
-          <Wheel
-            players={humans}
-            onClose={() => setWheel(false)}
-            onResult={async (id) => {
-              await act({ type: 'assignRole', playerId: id, role: 'mrx' });
-              for (const p of humans) if (p.id !== id) await act({ type: 'assignRole', playerId: p.id, role: 'detective' });
-            }}
-          />
-        )}
-      </AnimatePresence>
       </>
       )}
     </div>
@@ -410,5 +389,68 @@ export function RoomChat({ view, meId }: { view: ClientView; meId: string }) {
         </button>
       )}
     </div>
+  );
+}
+
+/** Who is Mr. X: the host can spin the wheel, pick somebody, or leave it to chance. Everyone else is a detective. */
+export function RolesCard({ view }: { view: ClientView }) {
+  const { hostAction, toast } = useGame();
+  const [wheel, setWheel] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const humans = view.room.players.filter((p) => !p.bot && p.approved);
+  const mrx = humans.find((p) => p.role === 'mrx');
+  const act = async (a: Parameters<typeof hostAction>[0]) => {
+    const r = await hostAction(a);
+    if (!r.ok) toast('error', r.error);
+    return r;
+  };
+  if (humans.length < 2) return null;
+  const choose = async (id: string) => {
+    await act({ type: 'assignRole', playerId: id, role: 'mrx' });
+    for (const p of humans) if (p.id !== id) await act({ type: 'assignRole', playerId: p.id, role: 'detective' });
+    setPicking(false);
+    toast('success', 'Mr. X is chosen. Everybody else is a detective.');
+  };
+  return (
+    <section className="rs-card" aria-label="Choose Mr. X">
+      <header>
+        <b>Who is Mr. X?</b>
+        <span>{mrx ? `${mrx.name} (chosen)` : 'Drawn at random'}</span>
+      </header>
+      <div className="grid gap-2">
+        <button className="btn btn-primary !min-h-[50px]" onClick={() => setWheel(true)}>
+          <Icon name="wheel" /> Spin the wheel
+        </button>
+        <button className="btn btn-outline" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
+          <Icon name="mrx" /> I will choose
+        </button>
+        {picking && (
+          <div className="grid grid-cols-2 gap-2">
+            {humans.map((p) => (
+              <button key={p.id} className={`btn !px-2 text-sm ${p.role === 'mrx' ? 'btn-primary' : 'btn-outline'}`} onClick={() => void choose(p.id)}>
+                {p.name}
+              </button>
+            ))}
+          </div>
+        )}
+        {mrx && (
+          <button className="text-sm font-bold underline" onClick={() => void act({ type: 'clearRoles' })}>
+            Back to random
+          </button>
+        )}
+      </div>
+      <AnimatePresence>
+        {wheel && (
+          <Wheel
+            players={humans}
+            onClose={() => setWheel(false)}
+            onResult={async (id) => {
+              await act({ type: 'assignRole', playerId: id, role: 'mrx' });
+              for (const p of humans) if (p.id !== id) await act({ type: 'assignRole', playerId: p.id, role: 'detective' });
+            }}
+          />
+        )}
+      </AnimatePresence>
+    </section>
   );
 }

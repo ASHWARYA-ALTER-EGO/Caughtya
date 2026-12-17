@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { BOT_LEVELS, MAP_OPTIONS, type ClientView, type GameEvent, type PlayerPublic } from '@sy/shared';
-import { Icon } from './icons';
+import { Icon, type IconName } from './icons';
 import { emitAck, useGame } from '../socket';
 import { useCountdown } from './Timer';
 import { haptic } from '../lib/haptics';
@@ -128,15 +128,26 @@ function settingsOf(room: ClientView['room']): Setting[] {
 }
 
 /** The same settings on one quiet line, for the main lobby view. */
+const SETTING_ICON: Record<string, IconName> = { map: 'map', rounds: 'history', timer: 'pause', reveals: 'eye', bots: 'detective', privacy: 'users', chat: 'chat', season: 'badge' };
+
 export function SettingsLine({ view }: { view: ClientView }) {
-  const v = Object.fromEntries(settingsOf(view.room).map((i) => [i.key, i.value]));
+  const items = settingsOf(view.room).filter((i) => ['map', 'rounds', 'timer', 'reveals'].includes(i.key));
   return (
-    <div className="rounded-xl border border-line px-3 py-2.5 text-center">
-      <div className="eyebrow">Room settings</div>
-      <div className="mt-1 text-sm font-semibold">
-        {v.map} map · {v.rounds} rounds · {v.timer} per move · chat {v.chat}
-      </div>
-    </div>
+    <section className="rs-card" aria-label="Room settings">
+      <header>
+        <b>The rules of this room</b>
+        <span>{view.room.isPublic ? 'Public room' : 'Private room'}</span>
+      </header>
+      <ul>
+        {items.map((i) => (
+          <li key={i.key}>
+            <Icon name={SETTING_ICON[i.key] ?? 'compass'} size={20} />
+            <small>{i.label}</small>
+            <b>{i.value}</b>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -370,12 +381,12 @@ export function LogPeek({ view, onOpen }: { view: ClientView; onOpen: () => void
   if (!last.length) return null;
   if (mini)
     return (
-      <button type="button" onClick={() => flip(false)} className="pointer-events-auto grid h-9 w-9 place-items-center rounded-full border border-white/20 bg-[#07160fcc] text-[#f6efdc] backdrop-blur-md" aria-label="Show the latest moves" title="Show the latest moves">
+      <button type="button" onClick={() => flip(false)} className="pointer-events-auto grid h-9 w-9 place-items-center rounded-full border border-white/20 bg-[#07160fcc] text-[#f6efdc]" aria-label="Show the latest moves" title="Show the latest moves">
         <Icon name="history" size={18} />
       </button>
     );
   return (
-    <div className="pointer-events-auto flex max-w-full items-stretch overflow-hidden rounded-xl border border-white/15 bg-[#07160fcc] text-[#f6efdc] backdrop-blur-md">
+    <div className="pointer-events-auto flex max-w-full items-stretch overflow-hidden rounded-xl border border-white/15 bg-[#07160fcc] text-[#f6efdc]">
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 px-2.5 py-1.5 text-left text-xs" aria-label="Open the game log">
         <AnimatePresence mode="popLayout" initial={false}>
           {last.map((l) => (

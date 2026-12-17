@@ -1,4 +1,5 @@
 import express from 'express';
+import compression from 'compression';
 import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { existsSync, readFileSync } from 'node:fs';
@@ -84,6 +85,7 @@ export function joinBase(): string {
 
 export function createApp(dataDir = dataDirDefault()) {
   const app = express();
+  app.use(compression()); // smaller downloads for pages, scripts and JSON
   const http = createServer(app);
   const io: IoServer = new Server(http, {
     cors: { origin: allowedOrigins() ?? true },
@@ -94,6 +96,7 @@ export function createApp(dataDir = dataDirDefault()) {
       cb(null, !allowed || !origin || allowed.includes(origin));
     },
     maxHttpBufferSize: 16 * 1024,
+    perMessageDeflate: { threshold: 1024 }, // compress the bigger room updates
     pingInterval: 10_000,
     pingTimeout: 20_000,
   });
@@ -321,6 +324,18 @@ export function createApp(dataDir = dataDirDefault()) {
   const teamLogs = new Map<string, TeamMessage[]>();
   const teamMarks = new Map<string, Record<string, TeamMark>>();
   const fail = (error: string) => ({ ok: false as const, error });
+
+  // Close rooms nobody is using, so the server (and its disk) does not carry them.
+  setInterval(() => {
+    for (const { room, message } of rooms.idleRooms()) {
+      for (const p of room.players.values()) for (const sid of p.sockets) io.to(sid).emit('room:closed', { message });
+      rooms.destroy(room.code);
+      chatLogs.delete(room.code);
+      chatWindow.delete(room.code);
+      teamLogs.delete(room.code);
+      teamMarks.delete(room.code);
+    }
+  }, 30_000).unref();
 
   // Server-authoritative turn timer: one sweep per second over live rooms.
   setInterval(() => {
@@ -706,6 +721,10 @@ export function createApp(dataDir = dataDirDefault()) {
         if (!theirs) return fail('That player has no player card yet.');
         const r = accounts.requestFriend(a, accounts.get(theirs));
         if (!r.ok) return fail(r.error);
+        // Tell the other person straight away, with a button to add back.
+        const target = room.players.get(String(p.playerId));
+        const meSeat = room.players.get(id.playerId);
+        if (target && meSeat && r.state !== 'already') for (const sid of target.sockets) io.to(sid).emit('friend:incoming', { playerId: meSeat.id, name: meSeat.name, state: r.state });
         await broadcast(room);
         return { ok: true as const, state: r.state };
       }),
