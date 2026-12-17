@@ -74,6 +74,8 @@ export interface Player {
 }
 
 export interface Room {
+  /** True when the host picked Mr. X by hand (the wheel). Otherwise every game draws Mr. X at random. */
+  rolesChosen?: boolean;
   code: string;
   name: string;
   hostToken: string;
@@ -621,6 +623,7 @@ export class RoomManager {
         if (!p) return { ok: false, error: 'No such player' };
         if (a.role !== 'mrx' && a.role !== 'detective' && a.role !== null) return { ok: false, error: 'Bad role' };
         if (a.role === 'mrx') for (const o of room.players.values()) if (o.role === 'mrx') o.role = 'detective';
+        room.rolesChosen = true;
         p.role = a.role;
         if (a.role) p.approved = true;
         return { ok: true };
@@ -736,12 +739,17 @@ export class RoomManager {
       case 'start': {
         if (room.game && room.game.phase !== 'finished') return { ok: false, error: 'A game is already running' };
         const approved = [...room.players.values()].filter((p) => p.approved);
-        // Online there is no TV host assigning roles: if nobody asked for Mr. X, pick a human at random.
-        if (!approved.some((p) => p.role === 'mrx') && approved.length >= 2) {
+        // Unless the host spun the wheel, everybody is drawn afresh: Mr. X is random among the people who have been him least.
+        if (!room.rolesChosen && approved.length >= 2) {
+          for (const p of approved) p.role = null;
           const humans = approved.filter((p) => !p.bot);
           const pool = humans.length ? humans : approved;
-          pool[Math.floor(Math.random() * pool.length)].role = 'mrx';
+          const times = (p: Player) => room.records.filter((r) => r.mrx === p.name).length;
+          const least = Math.min(...pool.map(times));
+          const fair = pool.filter((p) => times(p) === least);
+          fair[Math.floor(Math.random() * fair.length)].role = 'mrx';
         }
+        room.rolesChosen = false;
         if (approved.some((p) => p.role === 'mrx')) for (const p of approved) if (!p.role) p.role = 'detective';
         const mrx = approved.find((p) => p.role === 'mrx');
         const detectives = approved.filter((p) => p.role === 'detective');

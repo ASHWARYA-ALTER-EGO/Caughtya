@@ -5,6 +5,7 @@ import { ABOUT } from '../lib/about';
 import { Icon } from '../components/icons';
 import { Face, PersonChip } from './About';
 import { hasBooth, unlockBooth } from '../lib/secret';
+import { call, useAccount } from '../lib/account';
 import { haptic } from '../lib/haptics';
 
 /** The second secret: found by tapping the red telephone box. Everyone who helped, on one page. */
@@ -12,12 +13,18 @@ export default function Crew() {
   const [params] = useSearchParams();
   const found = params.get('found') === '1';
   const [fresh] = useState(() => found && !hasBooth());
+  const { token } = useAccount();
+  const [gift, setGift] = useState<'none' | 'given' | 'needs-card'>('none');
   useEffect(() => {
-    if (found) {
-      unlockBooth();
-      if (fresh) haptic('win');
+    if (!found) return;
+    unlockBooth();
+    if (fresh) haptic('win');
+    if (!token) {
+      setGift('needs-card');
+      return;
     }
-  }, [found, fresh]);
+    void call('/api/secret/booth', {}, token).then((r) => setGift(r.ok ? 'given' : 'needs-card'));
+  }, [found, fresh, token]);
   const everyone = [ABOUT.maker, ...ABOUT.crew];
   return (
     <div className="about">
@@ -36,9 +43,22 @@ export default function Crew() {
               </motion.li>
             ))}
           </ul>
-          {fresh && (
+          {found && gift === 'given' && (
+            <div className="booth-prize" role="status">
+              <b>Exclusive unlocked</b>
+              <span>The Telephone box frame and the title "Line to the Yard". Wear them from Profile, then Wardrobe. Only people who find this have them.</span>
+            </div>
+          )}
+          {found && gift === 'needs-card' && (
+            <div className="booth-prize" role="status">
+              <b>You found it</b>
+              <span>Make a free player card, then ring the telephone box again to claim the exclusive Telephone box frame and "Line to the Yard" title.</span>
+              <Link className="btn btn-primary mt-2" to="/account">Make my player card</Link>
+            </div>
+          )}
+          {fresh && gift !== 'needs-card' && (
             <p className="about-bio">
-              <Face name="B" size={40} /> A telephone box badge is now yours. Pick it when you choose your badge.
+              <Face name="B" size={40} /> A telephone box badge is also yours to pick when you choose your badge.
             </p>
           )}
         </motion.div>

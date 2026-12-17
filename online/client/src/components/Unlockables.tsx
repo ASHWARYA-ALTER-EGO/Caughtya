@@ -46,6 +46,7 @@ export function FrameRing({ frame, size = 64, children }: { frame: string; size?
     frame_diamond: { ...base, border: `${pad}px solid #9fe8ff`, background: '#fffaf0', boxShadow: '0 0 14px #9fe8ff, inset 0 0 6px #fff' },
     frame_flame: { ...base, border: `${pad}px solid #ff7a1a`, background: '#fffaf0', boxShadow: '0 0 14px #ff5a00, inset 0 0 6px #ffcf5a' },
     frame_royal: { ...base, border: `${pad}px solid #6a47d6`, background: '#fffaf0', boxShadow: '0 0 0 2px #ffd95a, 0 0 16px rgba(106,71,214,0.9)' },
+    frame_booth: { ...base, border: `${pad}px solid #d2232a`, background: '#fffaf0', boxShadow: '0 0 0 2px #ffd95a, 0 0 0 4px #7a1015, 0 0 16px rgba(255,217,90,0.9)' },
     frame_smoke: { ...base, border: `${pad}px solid #9aa5b1`, background: 'radial-gradient(circle, #fffaf0 60%, #c9d2da 100%)', boxShadow: '0 0 12px rgba(154,165,177,0.9)' },
   };
   return (

@@ -77,6 +77,15 @@ export function mountAuth(app: Express, accounts: Accounts, apiLimit: IpLimiter)
 
   const me = (a: Account) => ({ ok: true as const, account: accounts.public(a) });
 
+  // ---------------------------------------------------------------- the telephone box secret
+  app.post('/api/secret/booth', body, (req, res) => {
+    const who = needAuth(req, res);
+    if (!who) return;
+    accounts.grant(who.account, 'frame_booth');
+    accounts.grant(who.account, 'title_booth');
+    res.json({ ok: true, account: accounts.public(who.account) });
+  });
+
   // ---------------------------------------------------------------- friends
   app.get('/api/friends', (req, res) => {
     const who = needAuth(req, res);

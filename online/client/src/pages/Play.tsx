@@ -632,7 +632,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
           there is not, so it stays behind the Log tab.
         */}
         {tab === 'map' && (
-          <aside className="hidden w-72 shrink-0 border-r border-line bg-night-2 p-3 lg:block">
+          <aside className="hidden w-72 shrink-0 border-r border-line bg-night-2 p-3">
             <GameLog view={view} className="h-full !border-0 !bg-transparent !p-0" />
           </aside>
         )}
@@ -859,7 +859,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
           Wide screens have the room for what a phone has to hide behind tabs, so it all sits beside the map:
           the tickets, who is where, and the detectives' talk (or Mr. X's own notes).
         */}
-        <aside className="hidden w-[21rem] shrink-0 flex-col gap-4 overflow-y-auto border-l border-line bg-night-2/95 p-3 scrollbar-thin xl:flex" aria-label="Tickets and team">
+        <aside className="hidden w-[17rem] shrink-0 flex-col gap-4 overflow-y-auto border-l border-line bg-night-2/95 p-3 scrollbar-thin xl:flex" aria-label="Tickets and team">
           {myTickets && (
             <section>
               <div className="eyebrow">Your tickets</div>

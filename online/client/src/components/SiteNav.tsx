@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Icon } from './icons';
 
@@ -14,13 +14,26 @@ const TABS = [
 export function SiteNav() {
   const { pathname } = useLocation();
   const hidden = HIDE.test(pathname);
+  const ref = useRef<HTMLElement>(null);
+  // Reserve exactly the height the tabs take, so the end of a page sits just above them, no more and no less.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || hidden) return;
+    const set = () => document.documentElement.style.setProperty('--nav-h', `${el.offsetHeight}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [hidden]);
   useEffect(() => {
     document.body.classList.toggle('has-nav', !hidden);
     return () => document.body.classList.remove('has-nav');
   }, [hidden]);
   if (hidden) return null;
   return (
-    <nav className="lp-nav" aria-label="Main">
+    <>
+    <div aria-hidden className="nav-spacer" />
+    <nav ref={ref} className="lp-nav" aria-label="Main">
       {TABS.map((t) => (
         <Link key={t.to} to={t.to} className={pathname === t.to ? 'on' : ''} aria-current={pathname === t.to ? 'page' : undefined}>
           <Icon name={t.icon} size={22} />
@@ -28,5 +41,6 @@ export function SiteNav() {
         </Link>
       ))}
     </nav>
+    </>
   );
 }

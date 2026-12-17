@@ -7,10 +7,10 @@ import { pickerAvatars } from '../lib/secret';
 import { Icon } from '../components/icons';
 import { HatIcon } from '../components/Hat';
 import { Spinner } from '../components/ui';
-import { PopBackdrop } from '../components/Pop';
 import { ComfortButton } from '../components/Comfort';
 import { emitAck, useGame } from '../socket';
 import { useAccount } from '../lib/account';
+import { FogBackdrop } from '../components/FogBackdrop';
 import { loadProfile, saveProfile } from '../lib/profile';
 import { Turnstile, captchaRequired } from '../components/Turnstile';
 
@@ -66,7 +66,7 @@ export default function Host() {
 
   return (
     <div className="pop pop-page">
-      <PopBackdrop />
+      <FogBackdrop />
       <div className="fixed right-3 top-3 z-20">
         <ComfortButton />
       </div>

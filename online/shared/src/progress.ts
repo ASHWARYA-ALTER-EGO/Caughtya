@@ -240,6 +240,10 @@ export const UNLOCKS: Unlock[] = [
   { id: 'title_sprinter', kind: 'title', name: 'Quick on the draw', how: 'Make 3 quick arrests', deed: 'quickCatches', need: 3 },
   { id: 'title_late', kind: 'title', name: 'Last gasp', how: 'Make 3 last-minute arrests', deed: 'lateCatches', need: 3 },
 
+  // Found, not earned: the telephone box on the home page.
+  { id: 'frame_booth', kind: 'frame', name: 'Telephone box', how: 'Found by ringing the red telephone box' },
+  { id: 'title_booth', kind: 'title', name: 'Line to the Yard', how: 'Found by ringing the red telephone box' },
+
   // Badges: a small mark on your lobby card.
   { id: 'badge_founder', kind: 'badge', name: 'Early player', how: 'Given to the first players' },
   { id: 'badge_coffee', kind: 'badge', name: 'Bought a coffee', how: 'Given by hand, with thanks' },
@@ -255,7 +259,7 @@ export const UNLOCK_BY_ID = new Map(UNLOCKS.map((u) => [u.id, u]));
 export const STARTER_UNLOCKS = ['hat_classic', 'frame_none', 'trail_plain', 'title_none'];
 
 /** Unlocks that are only ever given by hand, never earned by playing. */
-export const GRANTED_ONLY = new Set(['badge_founder', 'badge_coffee']);
+export const GRANTED_ONLY = new Set(['badge_founder', 'badge_coffee', 'frame_booth', 'title_booth']);
 
 export type Deeds = Partial<Record<DeedKey, number>>;
 

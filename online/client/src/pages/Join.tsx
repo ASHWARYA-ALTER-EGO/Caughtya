@@ -42,7 +42,7 @@ export default function Join() {
   const join = async () => {
     if (busy) return;
     setBusy(true);
-    const r = await emitAck('player:join', { code, name, avatar, color, requestedRole: role, accountToken, ...(session?.kind === 'player' && session.code === code ? { oldToken: session.token } : {}) });
+    const r = await emitAck('player:join', { code, name, avatar, color, accountToken, ...(session?.kind === 'player' && session.code === code ? { oldToken: session.token } : {}) });
     setBusy(false);
     if (!r.ok) return toast('error', r.error);
     saveProfile({ name, avatar, color, role });

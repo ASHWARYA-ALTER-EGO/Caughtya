@@ -18,5 +18,9 @@ export const ABOUT = {
   bio: '',
   /** Shown as a "Write to us" button. Leave empty to hide it. */
   email: 'pradhanashwarya2122@gmail.com',
-  crew: [] as Person[],
+  crew: [
+    { name: 'Advita', role: 'Contributor' },
+    { name: 'Kasmya', role: 'Contributor' },
+    { name: 'Amisha', role: 'Contributor' },
+  ] as Person[],
 };
