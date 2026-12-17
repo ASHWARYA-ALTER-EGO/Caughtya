@@ -124,6 +124,8 @@ export interface PlayerPublic {
   name: string;
   role: Role | null;
   avatar: string;
+  /** A small selfie, present only in private rooms. */
+  photo?: string;
   approved: boolean;
   connected: boolean;
   isHostPlayer?: boolean;

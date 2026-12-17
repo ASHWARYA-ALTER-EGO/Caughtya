@@ -3,6 +3,7 @@ import { haptic } from '../lib/haptics';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { activeMap, AVATARS, MAP_OPTIONS, PLAYER_COLORS, defaultRules, setActiveMap, type MapId } from '@sy/shared';
+import { pickerAvatars } from '../lib/secret';
 import { Icon } from '../components/icons';
 import { HatIcon } from '../components/Hat';
 import { Spinner } from '../components/ui';
@@ -90,7 +91,7 @@ export default function Host() {
 
           <label className="eyebrow mt-4 block">Badge</label>
           <div className="mt-1 grid grid-cols-6 gap-1.5">
-            {AVATARS.map((a) => (
+            {pickerAvatars().map((a) => (
               <button key={a} type="button" onClick={() => setAvatar(a)} aria-pressed={avatar === a} aria-label={a} className={`flex h-11 items-center justify-center border-[3px] border-[#11100f] ${avatar === a ? 'bg-[#ffe500] shadow-[3px_3px_0_#11100f]' : 'bg-[#fffaf0]'}`}>
                 <Icon name={a} size={22} />
               </button>

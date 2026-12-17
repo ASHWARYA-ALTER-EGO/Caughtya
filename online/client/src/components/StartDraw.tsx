@@ -90,7 +90,7 @@ export function StartDraw({ items, title, subtitle, privateNote, onDone }: { ite
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto p-5"
+      className="role-overlay fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto p-5"
       style={{ backgroundColor: '#07160f', backgroundImage: 'radial-gradient(circle at 50% 30%, #19432f, #07160f 70%)' }}
     >
       {/* A slow pool of light behind the reels; it flares when the last one lands. */}

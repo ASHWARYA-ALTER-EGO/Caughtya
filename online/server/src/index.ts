@@ -1,7 +1,7 @@
 import express from 'express';
 import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { Server, type Socket } from 'socket.io';
 import { REACTIONS, ROOM_CODE_LENGTH, TAUNTS, type ChatMessage, type ClientToServerEvents, type FxReaction, type Identity, type ReactionKind, type ServerToClientEvents, type TeamMark, TeamMessage } from '@sy/shared';
@@ -111,6 +111,7 @@ export function createApp(dataDir = dataDirDefault()) {
   const joinLimit = new WindowLimiter(40 * L, 10 * 60_000); // join attempts per 10 minutes per address
   const createLimit = new WindowLimiter(8 * L, 3_600_000); // new rooms per hour per address
   const watchLimit = new WindowLimiter(60 * L, 10 * 60_000);
+  const photoLimit = new WindowLimiter(6, 60_000); // selfie uploads per player per minute
   const connectionsByIp = new Map<string, number>();
   const MAX_SPECTATORS = 30;
   const stats = { clientErrors: 0, handlerErrors: 0, since: Date.now() };
@@ -241,7 +242,16 @@ export function createApp(dataDir = dataDirDefault()) {
         },
       }),
     );
-    app.get('*', (_req, res) => res.sendFile(join(CLIENT_DIST, 'index.html')));
+    // The page is served with our own address filled into the share-card tags, so a link pasted into WhatsApp shows the game's picture.
+    const indexHtml = readFileSync(join(CLIENT_DIST, 'index.html'), 'utf8');
+    app.get('*', (req, res) => {
+      const own = publicOrigin();
+      const host = String(req.headers['x-forwarded-host'] ?? req.headers.host ?? '');
+      const proto = String(req.headers['x-forwarded-proto'] ?? req.protocol ?? 'https').split(',')[0];
+      const base = own ?? (/^[a-z0-9.-]+(:\d+)?$/i.test(host) && /^https?$/.test(proto) ? `${proto}://${host}` : '');
+      res.setHeader('Cache-Control', 'no-cache');
+      res.type('html').send(indexHtml.replaceAll('__BASE__', base));
+    });
   } else {
     app.get('/', (_req, res) => res.type('text').send('Caughtya server is running. Start the client (npm run dev -w client) or build it.'));
   }
@@ -671,6 +681,21 @@ export function createApp(dataDir = dataDirDefault()) {
         const id = socket.data.identity;
         if (!room || id?.kind !== 'player') return fail('Join the room first');
         rooms.markReady(room, id.playerId);
+        return { ok: true as const };
+      }),
+    );
+
+    socket.on(
+      'player:photo',
+      guarded(async (p: { photo: string | null }) => {
+        const code = socket.data.code;
+        const room = code ? rooms.get(code) : undefined;
+        const id = socket.data.identity;
+        if (!room || id?.kind !== 'player') return fail('Join the room first');
+        if (!photoLimit.take(`${id.playerId}`)) return fail('Slow down a little');
+        const res = rooms.setPhoto(room, id.playerId, p?.photo ?? null);
+        if (!res.ok) return fail(res.error);
+        await broadcast(room);
         return { ok: true as const };
       }),
     );

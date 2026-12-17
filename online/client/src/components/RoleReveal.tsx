@@ -92,7 +92,7 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, onDone }: { is
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, scale: 1.04 }}
-      className="fixed inset-0 z-[62] flex flex-col items-center justify-center overflow-hidden p-6 text-center"
+      className="role-overlay fixed inset-0 z-[62] flex flex-col items-center justify-center overflow-hidden p-6 text-center"
       style={{ backgroundColor: '#07160f', backgroundImage: 'radial-gradient(circle at 50% 30%, #19432f, #07160f 75%)' }}
     >
       <Spotlight tint={tint} />

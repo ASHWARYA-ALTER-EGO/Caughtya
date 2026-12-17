@@ -1,0 +1,47 @@
+/* The white and yellow look, applied to the collage screens too. Chosen in Look and comfort. */
+html[data-theme='brutal'] { --ink:#0a110f; --yel:#ffd600; --paper:#fffaf0; }
+html[data-theme='brutal'] .lp, html[data-theme='brutal'] .wr { background:transparent; color:var(--ink); }
+html[data-theme='brutal'] .lp-logo b { border:3px solid var(--ink); }
+html[data-theme='brutal'] .lp-logo span { color:var(--ink); }
+html[data-theme='brutal'] .lp-icon { background:var(--paper); color:var(--ink); border:3px solid var(--ink); border-radius:0; box-shadow:3px 3px 0 var(--ink); }
+html[data-theme='brutal'] .lp-kicker { background:var(--yel); color:var(--ink); border:3px solid var(--ink); border-radius:0; box-shadow:3px 3px 0 var(--ink); }
+html[data-theme='brutal'] .lp-kicker i { background:var(--ink); }
+html[data-theme='brutal'] .lp-titlebox h1 { color:var(--paper); -webkit-text-stroke:3px var(--ink); paint-order:stroke fill; text-shadow:6px 6px 0 var(--ink); }
+html[data-theme='brutal'] .lp-titlebox h1 span { color:var(--yel); }
+html[data-theme='brutal'] .lp-lede strong { background:var(--yel); padding:0 4px; }
+html[data-theme='brutal'] .lp-device { opacity:1; }
+html[data-theme='brutal'] .lp-device > span { border-color:var(--ink); }
+html[data-theme='brutal'] .lp-btn, html[data-theme='brutal'] .lp-join input, html[data-theme='brutal'] .lp-join button { border:3px solid var(--ink); border-radius:0; box-shadow:5px 5px 0 var(--ink); text-transform:uppercase; letter-spacing:.04em; }
+html[data-theme='brutal'] .lp-btn-main, html[data-theme='brutal'] .lp-join button { background:var(--yel); color:var(--ink); }
+html[data-theme='brutal'] .lp-btn-alt, html[data-theme='brutal'] .lp-join input { background:var(--paper); color:var(--ink); }
+html[data-theme='brutal'] .lp-btn:hover { box-shadow:7px 7px 0 var(--ink); }
+html[data-theme='brutal'] .lp-btn:active { transform:translate(3px,3px); box-shadow:1px 1px 0 var(--ink); }
+html[data-theme='brutal'] .lp-tile, html[data-theme='brutal'] .lp-row, html[data-theme='brutal'] .lp-resume, html[data-theme='brutal'] .lp-modal { background:var(--paper); color:var(--ink); border:3px solid var(--ink); border-radius:0; box-shadow:5px 5px 0 var(--ink); }
+html[data-theme='brutal'] .lp-tile small, html[data-theme='brutal'] .lp-resume-text small, html[data-theme='brutal'] .lp-resume-text em { color:var(--ink); opacity:.8; }
+html[data-theme='brutal'] .lp-resume-go { border:3px solid var(--ink); border-radius:0; }
+html[data-theme='brutal'] .lp-resume-ico { border:3px solid var(--ink); border-radius:0; }
+html[data-theme='brutal'] .lp-nav { background:var(--paper); border-top:3px solid var(--ink); }
+html[data-theme='brutal'] .lp-nav a { color:var(--ink); }
+html[data-theme='brutal'] .lp-nav a.on { background:var(--yel); color:var(--ink); }
+html[data-theme='brutal'] .lp-foot, html[data-theme='brutal'] .lp-foot a { color:var(--ink); opacity:1; }
+html[data-theme='brutal'] .lp-art img, html[data-theme='brutal'] .lp-skyline img { filter:none; }
+html[data-theme='brutal'] .lp-chip, html[data-theme='brutal'] .lp-seen { background:var(--paper); color:var(--ink); border:3px solid var(--ink); border-radius:0; }
+html[data-theme='brutal'] .lp-modal-bg { background:#0a110fb3; }
+/* waiting room */
+html[data-theme='brutal'] .wr-ticket { background:var(--yel); border:3px solid var(--ink); border-radius:0; box-shadow:6px 6px 0 var(--ink); background-image:none; }
+html[data-theme='brutal'] .wr-eyebrow { color:var(--ink); }
+html[data-theme='brutal'] .wr-id h1, html[data-theme='brutal'] .wr-id p { color:var(--ink) !important; text-shadow:none; opacity:1; }
+html[data-theme='brutal'] .wr-avatar { border:3px solid var(--ink); }
+html[data-theme='brutal'] .wr [role='tablist'], html[data-theme='brutal'] .wr details { background:var(--paper); border:3px solid var(--ink); border-radius:0; }
+html[data-theme='brutal'] .wr [role='tab'] { border-radius:0; }
+html[data-theme='brutal'] .wr-sky { filter:none; }
+/* game overlays */
+html[data-theme='brutal'] .role-overlay { background-color:#efe8d2 !important; background-image:none !important; color:var(--ink); }
+html[data-theme='brutal'] .ticket { border-radius:0 !important; }
+html[data-theme='brutal'] :focus-visible { outline-color:var(--ink); border-radius:0; }
+html[data-theme='brutal'] .btn, html[data-theme='brutal'] .btn-icon, html[data-theme='brutal'] button { border-radius:0; }
+html[data-theme='brutal'] .cine-ribbon { background:#fffaf0; color:#0a110f; border:3px solid #0a110f; border-left:0; border-radius:0; box-shadow:4px 4px 0 #0a110f; backdrop-filter:none; }
+html[data-theme='brutal'] .cine-ribbon > div > div { color:#0a110f !important; }
+html[data-theme='brutal'] .lp-titlebox h1 { font-size:clamp(46px, 13.5vw, 100px); }
+html[data-theme='brutal'] .lp-lede strong { color:var(--ink); }
+html[data-theme='brutal'] .lp-booth { width:min(28%, 130px); }

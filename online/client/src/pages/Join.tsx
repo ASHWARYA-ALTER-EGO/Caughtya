@@ -1,3 +1,4 @@
+import { pickerAvatars } from '../lib/secret';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { activeMap, AVATARS, PLAYER_COLORS, ROOM_CODE_LENGTH, setActiveMap, type MapId, type Role } from '@sy/shared';
@@ -115,7 +116,7 @@ export default function Join() {
               <>
                 <label className="eyebrow block">Badge</label>
                 <div className="mt-1 grid grid-cols-6 gap-1.5">
-                  {AVATARS.map((a) => (
+                  {pickerAvatars().map((a) => (
                     <button key={a} type="button" onClick={() => setAvatar(a)} aria-pressed={avatar === a} aria-label={a} className={`flex h-11 items-center justify-center border-[3px] border-[#11100f] ${avatar === a ? 'bg-[#ffe500] shadow-[3px_3px_0_#11100f]' : 'bg-[#fffaf0]'}`}>
                       <Icon name={a} size={22} />
                     </button>

@@ -50,6 +50,8 @@ export interface Player {
   id: string;
   name: string;
   avatar: string;
+  /** A small selfie shown to the others in a private room. Never saved to disk, never used in public rooms. */
+  photo?: string;
   role: Role | null;
   approved: boolean;
   token: string;
@@ -272,7 +274,7 @@ export class RoomManager {
       reports: room.reports,
       createdAt: room.createdAt,
       updatedAt: room.updatedAt,
-      players: [...room.players.values()].map(({ sockets: _s, ...p }) => p),
+      players: [...room.players.values()].map(({ sockets: _s, photo: _ph, ...p }) => p),
     };
     try {
       const json = JSON.stringify(s);
@@ -435,7 +437,7 @@ export class RoomManager {
     const player: Player = {
       id: token(9),
       name: cleanName,
-      avatar: (AVATARS as readonly string[]).includes(String(avatar)) ? String(avatar) : AVATARS[room.players.size % AVATARS.length],
+      avatar: [...(AVATARS as readonly string[]), 'secret'].includes(String(avatar)) ? String(avatar) : AVATARS[room.players.size % AVATARS.length],
       role: !room.game || room.game.phase === 'finished' ? role : null,
       color: this.pickColor(room, color),
       approved: true,
@@ -656,7 +658,10 @@ export class RoomManager {
       case 'setPublic':
         if (room.game && room.game.phase !== 'finished') return { ok: false, error: 'Change this between games' };
         room.isPublic = !!a.enabled;
-        if (room.isPublic) room.chatEnabled = false;
+        if (room.isPublic) {
+          room.chatEnabled = false;
+          for (const pl of room.players.values()) delete pl.photo;
+        }
         return { ok: true };
       case 'setSeason': {
         this.clearFinished(room);
@@ -868,6 +873,7 @@ export class RoomManager {
       id: p.id,
       name: p.name,
       avatar: p.avatar,
+      ...(p.photo && !room.isPublic ? { photo: p.photo } : {}),
       role: p.role,
       approved: p.approved,
       connected: p.sockets.size > 0 || !!p.bot,
@@ -907,6 +913,22 @@ export class RoomManager {
   }
 
   /** Lobby ready-up. Returns false if this player cannot ready up at all. */
+  /** Selfies: private rooms only, a small JPEG, checked byte by byte before anyone else is sent it. */
+  setPhoto(room: Room, playerId: string, photo: unknown): { ok: true } | { ok: false; error: string } {
+    const p = room.players.get(playerId);
+    if (!p || p.bot) return { ok: false, error: 'Join the room first' };
+    if (photo === null) {
+      delete p.photo;
+      return { ok: true };
+    }
+    if (room.isPublic) return { ok: false, error: 'Photos are only for private rooms' };
+    if (typeof photo !== 'string' || photo.length > 26_000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(photo)) return { ok: false, error: 'That photo could not be used' };
+    const bytes = Buffer.from(photo.slice('data:image/jpeg;base64,'.length), 'base64');
+    if (bytes.length < 200 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff || bytes[bytes.length - 2] !== 0xff || bytes[bytes.length - 1] !== 0xd9) return { ok: false, error: 'That photo could not be used' };
+    p.photo = photo;
+    return { ok: true };
+  }
+
   setLobbyReady(room: Room, playerId: string, ready: boolean): MoveResult {
     const p = room.players.get(playerId);
     if (!p) return { ok: false, error: 'No such player' };

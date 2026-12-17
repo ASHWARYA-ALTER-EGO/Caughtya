@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
+import { EggPull } from '../components/EggPull';
 import { ComfortButton } from '../components/Comfort';
 import { levelFromXp } from '@sy/shared';
 import { useAccount } from '../lib/account';
@@ -170,9 +171,7 @@ export default function Landing() {
           <PlayerCardLink />
         </section>
 
-        <div className="lp-skyline" aria-hidden>
-          <img src="/art/skyline.webp" alt="" draggable={false} />
-        </div>
+        <EggPull />
 
         <footer className="lp-foot">
           <span>

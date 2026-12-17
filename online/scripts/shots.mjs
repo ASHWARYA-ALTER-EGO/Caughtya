@@ -42,6 +42,7 @@ try {
   };
   const ctx = await browser.createBrowserContext();
   const pg = await ctx.newPage();
+  if (process.env.THEME) await pg.evaluateOnNewDocument((t) => localStorage.setItem('sy.theme', t), process.env.THEME);
   const size = process.argv[3] === 'phone' ? { width: 390, height: 844, isMobile: true, hasTouch: true } : { width: 1440, height: 900 };
   await pg.setViewport(size);
   await pg.goto(BASE, { waitUntil: 'networkidle2' });
@@ -55,7 +56,7 @@ try {
   await pg.screenshot({ path: join(out, '1c-host.png') });
   await pg.type('input[placeholder="Inspector"]', 'Asha');
   await click(pg, 'Create the room');
-  await pg.waitForFunction(() => document.body.innerText.toLowerCase().includes('invite friends'), { timeout: 15000 });
+  await pg.waitForFunction(() => document.body.innerText.toLowerCase().includes('share it with your group'), { timeout: 15000 });
   await sleep(1200);
   await pg.screenshot({ path: join(out, '2-lobby.png') });
   await pg.screenshot({ path: join(out, '2b-lobby-full.png'), fullPage: true });

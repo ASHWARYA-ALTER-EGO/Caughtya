@@ -98,3 +98,35 @@
 @keyframes lp-fade { from { opacity:0 } }
 @keyframes lp-rise { from { transform:translateY(30px); opacity:0 } }
 @media (min-width:600px) { .lp-modal-bg { align-items:center; } }
+
+/* The pull-down surprise under the skyline */
+.egg-pull { position:relative; margin:30px -18px 0; }
+.egg-behind { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:2px; padding-bottom:6px; font-size:42px; color:#f7c61c; pointer-events:none; }
+.egg-behind small { font:600 11px var(--font-mono, monospace); letter-spacing:.2em; text-transform:uppercase; }
+.egg-skyline { position:relative; cursor:grab; background:linear-gradient(180deg, transparent, #07160f 90%); }
+.egg-skyline img { display:block; width:100%; height:auto; pointer-events:none; }
+@media (min-width:900px) { .egg-pull { margin:40px 0 0; } }
+/* About page */
+.about { min-height:100dvh; background: radial-gradient(120% 50% at 50% 0%, #17432e, transparent 60%), #07160f; color:#f6efdc; padding:18px 18px 60px; }
+.about-wrap { max-width:560px; margin:0 auto; display:grid; gap:22px; }
+.about-back { display:inline-flex; gap:8px; align-items:center; color:inherit; text-decoration:none; font-weight:600; min-height:44px; }
+.about-card { display:flex; flex-direction:column; align-items:center; text-align:center; padding:28px 22px; border-radius:24px; border:1.5px solid #ffffff22; background:#0e2a1e; }
+.about-face { display:inline-grid; place-items:center; border-radius:50%; overflow:hidden; background:#f7c61c; color:#16110a; font-weight:900; border:4px solid #f6efdc; box-shadow:0 12px 26px -8px #000a; flex:none; }
+.about-face img { width:100%; height:100%; object-fit:cover; }
+.about-card h1 { font-size:2.6rem; line-height:1; margin:4px 0; }
+.about-role { color:#f7c61c; font-weight:700; margin:0 0 10px; }
+.about-bio { max-width:42ch; line-height:1.55; opacity:.9; margin:0 0 10px; }
+.about-crew ul { list-style:none; margin:10px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:18px; }
+.about-crew li { display:grid; justify-items:center; gap:2px; width:84px; text-align:center; }
+.about-crew small { opacity:.7; font-size:11px; }
+.about-fine { text-align:center; opacity:.65; font-size:13px; }
+.egg-found { position:fixed; inset:0; z-index:90; display:grid; place-items:center; background:#000c; padding:20px; }
+.egg-card { text-align:center; max-width:340px; padding:28px; border-radius:26px; background:linear-gradient(180deg,#1b4a33,#0e2a1e); border:2px solid #f7c61c; box-shadow:0 0 60px #f7c61c55; }
+.egg-badge { display:inline-grid; place-items:center; width:110px; height:110px; border-radius:50%; background:radial-gradient(circle at 30% 25%, #fff3a0, #f7c61c 60%, #b8860b); color:#16110a; box-shadow:0 0 40px #f7c61c88; }
+.egg-card h2 { font-size:2rem; margin:12px 0 6px; } .egg-card p { opacity:.9; line-height:1.45; }
+.egg-tap { display:block; margin-top:14px; font:600 11px var(--font-mono, monospace); letter-spacing:.18em; text-transform:uppercase; opacity:.6; }
+html[data-theme='brutal'] .about { background:transparent; color:#0a110f; }
+html[data-theme='brutal'] .about-card, html[data-theme='brutal'] .egg-card { background:#fffaf0; color:#0a110f; border:3px solid #0a110f; border-radius:0; box-shadow:6px 6px 0 #0a110f; }
+html[data-theme='brutal'] .about-role { color:#0a110f; background:#ffd600; padding:2px 8px; }
+html[data-theme='brutal'] .about-face { border-color:#0a110f; border-radius:0; }
+html[data-theme='brutal'] .egg-behind { color:#0a110f; }

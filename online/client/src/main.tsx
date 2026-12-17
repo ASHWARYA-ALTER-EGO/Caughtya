@@ -20,6 +20,7 @@ import './pop.css';
 import './london.css';
 import './landing.css';
 import './motion.css';
+import './brutal.css';
 import { MAP_OPTIONS, setActiveMap } from '@sy/shared';
 import { applyPrefs } from './lib/prefs';
 import { installErrorReporting } from './lib/report';

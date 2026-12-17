@@ -19,3 +19,6 @@ button, a, [role='tab'], [role='radio'], .btn, .btn-icon, .ticket, input { trans
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
 }
+/* Comfortable touch targets for every control (at least 40px), clear disabled state. */
+.btn-icon { min-width: 40px; min-height: 40px; }
+button:disabled, .btn:disabled { cursor: not-allowed; }

@@ -159,6 +159,8 @@ export interface ClientToServerEvents {
   'player:ready': (ack: Ack) => void;
   /** Lobby ready-up: tell the room you are happy with the settings as they stand. */
   'lobby:ready': (p: { ready: boolean }, ack: Ack) => void;
+  /** A small selfie for private rooms only. null removes it. */
+  'player:photo': (p: { photo: string | null }, ack: Ack) => void;
   /** Start or back a vote to remove a player who has gone quiet. One vote each.*/
   'vote:kick': (p: { playerId: string }, ack: Ack) => void;
   'team:mark': (p: { station: number; mark: TeamMark | null }, ack: Ack) => void;
@@ -181,4 +183,6 @@ export interface ServerToClientEvents {
 }
 
 export const AVATARS = ['hat', 'magnifier', 'badge', 'pipe', 'umbrella', 'key', 'compass', 'lantern', 'mask', 'cab', 'bus', 'tube', 'fox', 'owl', 'cat', 'violin'] as const;
+/** The badge only people who found the hidden easter egg can wear. */
+export const SECRET_AVATAR = 'secret';
 export type AvatarId = (typeof AVATARS)[number];

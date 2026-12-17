@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { BOT_LEVELS, MAP_OPTIONS, type ClientView } from '@sy/shared';
-import { Icon } from './icons';
+import { Avatar, Icon } from './icons';
 import { emitAck, useGame } from '../socket';
 import { haptic } from '../lib/haptics';
 import { fun } from '../lib/fun';
@@ -30,25 +30,28 @@ export function InviteBar({ code, roomName }: { code: string; roomName: string }
   const { toast } = useGame();
   const url = inviteUrl(code, roomName);
   const [copied, setCopied] = useState(false);
+  const message = `Join my Caughtya game "${roomName}". Room code ${code}. Up to 12 players, each on their own phone.`;
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(`${message} ${url}`);
       setCopied(true);
       haptic('success');
       fun.pop();
+      toast('success', 'Invite copied. Paste it in your group chat.');
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      window.prompt('Copy this link', url);
+      window.prompt('Copy this invite', `${message} ${url}`);
     }
   };
   const share = async () => {
-    const data = { title: 'Caughtya', text: `Join my game "${roomName}". Room code ${code}.`, url };
+    haptic('tap');
     if (typeof navigator.share === 'function') {
       try {
-        await navigator.share(data);
+        await navigator.share({ title: 'Caughtya', text: message, url });
         return;
       } catch {
-        /* cancelled: fall back to copy */
+        /* cancelled: nothing more to do */
+        return;
       }
     }
     void copy();
@@ -56,22 +59,19 @@ export function InviteBar({ code, roomName }: { code: string; roomName: string }
   return (
     <div className="wr-ticket w-full text-left">
       <img className="wr-tape" src="/art/tape.webp" alt="" draggable={false} />
-      <div className="wr-eyebrow">Room code · invite friends</div>
-      <div className="mt-1 flex items-center gap-2">
-        <div className="display min-w-0 flex-1 whitespace-nowrap text-3xl" aria-label={`Room code ${code.split('').join(' ')}`}>
-          {code}
-        </div>
-        <button className="btn btn-primary shrink-0 !px-4" onClick={share}>
-          <Icon name="phone" size={18} /> Invite
-        </button>
-        <motion.button
-          className={`btn shrink-0 !px-3 ${copied ? 'btn-primary' : 'btn-outline'}`}
-          whileTap={{ scale: 0.94 }}
-          onClick={copy}
-          aria-label="Copy invite link"
-          aria-live="polite"
-        >
-          {copied ? <Icon name="check" size={18} /> : 'Copy'}
+      <div className="wr-eyebrow">Room code · share it with your group</div>
+      <div className="display mt-1 whitespace-nowrap text-3xl" aria-label={`Room code ${code.split('').join(' ')}`}>
+        {code}
+      </div>
+      <button className="btn btn-primary mt-3 w-full !min-h-[52px] text-base" onClick={share}>
+        <Icon name="share" size={20} /> Share invite
+      </button>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <a className="btn btn-outline" target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`${message} ${url}`)}`}>
+          <Icon name="chat" size={18} /> WhatsApp
+        </a>
+        <motion.button className="btn btn-outline" whileTap={{ scale: 0.95 }} onClick={copy} aria-live="polite">
+          {copied ? <><Icon name="check" size={18} /> Copied</> : 'Copy invite'}
         </motion.button>
       </div>
     </div>
@@ -258,7 +258,7 @@ export function PlayerList({ view, meId, isHost }: { view: ClientView; meId: str
     <ul className="grid gap-1.5" aria-label="Players in this room">
       {view.room.players.map((p) => (
         <li key={p.id} className="flex items-center gap-2 border-2 border-line-dark bg-night-3 px-3 py-2 text-left">
-          <span className={`h-2.5 w-2.5 rounded-full ${p.connected ? 'bg-[#2ecc71]' : 'bg-slate'}`} aria-label={p.connected ? 'online' : 'away'} />
+          {p.photo ? <Avatar id={p.avatar} photo={p.photo} size={28} /> : <span className={`h-2.5 w-2.5 rounded-full ${p.connected ? 'bg-[#2ecc71]' : 'bg-slate'}`} aria-label={p.connected ? 'online' : 'away'} />}
           <span className="min-w-0 flex-1 truncate font-bold">
             {p.name}
             {p.id === meId && <span className="font-medium text-slate"> (you)</span>}

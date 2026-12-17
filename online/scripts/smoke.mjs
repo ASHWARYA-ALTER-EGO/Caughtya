@@ -96,7 +96,7 @@ try {
   await host.type('input[placeholder="Inspector"]', 'Asha');
   check('create the room', await click(host, 'Create the room'));
   await host.waitForFunction(() => location.pathname === '/play', { timeout: 15000 });
-  await host.waitForFunction(() => document.body.innerText.toLowerCase().includes('invite friends'), { timeout: 15000 });
+  await host.waitForFunction(() => document.body.innerText.toLowerCase().includes('share it with your group'), { timeout: 15000 });
   const code = await host.evaluate(() => document.querySelector('.display')?.textContent?.trim() ?? '');
   const codeFromPage = (await host.evaluate(() => document.querySelector('[aria-label^="Room code"]')?.textContent?.trim() ?? '')).toUpperCase();
   check('invite link shows the room code', codeFromPage.length === 6, codeFromPage);

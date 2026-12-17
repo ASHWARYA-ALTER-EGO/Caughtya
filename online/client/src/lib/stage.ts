@@ -11,8 +11,10 @@ export function useStageTheme(on: boolean) {
   useEffect(() => {
     if (!on) return;
     const root = document.documentElement;
+    // Someone who chose the white and yellow look keeps it in the game too.
+    const chosen = () => (localStorage.getItem('sy.theme') === 'brutal' ? 'brutal' : 'london');
     const force = () => {
-      if (root.dataset.theme !== 'london') root.dataset.theme = 'london';
+      if (root.dataset.theme !== chosen()) root.dataset.theme = chosen();
     };
     force();
     root.dataset.stage = 'on';

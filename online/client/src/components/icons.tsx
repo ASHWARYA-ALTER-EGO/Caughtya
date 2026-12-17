@@ -10,7 +10,7 @@ export type IconName =
   | 'confirm' | 'cancel' | 'history' | 'settings' | 'legend' | 'sound' | 'soundOff' | 'pause' | 'play' | 'undo'
   | 'skip' | 'stop' | 'restart' | 'users' | 'wheel' | 'qr' | 'wifi' | 'camera' | 'edit' | 'check' | 'tv' | 'phone' | 'eye' | 'map'
   // avatars
-  | 'hat' | 'magnifier' | 'badge' | 'pipe' | 'umbrella' | 'key' | 'compass' | 'lantern' | 'mask' | 'cab' | 'tube' | 'fox' | 'owl' | 'cat' | 'violin';
+  | 'hat' | 'magnifier' | 'badge' | 'pipe' | 'umbrella' | 'key' | 'compass' | 'lantern' | 'mask' | 'cab' | 'tube' | 'fox' | 'owl' | 'cat' | 'violin' | 'share' | 'chat' | 'secret' | 'home';
 
 export const ICON_PATHS: Record<IconName, string[]> = {
   taxi: ['M5 11l1.5-4.5A1 1 0 0 1 7.5 6h9a1 1 0 0 1 1 .5L19 11', 'M4 11h16a1 1 0 0 1 1 1v4h-2a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H3v-4a1 1 0 0 1 1-1z', 'M9 6V4h6v2', 'M7 13.5h.01M17 13.5h.01'],
@@ -55,6 +55,10 @@ export const ICON_PATHS: Record<IconName, string[]> = {
   phone: ['M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z', 'M11 18h2'],
   eye: ['M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
   map: ['M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z', 'M9 4v14M15 6v14'],
+  share: ['M12 3v12', 'M7.5 7.5L12 3l4.5 4.5', 'M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7'],
+  chat: ['M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z', 'M8 10h8M8 13h5'],
+  home: ['M3 11l9-8 9 8', 'M5 10v10h5v-6h4v6h5V10'],
+  secret: ['M12 3c4 0 7 6 7 11a7 7 0 0 1-14 0c0-5 3-11 7-11z', 'M12 8l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z'],
   // avatars
   hat: ['M4 16h16', 'M6 16V9h12v7', 'M9 9V5h6v4', 'M4 16a8 3 0 0 0 16 0'],
   magnifier: ['M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12z', 'M20 20l-5.5-5.5'],
@@ -109,9 +113,10 @@ export function Glyph({ name, x, y, size, color = 'currentColor', strokeWidth = 
   );
 }
 
-export function Avatar({ id, size = 40, className = '', tone = 'light' }: { id: string; size?: number; className?: string; tone?: 'light' | 'dark' | 'brass' }) {
+export function Avatar({ id, size = 40, className = '', tone = 'light', photo }: { id: string; size?: number; className?: string; photo?: string; tone?: 'light' | 'dark' | 'brass' }) {
   const name = (id in ICON_PATHS ? id : 'detective') as IconName;
   const cls = tone === 'dark' ? 'bg-[#0a0a0a] text-brass border border-brass/60' : tone === 'brass' ? 'bg-brass text-[#1a1407]' : 'bg-night-3 text-ivory border border-line-dark';
+  if (photo) return <img src={photo} alt="" width={size} height={size} draggable={false} className={`inline-block shrink-0 rounded-full object-cover ${className}`} style={{ width: size, height: size }} />;
   return (
     <span className={`inline-flex shrink-0 items-center justify-center rounded-full ${cls} ${className}`} style={{ width: size, height: size }}>
       <Icon name={name} size={Math.round(size * 0.55)} />

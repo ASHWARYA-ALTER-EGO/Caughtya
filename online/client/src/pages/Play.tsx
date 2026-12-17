@@ -7,6 +7,7 @@ import { Coach } from '../components/Coach';
 import { PlanPanel } from '../components/PlanPanel';
 import { TeamChat, useTeamPings } from '../components/TeamChat';
 import { ReactionTray } from '../components/Reactions';
+import { SelfieButton } from '../components/Selfie';
 import { EmoteArt } from '../components/EmoteArt';
 import { ComfortButton } from '../components/Comfort';
 import { Stamp } from '../components/Stamp';
@@ -151,10 +152,11 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
         <img className="wr-tear" src="/art/tear-yellow.webp" alt="" draggable={false} />
         <div className="wr-avatar">
           {isHost && <img className="wr-crown" src="/art/crown.webp" alt="" draggable={false} />}
-          <Avatar id={me.avatar} size={76} tone={me.role === 'mrx' ? 'dark' : 'brass'} />
+          <Avatar id={me.avatar} photo={me.photo} size={76} tone={me.role === 'mrx' ? 'dark' : 'brass'} />
         </div>
         <h1 className="display mt-2 text-3xl leading-none">{me.name}</h1>
         <p className="mt-1.5 text-sm text-slate">{status}</p>
+        {!view.room.isPublic && me.approved && !finished && <SelfieButton has={!!me.photo} />}
         {finished && (
           <div className="mt-4 grid w-full gap-2">
             <p className="text-sm text-slate">{game!.winReason}</p>
@@ -255,6 +257,16 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
   const [planStation, setPlanStation] = useState<number | null>(null);
   const [reactOpen, setReactOpen] = useState(false);
   const [leaveAsk, setLeaveAsk] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setLeaveAsk(false);
+      setMoreOpen(false);
+      setReactOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const nav = useNavigate();
   const [moreOpen, setMoreOpen] = useState(false);
   const [teamSeen, setTeamSeen] = useState(0);
@@ -575,6 +587,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
             </div>
           </div>
           <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1 rounded-2xl border border-line bg-black/15 p-1">
             <button className="btn-icon !h-9 !w-9" aria-label="Leave or go home" onClick={() => { haptic('tap'); setLeaveAsk(true); }}>
               <Icon name="stop" size={18} />
             </button>
@@ -582,6 +595,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
               <EmoteArt kind="cheer" size={28} />
             </button>
             <ComfortButton onHelp={() => setCoach(true)} />
+            </div>
             <button className="btn btn-outline !hidden !min-h-0 !px-3 !py-2 xl:!inline-flex" aria-expanded={moreOpen} onClick={() => { haptic('toggle'); fun.whoosh(); setMoreOpen((o) => !o); }}>
               <Icon name="settings" size={18} /> More
             </button>
@@ -886,7 +900,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
         </aside>
       </main>
 
-      <nav className="grid shrink-0 grid-cols-4 xl:hidden border-t-[3px] border-ivory/80 bg-night-2 pb-[env(safe-area-inset-bottom)]" aria-label="Game menu">
+      <nav className="game-nav relative mx-2 mb-[max(8px,env(safe-area-inset-bottom))] mt-1 grid shrink-0 grid-cols-4 rounded-2xl border border-line bg-night-2 p-1 shadow-[0_10px_30px_-10px_rgba(0,0,0,.7)] xl:hidden" aria-label="Game menu">
         {(
           [
             ['map', 'Map', 'map', false, 0],
@@ -903,18 +917,20 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
               if (id === 'team') setTeamSeen(team.length);
               if (id === 'map') boardRef.current?.fit();
             }}
-            className={`relative flex flex-col items-center gap-0.5 py-2 text-[12px] font-extrabold uppercase ${tab === id && !moreOpen ? 'bg-brass text-[#1a1407]' : 'text-ivory'}`}
+            className={`relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl text-[12px] font-semibold transition-colors ${tab === id && !moreOpen ? 'text-[#1a1407]' : 'text-ivory'}`}
           >
-            <Icon name={icon} size={24} />
-            {label}
+            {tab === id && !moreOpen && <motion.span layoutId="navpill" className="absolute inset-0 -z-0 rounded-xl bg-brass" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+            <span className="relative z-10 flex flex-col items-center gap-0.5"><Icon name={icon} size={22} />
+            {label}</span>
             {(danger || unread > 0) && (
               <span className="absolute right-[22%] top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-night bg-bus px-1 text-xs font-black text-white">{unread > 0 ? unread : '!'}</span>
             )}
           </button>
         ))}
-        <button aria-expanded={moreOpen} onClick={() => { haptic('toggle'); fun.whoosh(); setMoreOpen((o) => !o); }} className={`flex flex-col items-center gap-0.5 py-2 text-[12px] font-extrabold uppercase ${moreOpen ? 'bg-brass text-[#1a1407]' : 'text-ivory'}`}>
-          <Icon name="settings" size={24} />
-          More
+        <button aria-expanded={moreOpen} onClick={() => { haptic('toggle'); fun.whoosh(); setMoreOpen((o) => !o); }} className={`relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl text-[12px] font-semibold transition-colors ${moreOpen ? 'text-[#1a1407]' : 'text-ivory'}`}>
+          {moreOpen && <motion.span layoutId="navpill" className="absolute inset-0 rounded-xl bg-brass" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+          <span className="relative z-10 flex flex-col items-center gap-0.5"><Icon name="settings" size={22} />
+          More</span>
         </button>
       </nav>
 

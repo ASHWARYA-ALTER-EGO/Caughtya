@@ -67,7 +67,7 @@ try {
   await a.goto(`${BASE}/host`, { waitUntil: 'networkidle2' });
   await a.type('input[placeholder="Inspector"]', 'Asha');
   await click(a, 'Create the room');
-  await a.waitForFunction(() => document.body.innerText.toLowerCase().includes('invite friends'), { timeout: 15000 });
+  await a.waitForFunction(() => document.body.innerText.toLowerCase().includes('share it with your group'), { timeout: 15000 });
   const code = (await a.evaluate(() => document.querySelector('[aria-label^="Room code"]')?.textContent?.trim() ?? '')).toUpperCase();
   check('room made', code.length === 6, code);
 
