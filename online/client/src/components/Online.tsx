@@ -57,29 +57,22 @@ export function InviteBar({ code, roomName }: { code: string; roomName: string }
     <div className="panel w-full p-3 text-left">
       <div className="eyebrow">Invite friends</div>
       <div className="mt-1 flex items-center gap-2">
-        <div className="display min-w-0 flex-1 truncate text-3xl tracking-[0.25em]" aria-label={`Room code ${code.split('').join(' ')}`}>
+        <div className="display min-w-0 flex-1 truncate text-3xl tracking-[0.2em]" aria-label={`Room code ${code.split('').join(' ')}`}>
           {code}
         </div>
-        <button className="btn btn-primary !px-3" onClick={share}>
+        <button className="btn btn-primary shrink-0 !px-4" onClick={share}>
           <Icon name="phone" size={18} /> Invite
         </button>
         <motion.button
-          className={`btn !px-3 ${copied ? 'btn-primary' : 'btn-outline'}`}
+          className={`btn shrink-0 !px-3 ${copied ? 'btn-primary' : 'btn-outline'}`}
           whileTap={{ scale: 0.94 }}
           onClick={copy}
           aria-label="Copy invite link"
           aria-live="polite"
         >
-          {copied ? (
-            <>
-              <Icon name="check" size={18} /> Copied
-            </>
-          ) : (
-            'Copy link'
-          )}
+          {copied ? <Icon name="check" size={18} /> : 'Copy'}
         </motion.button>
       </div>
-      <div className="mt-1 truncate text-xs font-semibold text-slate">{url.replace(/^https?:\/\//, '')}</div>
     </div>
   );
 }

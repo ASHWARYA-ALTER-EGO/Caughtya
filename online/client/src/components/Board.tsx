@@ -395,13 +395,9 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
       const el = stageRef.current;
       if (!el) return t;
       const s = Math.min(MAX_SCALE, Math.max(minScale(), t.s));
-      if (coverRef.current) {
-        const lim = (view: number, size: number, v: number) => (size <= view ? (view - size) / 2 : Math.min(0, Math.max(view - size, v)));
-        return { tx: lim(el.clientWidth, W * s, t.tx), ty: lim(el.clientHeight, H * s, t.ty), s };
-      }
-      const tx = Math.min(el.clientWidth - W * s * 0.3, Math.max(-W * s * 0.7, t.tx));
-      const ty = Math.min(el.clientHeight - H * s * 0.3, Math.max(-H * s * 0.7, t.ty));
-      return { tx, ty, s };
+      // The map never leaves a blank gap: when it is bigger than the view it stays covering it, and when it is smaller it sits in the middle.
+      const lim = (view: number, size: number, v: number) => (size <= view ? (view - size) / 2 : Math.min(0, Math.max(view - size, v)));
+      return { tx: lim(el.clientWidth, W * s, t.tx), ty: lim(el.clientHeight, H * s, t.ty), s };
     },
     [minScale],
   );

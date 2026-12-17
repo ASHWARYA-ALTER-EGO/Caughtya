@@ -211,7 +211,7 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
 // ----------------------------------------------------------------------------------------------
 
 function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
-  const { move, doubleMove, toast, team, say, marks, mark, ready, fx } = useGame();
+  const { move, doubleMove, toast, team, say, marks, mark, ready, fx, leave } = useGame();
   const room = view.room;
   const wide = useWide();
   const [speaking, setSpeaking] = useState(speakEnabled());
@@ -553,6 +553,9 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
           />
         )}
       </AnimatePresence>
+      {view.room.kickVotes.length > 0 && (
+        <div className="pointer-events-auto fixed inset-x-2 top-2 z-[45] mx-auto max-w-md"><KickVotes view={view} meId={meId} /></div>
+      )}
       <header className="border-b border-line bg-night-2 px-3 pb-2 pt-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -563,6 +566,9 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
             </div>
           </div>
           <div className="flex items-center gap-3">
+            <button className="btn-icon !h-9 !w-9 text-lg leading-none" aria-label="Send an emote" aria-expanded={reactOpen} onClick={() => { haptic('tap'); setReactOpen((o) => !o); }}>
+              <span aria-hidden>{'\u{1F942}'}</span>
+            </button>
             <ComfortButton onHelp={() => setCoach(true)} />
             <button className="btn btn-outline !hidden !min-h-0 !px-3 !py-2 xl:!inline-flex" aria-expanded={moreOpen} onClick={() => { haptic('toggle'); fun.whoosh(); setMoreOpen((o) => !o); }}>
               <Icon name="settings" size={18} /> More
@@ -741,23 +747,23 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
         {tab === 'tickets' && myTickets && (
           <div className="h-full overflow-y-auto p-4 scrollbar-thin">
             <h2 className="eyebrow">Your tickets</h2>
-            <div className="mt-3 grid grid-cols-3 gap-2">
+            <div className={`mt-3 grid gap-2 ${isX ? 'grid-cols-5' : 'grid-cols-3'}`}>
               {(['taxi', 'bus', 'underground'] as Ticket[]).map((t) => (
-                <TicketCard key={t} ticket={t} count={myTickets[t]} />
+                <TicketCard key={t} ticket={t} count={myTickets[t]} compact />
               ))}
               {isX && (
                 <>
-                  <TicketCard ticket="black" count={myTickets.black} />
-                  <TicketCard ticket="double" count={myTickets.double} />
+                  <TicketCard ticket="black" count={myTickets.black} compact />
+                  <TicketCard ticket="double" count={myTickets.double} compact />
                 </>
               )}
             </div>
             <h2 className="eyebrow mt-6">What each ticket does</h2>
             <ul className="mt-2 space-y-2">
               {(isX ? (['taxi', 'bus', 'underground', 'black', 'double'] as Ticket[]) : (['taxi', 'bus', 'underground'] as Ticket[])).map((t) => (
-                <li key={t} className="flex gap-3 rounded-lg border border-line-dark bg-night-3 p-3">
-                  <Stamp kind={t} size={36} />
-                  <div className="text-sm">
+                <li key={t} className="flex items-start gap-3 rounded-xl border border-line bg-night-3 p-3">
+                  <Stamp kind={t} size={40} />
+                  <div className="min-w-0 text-sm">
                     <div className="font-bold">{TICKET_LABEL[t]} <span className="font-medium text-slate">· {TICKET_HELP[t].short}</span></div>
                     <div className="text-slate">{TICKET_HELP[t].long}</div>
                   </div>
@@ -939,7 +945,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                     ['compass', 'Where could I go?', 'Tap stations to see their connections', () => { setPlan(true); setPlanStation(null); setDest(null); setTicket(null); setTab('map'); }, false],
                     ...(!isX ? [['eye', showClues ? 'Hide: where could Mr. X be?' : 'Where could Mr. X be?', 'Rings the stations he might be on', () => setShowClues((v) => !v), showClues] as const, ['users', showDetectives ? 'Hide other detectives' : 'Show other detectives', 'Declutter the map', () => setShowDetectives((v) => !v), false] as const] : []),
                     ['history', 'What happened so far', 'Every move, in order', () => setTab('log'), false],
-                    ['badge', 'Cheer or groan', 'Everyone in the room sees it', () => setReactOpen(true), false],
+                    ['badge', 'Send an emote', 'Cheers, eek, tea time and more', () => setReactOpen(true), false],
                     ...(speechSupported() ? [['sound', speaking ? 'Narrator: on' : 'Narrator: off', 'A voice calls out every move', () => { const v = !speaking; setSpeakEnabled(v); setSpeaking(v); if (v) speak('Announcements on'); }, speaking] as const] : []),
                     ['camera', follow ? 'Follow the action: on' : 'Follow the action: off', 'The map zooms to each move you are watching', () => { const v = !follow; setFollow(v); if (!v) chase.stop(); try { localStorage.setItem('sy.follow', v ? '1' : '0'); } catch { /* ignore */ } }, follow],
                     ['legend', 'How to play', 'A quick reminder of the rules', () => setCoach(true), false],
@@ -955,8 +961,12 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                 ))}
               </div>
               <div className="mt-4"><RoomChat view={view} meId={meId} /></div>
+              <div className="mt-4"><KickVotes view={view} meId={meId} /></div>
               <div className="mt-4"><div className="eyebrow mb-1">Players</div><PlayerList view={view} meId={meId} isHost={isHost} /></div>
               {isHost && <div className="mt-4"><HostControls view={view} meId={meId} /></div>}
+              <button className="btn btn-outline mt-4 w-full" onClick={() => { if (window.confirm('Leave this game? Others will carry on without you.')) void leave(); }}>
+                Leave the game
+              </button>
             </motion.div>
           </>
         )}

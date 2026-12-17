@@ -93,13 +93,18 @@ export type HostAction =
 
 /** Table-talk stickers phones can fire at the TV. Mr. X also has a taunt. */
 export const REACTIONS = [
-  { id: 'cheer', label: 'Cheer' },
-  { id: 'gasp', label: 'Gasp' },
-  { id: 'laugh', label: 'Ha ha' },
-  { id: 'clap', label: 'Clap' },
-  { id: 'oops', label: 'Oops' },
-  { id: 'nice', label: 'Nice move' },
-  { id: 'gotcha', label: 'Got you' },
+  { id: 'cheer', label: 'Cheers', emoji: '\u{1F942}' },
+  { id: 'gasp', label: 'Eek', emoji: '\u{1FAE3}' },
+  { id: 'laugh', label: 'Ha ha', emoji: '\u{1F92D}' },
+  { id: 'clap', label: 'Respect', emoji: '\u{1FAE1}' },
+  { id: 'oops', label: 'Too slow', emoji: '\u{1F40C}' },
+  { id: 'nice', label: 'Well played', emoji: '\u{1F3A9}' },
+  { id: 'gotcha', label: 'Spotted you', emoji: '\u{1F9D0}' },
+  { id: 'tea', label: 'Tea time', emoji: '\u{1FAD6}' },
+  { id: 'fire', label: 'On fire', emoji: '\u{1F525}' },
+  { id: 'fog', label: 'Lost in fog', emoji: '\u{1F32B}\uFE0F' },
+  { id: 'brolly', label: 'Brolly up', emoji: '\u2602\uFE0F' },
+  { id: 'crown', label: 'Long live', emoji: '\u{1FAC5}' },
 ] as const;
 export type ReactionKind = (typeof REACTIONS)[number]['id'] | 'taunt';
 export const TAUNTS = ['Catch me if you can.', 'Too slow, detectives.', 'You are looking in the wrong place.', 'Is that the best you have?', 'Tea time. I will be long gone.', 'Not even close.'];

@@ -98,7 +98,7 @@ try {
   await host.waitForFunction(() => location.pathname === '/play', { timeout: 15000 });
   await host.waitForFunction(() => document.body.innerText.toLowerCase().includes('invite friends'), { timeout: 15000 });
   const code = await host.evaluate(() => document.querySelector('.display')?.textContent?.trim() ?? '');
-  const codeFromPage = (await text(host)).match(/\/join\/([a-z0-9]{6})/i)?.[1]?.toUpperCase() ?? '';
+  const codeFromPage = (await host.evaluate(() => document.querySelector('[aria-label^="Room code"]')?.textContent?.trim() ?? '')).toUpperCase();
   check('invite link shows the room code', codeFromPage.length === 6, codeFromPage);
   check('host sees host controls', (await text(host)).includes('host controls') && (await text(host)).includes('need at least 2'));
 

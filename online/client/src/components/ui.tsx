@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import type { Ticket, TicketSet } from '@sy/shared';
 import { TICKET_ICON, TICKET_LABEL } from '../lib/format';
 import type { Toast } from '../socket';
-import { Stamp } from './Stamp';
+import { Stamp, TICKET_SHORT } from './Stamp';
 import { Icon } from './icons';
 
 export function Logo({ size = 'md', tone = 'light' }: { size?: 'sm' | 'md' | 'lg'; tone?: 'light' | 'dark' }) {
@@ -42,14 +42,14 @@ export function Toasts({ toasts }: { toasts: Toast[] }) {
 export function TicketCard({ ticket, count, selected, disabled, onClick, compact }: { ticket: Ticket; count: number; selected?: boolean; disabled?: boolean; onClick?: () => void; compact?: boolean }) {
   const inner = (
     <>
-      <div className="flex items-center justify-between">
-        <Stamp kind={ticket} size={compact ? 26 : 34} />
-        <span className={`display leading-none ${compact ? 'text-2xl' : 'text-3xl'}`}>{count}</span>
-      </div>
-      <div className={`font-semibold uppercase tracking-wider ${compact ? 'text-xs' : 'text-xs'}`}>{TICKET_LABEL[ticket]}</div>
+      <span className="relative">
+        <Stamp kind={ticket} size={compact ? 34 : 44} />
+        <span className={`absolute -right-2 -top-2 flex min-w-[1.5rem] items-center justify-center rounded-full border-2 border-[var(--color-night,#07160f)] bg-[var(--lc-gold,#f2c230)] px-1 font-mono font-extrabold leading-none text-[#1a1407] ${compact ? 'h-6 text-xs' : 'h-7 text-sm'}`}>{count}</span>
+      </span>
+      <span className="mt-2 block text-center text-xs font-semibold uppercase tracking-wide">{TICKET_SHORT[ticket] ?? TICKET_LABEL[ticket]}</span>
     </>
   );
-  const cls = `ticket ticket-${ticket} text-left ${compact ? 'min-h-[60px] p-2' : 'min-h-[84px] p-3'} ${disabled ? 'opacity-40' : ''}`;
+  const cls = `ticket ticket-${ticket} flex min-w-0 flex-col items-center justify-center text-center ${compact ? 'min-h-[84px] px-1 py-2' : 'min-h-[104px] p-3'} ${disabled || count === 0 ? 'opacity-45' : ''}`;
   if (onClick) {
     return (
       <button type="button" className={cls} aria-pressed={!!selected} disabled={disabled} onClick={onClick}>

@@ -68,9 +68,8 @@ try {
   await a.type('input[placeholder="Inspector"]', 'Asha');
   await click(a, 'Create the room');
   await a.waitForFunction(() => document.body.innerText.toLowerCase().includes('invite friends'), { timeout: 15000 });
-  const code = (await text(a)).match(/\/join\/([a-z0-9]{6})/i)?.[1]?.toUpperCase() ?? '';
+  const code = (await a.evaluate(() => document.querySelector('[aria-label^="Room code"]')?.textContent?.trim() ?? '')).toUpperCase();
   check('room made', code.length === 6, code);
-  check('the invite link carries the room name', (await text(a)).includes('?room='), (await text(a)).match(/join\/\S+/)?.[0] ?? '');
 
   // The settings board is visible to the host from the start.
   check('settings board shows the map and rounds', (await text(a)).includes('room settings') && (await text(a)).includes('rounds'));

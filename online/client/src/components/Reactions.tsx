@@ -9,6 +9,8 @@ import { useGame } from '../socket';
 import { haptic } from '../lib/haptics';
 
 function Sticker({ kind, size = 40 }: { kind: string; size?: number }) {
+  const em = REACTIONS.find((r) => r.id === kind)?.emoji;
+  if (em) return <span aria-hidden className="flex shrink-0 items-center justify-center leading-none" style={{ width: size, height: size, fontSize: size * 0.82 }}>{em}</span>;
   const st = REACTION_STYLE[kind] ?? REACTION_STYLE.cheer;
   return (
     <span className="flex shrink-0 items-center justify-center rounded-full border-2 border-[#06100b]" style={{ width: size, height: size, background: st.color, color: '#06100b' }}>
@@ -32,12 +34,12 @@ export function ReactionTray({ isX, onClose }: { isX: boolean; onClose: () => vo
   return (
     <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} className="panel-dark absolute inset-x-2 bottom-2 z-20 p-3">
       <div className="mb-2 flex items-center justify-between">
-        <div className="eyebrow">Send a reaction to the TV</div>
+        <div className="eyebrow">Say it with an emote</div>
         <button className="btn-icon !h-8 !w-8" onClick={onClose} aria-label="Close reactions">
           <Icon name="cancel" size={14} />
         </button>
       </div>
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid max-h-[46dvh] grid-cols-4 gap-2 overflow-y-auto">
         {REACTIONS.map((r) => (
           <button key={r.id} disabled={cool} onClick={() => fire(r.id)} className="flex flex-col items-center gap-1 rounded-lg border border-line-dark bg-night-3 px-1 py-2 text-xs font-bold active:scale-95 disabled:opacity-50">
             <Sticker kind={r.id} />

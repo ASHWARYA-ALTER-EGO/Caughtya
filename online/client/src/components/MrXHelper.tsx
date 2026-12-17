@@ -1,5 +1,6 @@
 import { board, type ClientView, type PublicGameState, type Ticket } from '@sy/shared';
 import { Icon } from './icons';
+import { TicketCard } from './ui';
 import { playerName, TICKET_COLOR, TICKET_ICON, TICKET_LABEL } from '../lib/format';
 
 /** Walking distance (no ferries, as detectives cannot use them) from a station to all others. */
@@ -82,13 +83,9 @@ export function MrXHelper({ view }: { view: ClientView }) {
       <p className="mt-2 text-xs text-slate">Outlined moves are the ones where the detectives were shown the station you left.</p>
 
       <h3 className="eyebrow mt-5">Tickets left</h3>
-      <div className="mt-2 grid grid-cols-5 gap-1.5 text-center">
+      <div className="mt-3 grid grid-cols-5 gap-1.5">
         {kinds.map((t) => (
-          <div key={t} className="rounded-lg border border-line-dark bg-night-3 py-2">
-            <Icon name={TICKET_ICON[t]} size={18} />
-            <div className="display text-xl leading-none">{tickets[t]}</div>
-            <div className="text-xs font-bold uppercase text-slate">{TICKET_LABEL[t]}</div>
-          </div>
+          <TicketCard key={t} ticket={t} count={tickets[t]} compact />
         ))}
       </div>
     </div>

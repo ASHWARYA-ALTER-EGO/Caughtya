@@ -46,7 +46,7 @@ function shotFor(e: GameEvent, game: PublicGameState, players: PlayerPublic[]): 
       id: `d${e.at}${e.playerId}`,
       kind: 'detective',
       station: e.to,
-      title: `DETECTIVE ${String(idx).padStart(2, '0')} — MOVED TO STATION ${e.to}`,
+      title: `DETECTIVE ${String(idx).padStart(2, '0')} â€” MOVED TO STATION ${e.to}`,
       sub: `${playerName(players, e.playerId)} by ${TICKET_LABEL[e.ticket].toLowerCase()}`,
       ticket: e.ticket,
       color: detectiveColor(game.detectiveOrder, e.playerId),
@@ -182,8 +182,8 @@ export function ChaseOverlay({ shot, cine, wipe, onSkip }: { shot: Shot | null; 
           <div className="pointer-events-none absolute inset-0 z-[31] opacity-[0.16] mix-blend-multiply" style={{ backgroundImage: 'radial-gradient(#000 0.9px, transparent 1px)', backgroundSize: '6px 6px' }} />
           <div className="pointer-events-none absolute inset-x-0 top-0 z-[32] h-[5vh] border-b-[4px] border-[#ffd600] bg-[#11100f]" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[32] h-[5vh] border-t-[4px] border-[#ffd600] bg-[#11100f]" />
-          <button className="absolute bottom-[6vh] right-4 z-[42] border-[3px] border-[#11100f] bg-[#fffaf0] px-3 py-2 text-sm font-black uppercase text-[#11100f] shadow-[4px_4px_0_#11100f]" onClick={onSkip}>
-            Skip camera (Esc)
+          <button className="absolute right-3 top-[6vh] z-[42] rounded-full border border-white/30 bg-black/55 px-3 py-1 text-xs font-semibold text-white/90 backdrop-blur" onClick={onSkip} aria-label="Skip camera">
+            Skip
           </button>
         </>
       )}
@@ -195,7 +195,7 @@ export function ChaseOverlay({ shot, cine, wipe, onSkip }: { shot: Shot | null; 
               <div className="flex min-w-0 items-center gap-2 px-2.5 py-1">
                 <Stamp kind={shot.ticket} size={22} />
                 <div className="min-w-0 leading-tight text-[#11100f]">
-                  <div className="truncate font-mono text-[9px] font-bold uppercase tracking-[0.22em] opacity-70">{shot.kind === 'reveal' ? 'Live � reveal' : 'Live � chase'}</div>
+                  <div className="truncate font-mono text-[9px] font-bold uppercase tracking-[0.22em] opacity-70">{shot.kind === 'reveal' ? 'Live · reveal' : 'Live · chase'}</div>
                   <div className="truncate text-[13px] font-extrabold uppercase">{shot.title}<span className="ml-2 font-semibold normal-case opacity-75">{shot.sub}</span></div>
                 </div>
               </div>
