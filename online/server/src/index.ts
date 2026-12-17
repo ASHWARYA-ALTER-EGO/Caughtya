@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { Server, type Socket } from 'socket.io';
 import { REACTIONS, ROOM_CODE_LENGTH, TAUNTS, type ChatMessage, type ClientToServerEvents, type FxReaction, type Identity, type ReactionKind, type ServerToClientEvents, type TeamMark, TeamMessage } from '@sy/shared';
+import { Flags } from './flags.js';
 import { RoomManager, dataDirDefault, type Room } from './rooms.js';
 import { Usage } from './usage.js';
 import { timingSafeEqual } from 'node:crypto';
@@ -100,6 +101,8 @@ export function createApp(dataDir = dataDirDefault()) {
   // Accounts sit beside the rooms on the same disk, in their own file.
   const accounts = new Accounts(join(dataDir, 'accounts'));
   const usage = new Usage(join(dataDir, 'usage'));
+  const flags = new Flags(join(dataDir, 'flags'));
+  rooms.classicAllowed = () => flags.classicMap;
   accounts.onSignup = () => usage.signup();
   // SY_LOADTEST=1 lifts the per-address limits so one test machine can pretend to be many players. Ignored in production.
   const L = process.env.SY_LOADTEST === '1' && process.env.NODE_ENV !== 'production' ? 1e6 : 1;
@@ -188,8 +191,20 @@ export function createApp(dataDir = dataDirDefault()) {
       games: { total: snap.games, withFriends: snap.gamesWithHumans, today: snap.days[new Date().toISOString().slice(0, 10)]?.games ?? 0 },
       totals: { rooms: snap.rooms, visitors: snap.visitors, peakOnline: snap.peakOnline, peakAt: snap.peakAt, since: snap.since },
       days: snap.days,
+      flags: { classicMap: flags.classicMap },
       server: { memoryMb: Math.round(process.memoryUsage().rss / 1048576), uptimeSec: Math.round(process.uptime()) },
     });
+  });
+  app.post('/api/admin/flags', express.json({ limit: '1kb' }), (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!adminLimit.take(clientIp(req.headers, req.ip ?? ''))) return res.status(429).end();
+    if (!adminOk(req)) return res.status(404).end();
+    flags.set((req.body ?? {}) as { classicMap?: unknown });
+    res.json({ ok: true, classicMap: flags.classicMap });
+  });
+  app.get('/api/config', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ classicMap: flags.classicMap });
   });
   app.get('/api/health', (_req, res) => res.json({ ok: true, rooms: rooms.rooms.size, uptime: Math.round(process.uptime()) }));
   // Browser errors reported by the game itself (a small built-in replacement for an error-monitoring service).

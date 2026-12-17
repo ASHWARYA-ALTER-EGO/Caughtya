@@ -7,6 +7,10 @@ import { sfx } from '../lib/sound';
 
 /** A slow sweep of stage light, so the card is lit like a prop on a set rather than pasted on a page. */
 function Spotlight({ tint }: { tint: string }) {
+  void tint;
+  return (<div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 45%, transparent 38%, rgba(0,0,0,0.55) 100%)' }} aria-hidden />);
+}
+function SpotlightOld({ tint }: { tint: string }) {
   return (
     <>
       <motion.div
@@ -23,6 +27,10 @@ function Spotlight({ tint }: { tint: string }) {
 
 /** Slow drifting haze behind the card. Mr. X gets a cold one; detectives get a warm one in their own colour. */
 function Haze({ tint }: { tint: string }) {
+  void tint;
+  return null;
+}
+function HazeOld({ tint }: { tint: string }) {
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
       {[0, 1, 2, 3, 4].map((i) => (

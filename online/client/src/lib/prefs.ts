@@ -8,7 +8,7 @@ const DEFAULTS = {
   'sy.size': 'normal',
   'sy.contrast': 'off',
   'sy.easy': 'on',
-  'sy.map': 'classic',
+  'sy.map': 'illustrated',
 } as const;
 
 export type PrefKey = keyof typeof DEFAULTS;

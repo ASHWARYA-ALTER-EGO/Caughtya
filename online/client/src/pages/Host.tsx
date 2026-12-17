@@ -1,3 +1,5 @@
+import { motion } from 'framer-motion';
+import { haptic } from '../lib/haptics';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { activeMap, AVATARS, MAP_OPTIONS, PLAYER_COLORS, defaultRules, setActiveMap, type MapId } from '@sy/shared';
@@ -14,6 +16,9 @@ import { Turnstile, captchaRequired } from '../components/Turnstile';
 const TURN_PRESETS = [30, 45, 60, 90];
 
 /** Caughtya: make a room and sit down in it. Friends join by link; there is no TV to set up. */
+const ROOM_NAMES = ['Fog over Soho','The Baker Street Caper','Midnight at Paddington','Tea and Treachery','The Thames Gambit','A Brolly Too Far','Last Bus to Mayfair','The Mudlark Mystery','Sherlock Wouldn\'t','Cab for Mr. X','The Great Tube Escape','Foggy Bottom Club','Westminster Whispers','The Lamplighters','Hounds of Camden','Raven Court Rendezvous','The Marylebone Mix-up','Quiet Night in Kings Cross','The Crumpet Conspiracy','Greenwich Time Trial'];
+const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)]!;
+
 export default function Host() {
   const nav = useNavigate();
   const { setSession, connected, toast } = useGame();
@@ -28,13 +33,21 @@ export default function Host() {
   const [busy, setBusy] = useState(false);
   const [isPublic, setIsPublic] = useState(false);
   const [captcha, setCaptcha] = useState('');
+  const [title, setTitle] = useState(() => pick(ROOM_NAMES));
+  const surprise = () => {
+    haptic('select');
+    setTitle(pick(ROOM_NAMES.filter((t) => t !== title)));
+    setSeconds(pick(TURN_PRESETS));
+    setAvatar(pick([...AVATARS]));
+    setColor(pick([...PLAYER_COLORS]));
+  };
 
   const create = async () => {
     if (busy || !name.trim()) return;
     setBusy(true);
     const base = defaultRules();
     const timer = { ...base.timer, detectiveSeconds: seconds, mrxSeconds: seconds, doubleMoveSeconds: seconds };
-    const r = await emitAck('online:create', { roomName: `${name.trim()}'s game`, name, avatar, color, mapId, rules: { timer }, isPublic, captcha, accountToken });
+    const r = await emitAck('online:create', { roomName: title.trim() || `${name.trim()}'s game`, name, avatar, color, mapId, rules: { timer }, isPublic, captcha, accountToken });
     setBusy(false);
     if (!r.ok) return toast('error', r.error);
     saveProfile({ name, avatar, color });
@@ -66,6 +79,14 @@ export default function Host() {
         <div className="panel mt-5 p-5">
           <label className="eyebrow block">Your name</label>
           <input className="input mt-1 text-lg" value={name} maxLength={24} placeholder="Inspector" onChange={(e) => setName(e.target.value)} autoComplete="nickname" />
+
+          <label className="eyebrow mt-4 block" htmlFor="room-title">Room name</label>
+          <div className="mt-1 flex gap-2">
+            <input id="room-title" className="input min-w-0 flex-1" value={title} maxLength={32} onChange={(e) => setTitle(e.target.value)} />
+            <button type="button" className="btn btn-outline shrink-0 !px-4" onClick={surprise} aria-label="Surprise me with a new name, timer, badge and colour">
+              Surprise me
+            </button>
+          </div>
 
           <label className="eyebrow mt-4 block">Badge</label>
           <div className="mt-1 grid grid-cols-6 gap-1.5">
@@ -104,9 +125,17 @@ export default function Host() {
           </div>
 
           <label className="eyebrow mt-4 block">Who can join?</label>
-          <div className="mt-1 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Who can join">
-            <button role="radio" aria-checked={!isPublic} className={`btn !px-2 text-sm ${!isPublic ? 'btn-primary' : 'btn-outline'}`} onClick={() => setIsPublic(false)}>Friends with the link</button>
-            <button role="radio" aria-checked={isPublic} className={`btn !px-2 text-sm ${isPublic ? 'btn-primary' : 'btn-outline'}`} onClick={() => setIsPublic(true)}>Anyone (Quick play)</button>
+          <div className="mt-1 grid gap-2" role="radiogroup" aria-label="Who can join">
+            {([
+              [false, 'Private', 'Only people with your link or code', 'Safe for family and friends'],
+              [true, 'Public', 'Listed in Quick play for anyone', 'Meet new players, chat off at first'],
+            ] as const).map(([pub, t, d, d2]) => (
+              <motion.button key={t} role="radio" aria-checked={isPublic === pub} whileTap={{ scale: 0.98 }} onClick={() => setIsPublic(pub)} className={`rounded-2xl border-2 p-3 text-left transition ${isPublic === pub ? 'border-[var(--lc-gold,#f2c230)] bg-[#f2c23018]' : 'border-line bg-black/10'}`}>
+                <span className="flex items-center justify-between"><b className="display text-xl">{t}</b><span className={`h-4 w-4 rounded-full border-2 ${isPublic === pub ? 'border-[var(--lc-gold,#f2c230)] bg-[var(--lc-gold,#f2c230)]' : 'border-slate'}`} /></span>
+                <span className="block text-sm">{d}</span>
+                <span className="block text-xs text-slate">{d2}</span>
+              </motion.button>
+            ))}
           </div>
           {isPublic && <p className="mt-2 text-xs font-semibold text-slate">Strangers can join and chat starts switched off. You can turn it on later.</p>}
           {isPublic && <Turnstile onToken={setCaptcha} />}

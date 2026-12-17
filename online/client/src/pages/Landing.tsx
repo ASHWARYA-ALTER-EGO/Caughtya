@@ -58,9 +58,7 @@ export default function Landing() {
             <span>CAUGHT</span>
             <b>YA</b>
           </div>
-          <div className="lp-live">
-            <i /> Play online · London · Hidden movement
-          </div>
+          <div className="flex-1" />
           <button className="lp-icon" aria-label="Help" onClick={() => setHelp(true)}>
             ?
           </button>
@@ -152,7 +150,7 @@ export default function Landing() {
             ['users', '2 – 12 Players', 'One team, one fugitive'],
             ['locate', 'London Map', 'A real city, your playground'],
             ['eye', 'Hidden Movement', 'Outthink, outrun and catch'],
-            ['map', 'Classic & Illustrated', 'Choose your board'],
+            ['map', 'Illustrated Map', 'Hand-drawn London'],
           ].map(([ic, t, d]) => (
             <div key={t} className="lp-tile">
               <Icon name={ic as 'users'} size={28} />
@@ -203,14 +201,18 @@ export default function Landing() {
       </nav>
 
       {help && (
-        <div className="modal-backdrop show" onClick={(e) => e.target === e.currentTarget && setHelp(false)}>
-          <div className="modal" role="dialog" aria-modal aria-label="How to play">
+        <div className="lp-modal-bg" onClick={(e) => e.target === e.currentTarget && setHelp(false)}>
+          <div className="lp-modal" role="dialog" aria-modal aria-label="How to play">
             <h2>How to play</h2>
-            <p>One player becomes Mr. X and moves in secret. Detectives share tickets and routes and try to land on his station before the final reveal.</p>
-            <p>One person starts a room and shares the invite link. Everyone opens the link, picks a name and joins. New to it? Try the practice game first.</p>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <button onClick={() => setHelp(false)}>Got it</button>
-              <button onClick={() => nav('/learn')}>Practice game</button>
+            <ol>
+              <li>One player is <b>Mr. X</b> and moves in secret across London.</li>
+              <li>Everyone else is a <b>detective</b>. Work together, share tickets and close in.</li>
+              <li>Mr. X shows himself on set rounds. Land on his station to catch him.</li>
+              <li>To play: one person starts a room and sends the link. Friends open it and join.</li>
+            </ol>
+            <div className="lp-modal-row">
+              <button className="lp-btn lp-btn-main" onClick={() => setHelp(false)}>Got it</button>
+              <button className="lp-btn lp-btn-alt" onClick={() => nav('/learn')}>Practice game</button>
             </div>
           </div>
         </div>

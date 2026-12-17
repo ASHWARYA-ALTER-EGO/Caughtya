@@ -5,6 +5,7 @@ interface Stats {
   online: { connections: number; inRooms: number; rooms: number; playing: number; publicRooms: number };
   profiles: { total: number; active24h: number; active7d: number; newToday: number };
   games: { total: number; withFriends: number; today: number };
+  flags?: { classicMap: boolean };
   totals: { rooms: number; visitors: number; peakOnline: number; peakAt: number; since: number };
   days: Record<string, { games: number; signups: number; rooms: number; peakOnline: number; visitors: number }>;
   server: { memoryMb: number; uptimeSec: number };
@@ -103,6 +104,7 @@ export default function Admin() {
     );
   }
   if (!stats) return <div className="grid min-h-dvh place-items-center text-slate">{err || 'Loading'}</div>;
+  const cur = stats;
   const up = stats.server.uptimeSec;
   return (
     <div className="mx-auto max-w-4xl p-4 pb-12">
@@ -114,6 +116,25 @@ export default function Admin() {
         <button className="btn btn-outline" onClick={() => { sessionStorage.removeItem(KEY); setToken(''); setStats(null); }}>Lock</button>
       </div>
       {err && <p className="mt-2 text-sm text-[#ff8f84]">{err}</p>}
+
+      <h2 className="eyebrow mt-6">Switches</h2>
+      <div className="panel mt-2 flex items-center justify-between gap-3 p-4">
+        <div>
+          <b>Classic map</b>
+          <p className="text-sm text-slate">Off: everyone plays the illustrated map. Games already running keep theirs.</p>
+        </div>
+        <button
+          className={`btn ${cur.flags?.classicMap ? 'btn-primary' : 'btn-outline'}`}
+          aria-pressed={!!cur.flags?.classicMap}
+          onClick={async () => {
+            const next = !cur.flags?.classicMap;
+            await fetch('/api/admin/flags', { method: 'POST', headers: { 'x-admin-token': token, 'content-type': 'application/json' }, body: JSON.stringify({ classicMap: next }) });
+            setStats({ ...cur, flags: { classicMap: next } });
+          }}
+        >
+          {cur.flags?.classicMap ? 'On' : 'Off'}
+        </button>
+      </div>
 
       <h2 className="eyebrow mt-6">Right now</h2>
       <div className="mt-2 grid grid-cols-2 gap-3 md:grid-cols-4">

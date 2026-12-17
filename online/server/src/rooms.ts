@@ -143,6 +143,8 @@ export class RoomManager {
   /** Optional second copy of saved rooms (Redis). */
   mirror: RoomMirror | null = null;
 
+  /** Set by the server: whether the classic map may be chosen. */
+  classicAllowed: () => boolean = () => false;
   constructor(dataDir: string) {
     this.dir = dataDir;
     mkdirSync(this.dir, { recursive: true });
@@ -317,7 +319,7 @@ export class RoomManager {
       game: null,
       history: [],
       records: [],
-      mapId: mapId === 'illustrated' ? 'illustrated' : 'classic',
+      mapId: mapId === 'classic' && this.classicAllowed() ? 'classic' : 'illustrated',
       seasonGames: Math.max(0, Math.min(20, Math.round(Number(seasonGames) || 0))),
       botLevel: 'normal',
       hostPlayerId: null,
@@ -679,6 +681,7 @@ export class RoomManager {
       case 'setMap': {
         if (!inLobby) return { ok: false, error: 'The map can only be changed in the lobby' };
         if (a.mapId !== 'classic' && a.mapId !== 'illustrated') return { ok: false, error: 'Unknown map' };
+        if (a.mapId === 'classic' && !this.classicAllowed()) return { ok: false, error: 'That map is switched off for now' };
         this.clearFinished(room);
         room.mapId = a.mapId;
         return { ok: true };

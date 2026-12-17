@@ -254,6 +254,8 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
   const [plan, setPlan] = useState(false);
   const [planStation, setPlanStation] = useState<number | null>(null);
   const [reactOpen, setReactOpen] = useState(false);
+  const [leaveAsk, setLeaveAsk] = useState(false);
+  const nav = useNavigate();
   const [moreOpen, setMoreOpen] = useState(false);
   const [teamSeen, setTeamSeen] = useState(0);
   const [coach, setCoach] = useState(() => {
@@ -421,7 +423,6 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
       fun.error();
     } else {
       haptic('confirm');
-      if (chosen?.transport === 'ferry') transportSfx.ferry();
     }
   };
 
@@ -574,6 +575,9 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
             </div>
           </div>
           <div className="flex items-center gap-3">
+            <button className="btn-icon !h-9 !w-9" aria-label="Leave or go home" onClick={() => { haptic('tap'); setLeaveAsk(true); }}>
+              <Icon name="stop" size={18} />
+            </button>
             <button className="btn-icon !h-9 !w-9 text-lg leading-none" aria-label="Send an emote" aria-expanded={reactOpen} onClick={() => { haptic('tap'); setReactOpen((o) => !o); }}>
               <EmoteArt kind="cheer" size={28} />
             </button>
@@ -716,16 +720,16 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                         Pick another
                       </button>
                     </div>
-                    <div className={`grid gap-2 ${destTickets.length > 2 ? 'grid-cols-3' : destTickets.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                    <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, destTickets.length)}, minmax(0, 1fr))` }}>
                       {destTickets.map((t) => (
-                        <div key={t}>
+                        <div key={t} className="flex min-w-0 flex-col">
                           <TicketCard ticket={t} count={myTickets?.[t] ?? 0} selected={ticket === t} onClick={() => { haptic('select'); setTicket(t); }} compact />
                           <div className="mt-1 text-center text-xs font-semibold text-slate">{TICKET_HELP[t].short}</div>
                         </div>
                       ))}
                     </div>
                     {(
-                      <button className="btn btn-primary mt-2 w-full !min-h-[56px] text-lg" disabled={busy || !ticket} onClick={() => { haptic('confirm'); void submit(); }}>
+                      <button data-sfx="none" className="btn btn-primary mt-2 w-full !min-h-[56px] text-lg" disabled={busy || !ticket} onClick={() => { haptic('confirm'); void submit(); }}>
                         {busy ? <><Spinner /> Sending move</> : ticket ? <><Icon name="confirm" /> Confirm: go to {dest}</> : 'Choose a ticket'}
                       </button>
                     )}
@@ -973,11 +977,27 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
               <div className="mt-4"><KickVotes view={view} meId={meId} /></div>
               <div className="mt-4"><div className="eyebrow mb-1">Players</div><PlayerList view={view} meId={meId} isHost={isHost} /></div>
               {isHost && <div className="mt-4"><HostControls view={view} meId={meId} /></div>}
-              <button className="btn btn-outline mt-4 w-full" onClick={() => { if (window.confirm('Leave this game? Others will carry on without you.')) void leave(); }}>
+              <button className="btn btn-outline mt-4 w-full" onClick={() => { setMoreOpen(false); setLeaveAsk(true); }}>
                 Leave the game
               </button>
             </motion.div>
           </>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {leaveAsk && (
+          <motion.div key="leave" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[70] flex items-end justify-center bg-black/70 p-4 sm:items-center" onClick={() => setLeaveAsk(false)}>
+            <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 30 }} className="panel w-full max-w-sm p-5 text-center" onClick={(e) => e.stopPropagation()}>
+              <h2 className="display text-2xl">Leave the game?</h2>
+              <p className="mt-2 text-sm text-slate">Go home and come back later, or leave for good. The others carry on either way.</p>
+              <div className="mt-4 grid gap-2">
+                <button className="btn btn-primary" onClick={() => nav('/')}>Back to home (keep my seat)</button>
+                <button className="btn btn-outline" onClick={async () => { await leave(); nav('/'); }}>Leave the game</button>
+                <button className="btn btn-outline" onClick={() => setLeaveAsk(false)}>Cancel</button>
+              </div>
+            </motion.div>
+          </motion.div>
         )}
       </AnimatePresence>
 

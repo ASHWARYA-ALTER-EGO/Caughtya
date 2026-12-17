@@ -49,7 +49,7 @@ export function TicketCard({ ticket, count, selected, disabled, onClick, compact
       <span className="mt-2 block text-center text-xs font-semibold uppercase tracking-wide">{TICKET_SHORT[ticket] ?? TICKET_LABEL[ticket]}</span>
     </>
   );
-  const cls = `ticket ticket-${ticket} flex min-w-0 flex-col items-center justify-center text-center ${compact ? 'min-h-[84px] px-1 py-2' : 'min-h-[104px] p-3'} ${disabled || count === 0 ? 'opacity-45' : ''}`;
+  const cls = `ticket ticket-${ticket} flex w-full min-w-0 flex-col items-center justify-center text-center ${compact ? 'min-h-[84px] px-1 py-2' : 'min-h-[104px] p-3'} ${disabled || count === 0 ? 'opacity-45' : ''}`;
   if (onClick) {
     return (
       <button type="button" className={cls} aria-pressed={!!selected} disabled={disabled} onClick={onClick}>

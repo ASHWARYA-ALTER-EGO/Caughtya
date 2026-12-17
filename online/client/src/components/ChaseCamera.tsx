@@ -173,15 +173,15 @@ export function ChaseOverlay({ shot, cine, wipe, onSkip }: { shot: Shot | null; 
     <>
       <AnimatePresence>
         {wipe > 0 && !quick && (
-          <motion.div key={`wipe${wipe}`} className="pointer-events-none absolute inset-0 z-[41] bg-[#ffd600]" initial={{ clipPath: 'polygon(0 0, 0 0, -12% 100%, 0 100%)' }} animate={{ clipPath: ['polygon(0 0, 0 0, -12% 100%, 0 100%)', 'polygon(0 0, 112% 0, 100% 100%, 0 100%)', 'polygon(112% 0, 112% 0, 100% 100%, 100% 100%)'] }} transition={{ duration: 0.8, times: [0, 0.5, 1], ease: 'easeInOut' }} />
+          <motion.div key={`wipe${wipe}`} className="pointer-events-none absolute inset-0 z-[41] bg-[#07160f]" initial={{ clipPath: 'polygon(0 0, 0 0, -12% 100%, 0 100%)' }} animate={{ clipPath: ['polygon(0 0, 0 0, -12% 100%, 0 100%)', 'polygon(0 0, 112% 0, 100% 100%, 0 100%)', 'polygon(112% 0, 112% 0, 100% 100%, 100% 100%)'] }} transition={{ duration: 0.8, times: [0, 0.5, 1], ease: 'easeInOut' }} />
         )}
       </AnimatePresence>
       {cine && (
         <>
           <div className="pointer-events-none absolute inset-0 z-[31]" style={{ background: 'radial-gradient(ellipse at 50% 50%, transparent 45%, rgba(0,0,0,0.55) 100%)' }} />
           <div className="pointer-events-none absolute inset-0 z-[31] opacity-[0.16] mix-blend-multiply" style={{ backgroundImage: 'radial-gradient(#000 0.9px, transparent 1px)', backgroundSize: '6px 6px' }} />
-          <div className="pointer-events-none absolute inset-x-0 top-0 z-[32] h-[5vh] border-b-[4px] border-[#ffd600] bg-[#11100f]" />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[32] h-[5vh] border-t-[4px] border-[#ffd600] bg-[#11100f]" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-[32] h-[5vh] border-b border-white/15 bg-[#07160f]" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[32] h-[5vh] border-t border-white/15 bg-[#07160f]" />
         </>
       )}
       <AnimatePresence mode="wait">

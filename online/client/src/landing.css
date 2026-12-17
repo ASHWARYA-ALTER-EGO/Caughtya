@@ -90,3 +90,11 @@
 .lp-lede { padding-right:30%; max-width:none; }
 .lp-booth { width:min(32%, 150px); top:-6px; }
 @media (min-width: 900px) { .lp-lede { padding-right:0; max-width:27ch; } .lp-booth { width:140px; right:-30px; top:0; } }
+.lp-modal-bg { position:fixed; inset:0; z-index:80; display:flex; align-items:flex-end; justify-content:center; padding:16px; background:#000b; animation: lp-fade .2s ease; }
+.lp-modal { width:100%; max-width:440px; border-radius:22px; padding:22px; background:#0e2a1e; border:1.5px solid #ffffff2a; color:#f6efdc; animation: lp-rise .35s cubic-bezier(.2,.9,.3,1.1); }
+.lp-modal h2 { margin:0 0 10px; font-family:var(--font-display); font-size:30px; }
+.lp-modal ol { margin:0 0 16px; padding-left:20px; display:grid; gap:8px; line-height:1.45; }
+.lp-modal-row { display:grid; gap:10px; }
+@keyframes lp-fade { from { opacity:0 } }
+@keyframes lp-rise { from { transform:translateY(30px); opacity:0 } }
+@media (min-width:600px) { .lp-modal-bg { align-items:center; } }
