@@ -584,16 +584,20 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
     [baseScale, cancelCamera, clampT, fitGoal, minScale, paint],
   );
   const focus = useCallback(
-    (station: number, scale = 1.0) => {
+    (want: number, station_scale = 1.0) => {
       const el = stageRef.current;
+      const station = want;
       const st = board.stations.get(station);
       if (!el || !st) return;
+      // On a laptop the whole map is already large, so a phone-sized close-up would blow the stations up to
+      // the size of coins. Keep the camera gentle there: a little closer than the whole map, never further.
+      const scale = window.innerWidth >= 1024 ? Math.min(station_scale, baseScale() * 1.55) : station_scale;
       interacted.current = true;
       if (!reapplying.current) intentAt.current = performance.now();
       intent.current = { kind: 'focus', station, scale };
       animateTo({ s: scale, tx: el.clientWidth / 2 - st.x * scale, ty: el.clientHeight / 2 - st.y * scale });
     },
-    [animateTo],
+    [animateTo, baseScale],
   );
   const centerOn = useCallback(
     (station: number) => {
@@ -634,13 +638,16 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
       const maxX = Math.max(...pts.map((p) => p.x));
       const minY = Math.min(...pts.map((p) => p.y)) - 90; // room for the pin above the station
       const maxY = Math.max(...pts.map((p) => p.y)) + 60;
-      const s = Math.min(1.5, (el.clientWidth - padding) / Math.max(1, maxX - minX), (el.clientHeight - padding) / Math.max(1, maxY - minY));
+      // A phone needs a close framing to be tappable; a laptop does not, and framing one move that tightly
+      // makes the stations enormous. So wide screens stop a little way in from the whole-map view.
+      const cap = window.innerWidth >= 1024 ? Math.min(1.5, baseScale() * 1.75) : 1.5;
+      const s = Math.min(cap, (el.clientWidth - padding) / Math.max(1, maxX - minX), (el.clientHeight - padding) / Math.max(1, maxY - minY));
       interacted.current = true;
       if (!reapplying.current) intentAt.current = performance.now();
       intent.current = { kind: 'stations', ids, padding };
       animateTo({ s, tx: el.clientWidth / 2 - ((minX + maxX) / 2) * s, ty: el.clientHeight / 2 - ((minY + maxY) / 2) * s });
     },
-    [animateTo],
+    [animateTo, baseScale],
   );
 
   useImperativeHandle(ref, () => ({ zoomIn: () => zoomCenter(1.45), zoomOut: () => zoomCenter(1 / 1.45), fit: () => { interacted.current = false; intent.current = null; fit(true); }, focus, centerOn, ensureVisible, fitStations, cameraTo, cancelCamera }), [zoomCenter, fit, focus, centerOn, ensureVisible, fitStations, cameraTo, cancelCamera]);

@@ -1,0 +1,41 @@
+import { useEffect, useState } from 'react';
+import { applyPrefs } from './prefs';
+
+/**
+ * The cinematic dark look for the live game. The rest of the site is printed-paper cream; the chase itself
+ * is played after dark, with the board lit and everything else in shadow. While `on`, the page is held in the
+ * dark theme whatever the player picked in Look and comfort, and the choice comes back when the game screen
+ * goes away.
+ */
+export function useStageTheme(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    const root = document.documentElement;
+    const force = () => {
+      if (root.dataset.theme !== 'london') root.dataset.theme = 'london';
+    };
+    force();
+    root.dataset.stage = 'on';
+    // A preference change elsewhere re-applies the saved theme; put the dark one straight back.
+    const watch = new MutationObserver(force);
+    watch.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => {
+      watch.disconnect();
+      delete root.dataset.stage;
+      applyPrefs();
+    };
+  }, [on]);
+}
+
+/** True on a laptop or bigger: where the map can fill its frame and the side panels have room. */
+export function useWide(): boolean {
+  const query = '(min-width: 1024px)';
+  const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
+  useEffect(() => {
+    const m = window.matchMedia(query);
+    const on = () => setWide(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return wide;
+}

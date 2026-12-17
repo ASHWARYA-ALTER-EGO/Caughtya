@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { StartDraw } from '../components/StartDraw';
@@ -23,6 +23,10 @@ import { TicketTrail } from '../components/TicketTrail';
 import { HostControls, InviteBar, PlayerList, RoomChat, RoundRail } from '../components/Online';
 import { AfkBar, cardStack, GameLog, KickVotes, ReadyBar, Rematch, SettingsBoard } from '../components/Lobby';
 import { Earned } from '../components/Earned';
+import { nearMiss, RevealBanner } from '../components/CutScene';
+import { ReactionLayer } from '../components/Reactions';
+import { useStageTheme, useWide } from '../lib/stage';
+import { setSpeakEnabled, speak, speakEnabled, speechSupported } from '../lib/speech';
 import { Link } from 'react-router-dom';
 import { ChaseOverlay, useChaseCamera } from '../components/ChaseCamera';
 import { ConnectionDot, Logo, Spinner, TicketCard } from '../components/ui';
@@ -62,10 +66,32 @@ export default function Play() {
   const me = view.room.players.find((p) => p.id === (view.you as { playerId: string }).playerId);
   const game = view.room.game;
   if (!me) return <Center><p>You were removed from this room.</p></Center>;
-  if (!game || game.phase === 'finished' || !(game.mrxPlayerId === me.id || game.detectives[me.id])) {
-    return <WaitingRoom view={view} meId={me.id} leave={leave} />;
+  return <InGame view={view} meId={me.id} leave={leave} />;
+}
+
+const Finale = lazy(() => import('../components/CutScene').then((m) => ({ default: m.Finale })));
+
+/**
+ * Decides between the live game, the closing cinematic and the waiting room. It lives above all three so it can
+ * remember that this player watched the game from the inside: only then do they get the finale, and only once.
+ */
+function InGame({ view, meId, leave }: { view: ClientView; meId: string; leave: () => Promise<void> }) {
+  const game = view.room.game;
+  const playing = !!game && game.phase !== 'finished' && (game.mrxPlayerId === meId || !!game.detectives[meId]);
+  const sawLive = useRef(false);
+  if (playing) sawLive.current = true;
+  const [finaleDone, setFinaleDone] = useState<number | null>(null);
+  const showFinale = !!game && game.phase === 'finished' && sawLive.current && finaleDone !== game.startedAt && !!game.mrx.finalStation;
+  useStageTheme(playing || showFinale);
+  if (showFinale && game) {
+    return (
+      <Suspense fallback={null}>
+        <Finale game={game} players={view.room.players} onDone={() => setFinaleDone(game.startedAt)} />
+      </Suspense>
+    );
   }
-  return <Dashboard view={view} meId={me.id} />;
+  if (!playing) return <WaitingRoom view={view} meId={meId} leave={leave} />;
+  return <Dashboard view={view} meId={meId} />;
 }
 
 function Center({ children }: { children: React.ReactNode }) {
@@ -166,8 +192,11 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
 // ----------------------------------------------------------------------------------------------
 
 function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
-  const { move, doubleMove, toast, team, say, marks, mark, ready } = useGame();
+  const { move, doubleMove, toast, team, say, marks, mark, ready, fx } = useGame();
   const room = view.room;
+  const wide = useWide();
+  const [speaking, setSpeaking] = useState(speakEnabled());
+  const spoken = useRef(view.room.game?.events.length ?? 0);
   const game = room.game!;
   const isX = game.mrxPlayerId === meId;
   const myTurn = game.phase === 'playing' && game.activePlayerId === meId;
@@ -405,6 +434,22 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
           ? ['mrx', isX ? 'Mr. X is moving' : 'Mr. X is making a hidden move']
           : ['history', `Waiting for ${activeName}`];
 
+  // The narrator: a voice that calls out each move, for the people who play with their eyes on the table.
+  useEffect(() => {
+    if (game.events.length < spoken.current) spoken.current = game.events.length;
+    const fresh = game.events.slice(spoken.current);
+    spoken.current = game.events.length;
+    const how = (t: string) => (t === 'underground' ? 'by underground' : t === 'black' ? 'using a hidden ticket' : `by ${t}`);
+    for (const e of fresh) {
+      if (e.type === 'detective_moved') speak(`${playerName(room.players, e.playerId)} moved ${how(e.ticket)}`);
+      else if (e.type === 'mrx_moved') speak(`Mr. X moved ${how(e.ticket)}`);
+      else if (e.type === 'mrx_revealed') speak(`Mr. X was seen at station ${e.station}`);
+      else if (e.type === 'game_over') speak(e.winner === 'mrx' ? 'Mr. X escapes' : 'The detectives win');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game.events.length]);
+  const near = reveal !== null ? nearMiss(game, room.players, reveal) : null;
+
   const myAvatar = room.players.find((p) => p.id === meId)?.avatar ?? 'detective';
   const drawKey = `sy.draw.${room.code}.${game.startedAt}.${meId}`;
   const [drawn, setDrawn] = useState(() => {
@@ -475,6 +520,8 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
         )}
       </AnimatePresence>
       {myTurn && <div className="turn-pulse pointer-events-none fixed inset-0 z-[35]" aria-hidden />}
+      <RevealBanner reveal={reveal !== null ? { station: reveal, round: game.round } : null} near={near} />
+      <ReactionLayer fx={fx} />
       <AnimatePresence>
         {showRole && <RoleReveal key="role" isX={isX} detectiveNumber={game.detectiveOrder.indexOf(meId) + 1} color={detectiveColor(game.detectiveOrder, meId)} rounds={game.rounds} onDone={finishRole} />}
         {showDraw && myStation !== null && (
@@ -498,6 +545,9 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
           </div>
           <div className="flex items-center gap-3">
             <ComfortButton onHelp={() => setCoach(true)} />
+            <button className="btn btn-outline !hidden !min-h-0 !px-3 !py-2 xl:!inline-flex" aria-expanded={moreOpen} onClick={() => { haptic('toggle'); fun.whoosh(); setMoreOpen((o) => !o); }}>
+              <Icon name="settings" size={18} /> More
+            </button>
             <div className="text-right">
               <div className="eyebrow">{isX ? 'Secret' : 'Station'}</div>
               <div className="display text-2xl leading-none text-brass-2">{myStation ?? '?'}</div>
@@ -540,6 +590,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                 ref={boardRef}
                 touch
                 bare
+                cover={wide}
                 tokens={tokens}
                 options={!plan && myTurn ? options : undefined}
                 from={!plan && myTurn ? myStation : null}
@@ -746,9 +797,59 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
           </div>
         )}
         </div>
+        {/*
+          Wide screens have the room for what a phone has to hide behind tabs, so it all sits beside the map:
+          the tickets, who is where, and the detectives' talk (or Mr. X's own notes).
+        */}
+        <aside className="hidden w-[21rem] shrink-0 flex-col gap-4 overflow-y-auto border-l border-line bg-night-2/95 p-3 scrollbar-thin xl:flex" aria-label="Tickets and team">
+          {myTickets && (
+            <section>
+              <div className="eyebrow">Your tickets</div>
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                {(['taxi', 'bus', 'underground'] as Ticket[]).map((t) => (
+                  <TicketCard key={t} ticket={t} count={myTickets[t]} compact />
+                ))}
+                {isX && (
+                  <>
+                    <TicketCard ticket="black" count={myTickets.black} compact />
+                    <TicketCard ticket="double" count={myTickets.double} compact />
+                  </>
+                )}
+              </div>
+            </section>
+          )}
+          <section>
+            <div className="eyebrow">Detectives</div>
+            <ul className="mt-2 grid gap-1.5">
+              {game.detectiveOrder.map((id, i) => (
+                <li key={id} className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm ${game.activePlayerId === id ? 'border-brass bg-brass/15' : id === meId ? 'border-brass/50 bg-brass/5' : 'border-line bg-night-3'}`}>
+                  <span className="h-3.5 w-3.5 rounded-full ring-2 ring-black/40" style={{ background: detectiveColor(game.detectiveOrder, id) }} />
+                  <span className="truncate font-semibold">{i + 1}. {playerName(room.players, id)}{id === meId ? ' (you)' : ''}</span>
+                  <span className="ml-auto text-slate">{game.detectives[id].station}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+          {isX ? (
+            <section className="min-h-0 flex-1">
+              <MrXHelper view={view} />
+            </section>
+          ) : (
+            <section className="flex min-h-[16rem] flex-1 flex-col overflow-hidden rounded-lg border border-line">
+              <TeamChat
+                team={team}
+                meId={meId}
+                players={room.players}
+                order={game.detectiveOrder}
+                onSend={async (t) => { const r = await say(t); if (!r.ok) toast('error', r.error); }}
+                onLook={(s) => { setTab('map'); setPlan(true); setPlanStation(s); setTimeout(() => boardRef.current?.focus(s, 0.8), 150); }}
+              />
+            </section>
+          )}
+        </aside>
       </main>
 
-      <nav className="grid shrink-0 grid-cols-4 border-t-[3px] border-ivory/80 bg-night-2 pb-[env(safe-area-inset-bottom)]" aria-label="Game menu">
+      <nav className="grid shrink-0 grid-cols-4 xl:hidden border-t-[3px] border-ivory/80 bg-night-2 pb-[env(safe-area-inset-bottom)]" aria-label="Game menu">
         {(
           [
             ['map', 'Map', 'map', false, 0],
@@ -804,7 +905,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                   setMoreOpen(false);
                 }
               }}
-              className="panel-dark fixed inset-x-0 bottom-0 z-50 max-h-[80dvh] overflow-y-auto rounded-t-2xl p-3 pb-6"
+              className="panel-dark fixed inset-x-0 bottom-0 z-50 max-h-[80dvh] overflow-y-auto rounded-t-2xl p-3 pb-6 lg:inset-x-auto lg:bottom-6 lg:right-6 lg:w-[26rem] lg:rounded-2xl"
             >
               <div className="mx-auto mb-2 h-1.5 w-11 rounded-full bg-ivory/35" aria-hidden />
               <div className="mb-2 flex items-center justify-between">
@@ -820,6 +921,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                     ...(!isX ? [['eye', showClues ? 'Hide: where could Mr. X be?' : 'Where could Mr. X be?', 'Rings the stations he might be on', () => setShowClues((v) => !v), showClues] as const, ['users', showDetectives ? 'Hide other detectives' : 'Show other detectives', 'Declutter the map', () => setShowDetectives((v) => !v), false] as const] : []),
                     ['history', 'What happened so far', 'Every move, in order', () => setTab('log'), false],
                     ['badge', 'Cheer or groan', 'Everyone in the room sees it', () => setReactOpen(true), false],
+                    ...(speechSupported() ? [['sound', speaking ? 'Narrator: on' : 'Narrator: off', 'A voice calls out every move', () => { const v = !speaking; setSpeakEnabled(v); setSpeaking(v); if (v) speak('Announcements on'); }, speaking] as const] : []),
                     ['camera', follow ? 'Follow the action: on' : 'Follow the action: off', 'The map zooms to each move you are watching', () => { const v = !follow; setFollow(v); if (!v) chase.stop(); try { localStorage.setItem('sy.follow', v ? '1' : '0'); } catch { /* ignore */ } }, follow],
                     ['legend', 'How to play', 'A quick reminder of the rules', () => setCoach(true), false],
                   ] as Array<readonly [IconName, string, string, () => void, boolean]>
