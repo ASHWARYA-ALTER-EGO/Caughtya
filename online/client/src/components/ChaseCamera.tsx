@@ -182,9 +182,6 @@ export function ChaseOverlay({ shot, cine, wipe, onSkip }: { shot: Shot | null; 
           <div className="pointer-events-none absolute inset-0 z-[31] opacity-[0.16] mix-blend-multiply" style={{ backgroundImage: 'radial-gradient(#000 0.9px, transparent 1px)', backgroundSize: '6px 6px' }} />
           <div className="pointer-events-none absolute inset-x-0 top-0 z-[32] h-[5vh] border-b-[4px] border-[#ffd600] bg-[#11100f]" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[32] h-[5vh] border-t-[4px] border-[#ffd600] bg-[#11100f]" />
-          <button className="absolute right-3 top-[6vh] z-[42] rounded-full border border-white/30 bg-black/55 px-3 py-1 text-xs font-semibold text-white/90 backdrop-blur" onClick={onSkip} aria-label="Skip camera">
-            Skip
-          </button>
         </>
       )}
       <AnimatePresence mode="wait">

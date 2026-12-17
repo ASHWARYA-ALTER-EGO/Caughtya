@@ -54,10 +54,11 @@ export function InviteBar({ code, roomName }: { code: string; roomName: string }
     void copy();
   };
   return (
-    <div className="panel w-full p-3 text-left">
-      <div className="eyebrow">Invite friends</div>
+    <div className="wr-ticket w-full text-left">
+      <img className="wr-tape" src="/art/tape.webp" alt="" draggable={false} />
+      <div className="wr-eyebrow">Room code · invite friends</div>
       <div className="mt-1 flex items-center gap-2">
-        <div className="display min-w-0 flex-1 truncate text-3xl tracking-[0.2em]" aria-label={`Room code ${code.split('').join(' ')}`}>
+        <div className="display min-w-0 flex-1 whitespace-nowrap text-3xl" aria-label={`Room code ${code.split('').join(' ')}`}>
           {code}
         </div>
         <button className="btn btn-primary shrink-0 !px-4" onClick={share}>

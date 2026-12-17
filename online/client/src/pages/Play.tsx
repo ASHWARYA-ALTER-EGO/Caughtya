@@ -7,6 +7,7 @@ import { Coach } from '../components/Coach';
 import { PlanPanel } from '../components/PlanPanel';
 import { TeamChat, useTeamPings } from '../components/TeamChat';
 import { ReactionTray } from '../components/Reactions';
+import { EmoteArt } from '../components/EmoteArt';
 import { ComfortButton } from '../components/Comfort';
 import { Stamp } from '../components/Stamp';
 import { RoleReveal } from '../components/RoleReveal';
@@ -137,7 +138,8 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
           : 'You are in. The host starts the game.';
   const tabs: Array<[typeof tab, string]> = [['lobby', 'Players'], ['settings', 'Settings'], ['chat', 'Chat']];
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-6 pt-5">
+    <div className="wr">
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-6 pt-4">
       <header className="flex items-center justify-between">
         <Logo size="sm" />
         <span className="chip">
@@ -145,9 +147,13 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
         </span>
       </header>
 
-      <section className="mt-6 flex flex-col items-center text-center">
-        <Avatar id={me.avatar} size={72} tone={me.role === 'mrx' ? 'dark' : 'brass'} />
-        <h1 className="display mt-3 text-3xl leading-none">{me.name}</h1>
+      <section className="wr-id mt-4 flex flex-col items-center text-center">
+        <img className="wr-tear" src="/art/tear-yellow.webp" alt="" draggable={false} />
+        <div className="wr-avatar">
+          {isHost && <img className="wr-crown" src="/art/crown.webp" alt="" draggable={false} />}
+          <Avatar id={me.avatar} size={76} tone={me.role === 'mrx' ? 'dark' : 'brass'} />
+        </div>
+        <h1 className="display mt-2 text-3xl leading-none">{me.name}</h1>
         <p className="mt-1.5 text-sm text-slate">{status}</p>
         {finished && (
           <div className="mt-4 grid w-full gap-2">
@@ -202,6 +208,8 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
       <button className="btn btn-outline mt-4 w-full safe-bottom" onClick={async () => { await leave(); nav('/'); }}>
         Leave room
       </button>
+      <img className="wr-sky" src="/art/skyline.webp" alt="" draggable={false} />
+    </div>
     </div>
   );
 }
@@ -567,7 +575,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
           </div>
           <div className="flex items-center gap-3">
             <button className="btn-icon !h-9 !w-9 text-lg leading-none" aria-label="Send an emote" aria-expanded={reactOpen} onClick={() => { haptic('tap'); setReactOpen((o) => !o); }}>
-              <span aria-hidden>{'\u{1F942}'}</span>
+              <EmoteArt kind="cheer" size={28} />
             </button>
             <ComfortButton onHelp={() => setCoach(true)} />
             <button className="btn btn-outline !hidden !min-h-0 !px-3 !py-2 xl:!inline-flex" aria-expanded={moreOpen} onClick={() => { haptic('toggle'); fun.whoosh(); setMoreOpen((o) => !o); }}>
@@ -948,6 +956,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                     ['badge', 'Send an emote', 'Cheers, eek, tea time and more', () => setReactOpen(true), false],
                     ...(speechSupported() ? [['sound', speaking ? 'Narrator: on' : 'Narrator: off', 'A voice calls out every move', () => { const v = !speaking; setSpeakEnabled(v); setSpeaking(v); if (v) speak('Announcements on'); }, speaking] as const] : []),
                     ['camera', follow ? 'Follow the action: on' : 'Follow the action: off', 'The map zooms to each move you are watching', () => { const v = !follow; setFollow(v); if (!v) chase.stop(); try { localStorage.setItem('sy.follow', v ? '1' : '0'); } catch { /* ignore */ } }, follow],
+                    ...((chase.shot || chase.cine) ? [['camera', 'Skip the camera', 'End the cinematic shot right now', () => chase.stop(), false] as const] : []),
                     ['legend', 'How to play', 'A quick reminder of the rules', () => setCoach(true), false],
                   ] as Array<readonly [IconName, string, string, () => void, boolean]>
                 ).map(([icon, title, hint, fn, on]) => (

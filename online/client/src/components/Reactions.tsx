@@ -1,22 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { REACTIONS, type FxReaction, type ReactionKind } from '@sy/shared';
-import { Avatar, Icon, type IconName } from './icons';
+import { Avatar, Icon } from './icons';
+import { EmoteArt } from './EmoteArt';
 import { burst } from './Magic';
 import { reactionSfx } from '../lib/fun';
-import { REACTION_STYLE } from '../lib/format';
 import { useGame } from '../socket';
 import { haptic } from '../lib/haptics';
 
 function Sticker({ kind, size = 40 }: { kind: string; size?: number }) {
-  const em = REACTIONS.find((r) => r.id === kind)?.emoji;
-  if (em) return <span aria-hidden className="flex shrink-0 items-center justify-center leading-none" style={{ width: size, height: size, fontSize: size * 0.82 }}>{em}</span>;
-  const st = REACTION_STYLE[kind] ?? REACTION_STYLE.cheer;
-  return (
-    <span className="flex shrink-0 items-center justify-center rounded-full border-2 border-[#06100b]" style={{ width: size, height: size, background: st.color, color: '#06100b' }}>
-      <Icon name={st.icon as IconName} size={size * 0.55} strokeWidth={2.2} />
-    </span>
-  );
+  return <EmoteArt kind={kind} size={size} />;
 }
 
 /** Phone tray: big sticker buttons that fire a reaction at the TV. Mr. X also gets a taunt. */
