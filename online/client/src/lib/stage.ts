@@ -16,12 +16,19 @@ export function useStageTheme(on: boolean) {
     };
     force();
     root.dataset.stage = 'on';
+    // The live game is a fixed screen: the page behind it must never scroll or grow sideways (that made phones zoom out).
+    const prev = [root.style.overflow, document.body.style.overflow];
+    root.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    window.scrollTo(0, 0);
     // A preference change elsewhere re-applies the saved theme; put the dark one straight back.
     const watch = new MutationObserver(force);
     watch.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
     return () => {
       watch.disconnect();
       delete root.dataset.stage;
+      root.style.overflow = prev[0];
+      document.body.style.overflow = prev[1];
       applyPrefs();
     };
   }, [on]);

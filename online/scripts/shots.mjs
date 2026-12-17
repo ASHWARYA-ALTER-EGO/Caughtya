@@ -96,6 +96,7 @@ try {
   await pg.screenshot({ path: join(out, '5-game.png') });
   await sleep(9000);
   await pg.screenshot({ path: join(out, '6-game-later.png') });
+  console.log('metrics', JSON.stringify(await pg.evaluate(() => ({ iw: innerWidth, ih: innerHeight, sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight, sy: scrollY }))));
   // End the game from the host controls and look at the closing cinematic and what follows it.
   await click(pg, 'more', 1500);
   await sleep(700);

@@ -528,7 +528,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
   const isHost = room.hostPlayerId === meId;
 
   return (
-    <div className="flex h-dvh flex-col bg-night">
+    <div className="fixed inset-0 z-0 flex w-full min-w-0 max-w-full flex-col overflow-hidden bg-night">
       <AnimatePresence>
         {starting && (
           <motion.div key="starting" initial={{ opacity: 0, scale: 1.1 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[90] flex flex-col items-center justify-center bg-[#ffd600] text-center text-[#11100f]">
@@ -659,7 +659,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                     <p className="mb-2 text-base font-extrabold text-ivory">
                       {nudge ? 'Take your time. ' : ''}Tap a glowing station on the map
                     </p>
-                    <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
+                    <div className="flex w-full min-w-0 gap-2 overflow-x-auto pb-1 scrollbar-thin">
                       {groupOptions(options).map((g) => (
                         <button key={g.to} className={`flex min-h-[64px] shrink-0 flex-col items-center gap-1.5 rounded-lg border-2 bg-night-3 px-4 py-2 active:bg-night-4 ${unsafe.has(g.to) ? 'border-bus' : 'border-line-dark'}`} onClick={() => chooseDestination(g.to)}>
                           <span className="display text-2xl leading-none">{g.to}</span>
