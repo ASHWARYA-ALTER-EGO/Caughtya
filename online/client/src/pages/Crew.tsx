@@ -39,7 +39,7 @@ export default function Crew() {
           <ul className="crew-grid">
             {everyone.map((p, i) => (
               <motion.li key={p.name} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.1 + i * 0.07, type: 'spring', stiffness: 260, damping: 18 }}>
-                <PersonChip p={p} size={i === 0 ? 96 : 72} />
+                <PersonChip p={p} size={i === 0 ? 150 : 110} />
               </motion.li>
             ))}
           </ul>

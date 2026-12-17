@@ -18,6 +18,12 @@ export default function Landing() {
   const { session, setSession } = useGame();
   const [code, setCode] = useState('');
   const [help, setHelp] = useState(false);
+  // A different handful of cut-outs from the sticker sheet each visit, scattered above the picture on wide screens.
+  const [deskStickers] = useState(() => {
+    const pool = ['magnifier', 'polaroid', 'note', 'envelope', 'fingerprint', 'sign', 'steps', 'q-yellow', 'q-cream', 'roundel', 'map', 'taxi', 'bus', 'tape'];
+    const spots = [{ x: 2, y: 4 }, { x: 22, y: 30 }, { x: 40, y: 0 }, { x: 8, y: 110 }, { x: 31, y: 120 }];
+    return pool.sort(() => Math.random() - 0.5).slice(0, spots.length).map((f, i) => ({ f, ...spots[i], w: 90 + Math.round(Math.random() * 50), r: Math.round(Math.random() * 28 - 14) }));
+  });
   const boothTaps = useRef({ n: 0, t: 0 });
   // Five quick taps on the red telephone box open the crew room.
   const tapBooth = () => {
@@ -81,6 +87,12 @@ export default function Landing() {
           </button>
           <ComfortButton />
         </header>
+
+        <div className="lp-desk-stickers" aria-hidden>
+          {deskStickers.map((s, i) => (
+            <img key={s.f} src={`/art/s/${s.f}.webp`} alt="" draggable={false} style={{ left: `${s.x}%`, top: `${s.y}px`, width: s.w, transform: `rotate(${s.r}deg)`, animationDelay: `${-i * 1.3}s` }} />
+          ))}
+        </div>
 
         <section className="lp-hero">
           <motion.div className="lp-art" initial={{ opacity: 0, y: 24, rotate: -1.5 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ type: 'spring', stiffness: 120, damping: 18 }}>

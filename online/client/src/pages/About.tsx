@@ -10,7 +10,7 @@ import { haptic } from '../lib/haptics';
 export function Face({ src, name, size }: { src?: string; name: string; size: number }) {
   const [bad, setBad] = useState(!src);
   return (
-    <span className="about-face" style={{ width: size, height: size, fontSize: size * 0.4 }}>
+    <span className="about-face about-photo" style={{ width: size, height: Math.round(size * 1.25), fontSize: size * 0.4 }}>
       {bad ? name.slice(0, 1).toUpperCase() : <img src={src} alt={name} width={size} height={size} onError={() => setBad(true)} draggable={false} />}
     </span>
   );
@@ -49,7 +49,7 @@ export default function About() {
         </Link>
         <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 140, damping: 20 }} className="about-card">
           <img className="about-tape" src="/art/s/tape.webp" alt="" draggable={false} />
-          <Face src={ABOUT.maker.photo} name={ABOUT.maker.name} size={184} />
+          <Face src={ABOUT.maker.photo} name={ABOUT.maker.name} size={260} />
           
           <h1 className="display">{ABOUT.maker.name}</h1>
           {ABOUT.maker.role && <p className="about-role">{ABOUT.maker.role}</p>}
@@ -75,7 +75,7 @@ export default function About() {
             <ul>
               {ABOUT.crew.map((c) => (
                 <li key={c.name}>
-                  <PersonChip p={c} size={52} />
+                  <PersonChip p={c} size={112} />
                 </li>
               ))}
             </ul>

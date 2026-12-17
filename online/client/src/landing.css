@@ -173,3 +173,19 @@ html[data-theme='brutal'] .fog-backdrop { display:none; }
 .about-crew ul { justify-content:center; gap:22px; }
 .about-crew li { width:96px; }
 .about-crew li b { font-size:13px; }
+/* About photos: tall portrait frames */
+.about-photo { border-radius:26px !important; }
+html[data-theme='brutal'] .about-photo { border-radius:0 !important; }
+.about-photo img { object-position: 50% 30%; }
+.crew-grid li, .about-crew li { width:auto; }
+.about-crew ul { gap:18px; }
+.crew-grid { gap:26px; }
+/* Desktop: scattered cut-outs above the picture */
+.lp-desk-stickers { display:none; }
+@media (min-width: 900px) {
+  .lp-wrap { position:relative; }
+  .lp-desk-stickers { display:block; position:absolute; left:0; top:78px; width:48%; height:230px; pointer-events:none; z-index:2; }
+  .lp-desk-stickers img { position:absolute; height:auto; filter:drop-shadow(0 8px 10px #0007); animation: deco-float 7s ease-in-out infinite; }
+}
+html[data-theme='brutal'] .lp-desk-stickers img { filter:drop-shadow(3px 3px 0 #0a110f); }
+@keyframes deco-float { 0%,100% { translate:0 0; } 50% { translate:0 -6px; } }
