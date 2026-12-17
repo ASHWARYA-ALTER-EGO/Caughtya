@@ -89,3 +89,5 @@ html[data-theme='brutal'] .narr-hint { background:#fffaf0; color:#0a110f; border
 html[data-theme='brutal'] .top-nav { background:#fffaf0; border-bottom:3px solid #0a110f; }
 html[data-theme='brutal'] .top-links a { color:#0a110f; border-radius:0; }
 html[data-theme='brutal'] .top-links a.on { background:#ffd600; border:3px solid #0a110f; }
+@media (min-width: 900px) { .top-nav { padding-right: 84px; } }
+@media (min-width: 900px) { .top-spacer { display:none; } body.has-nav { padding-top: 64px; } }
