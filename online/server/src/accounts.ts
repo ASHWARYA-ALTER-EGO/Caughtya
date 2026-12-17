@@ -63,6 +63,12 @@ export interface Account {
   loadout: Loadout;
   /** People they have finished a game with, so "different players met" cannot be farmed with one friend. */
   met: string[];
+  /** Mutual friends (account ids). Only friends can chat with each other. */
+  friends?: string[];
+  /** Friend requests waiting for this person to accept. */
+  requests?: string[];
+  /** Requests this person has sent that are still waiting. */
+  sent?: string[];
   /** Achievements already paid out, so each bonus is given once. */
   achieved?: string[];
   /** The last UTC day (YYYY-MM-DD) a game was finished, for the first-game-today bonus. */
@@ -190,6 +196,9 @@ export class Accounts {
         a.deeds ??= {};
         a.granted ??= [];
         a.met ??= [];
+        a.friends ??= [];
+        a.requests ??= [];
+        a.sent ??= [];
         a.achieved ??= achievedFrom(a.deeds); // older accounts: what they already earned is not paid out again
         a.xp ??= 0;
         a.loadout = cleanLoadout(a.loadout, this.unlockedOf(a));
@@ -480,6 +489,64 @@ export class Accounts {
   }
 
   /** Used by the "clear my data" button: everything about this account goes. */
+  // ---------------------------------------------------------------- friends
+  areFriends(a: Account | undefined, b: Account | undefined): boolean {
+    return !!a && !!b && a.id !== b.id && (a.friends ?? []).includes(b.id) && (b.friends ?? []).includes(a.id);
+  }
+
+  friendList(a: Account) {
+    const card = (id: string) => {
+      const o = this.byId.get(id);
+      return o ? { id: o.id, display: o.display, username: o.username, level: this.public(o).level } : null;
+    };
+    const pick = (ids?: string[]) => (ids ?? []).map(card).filter((x): x is NonNullable<ReturnType<typeof card>> => !!x);
+    return { friends: pick(a.friends), requests: pick(a.requests), sent: pick(a.sent) };
+  }
+
+  /** Asks someone to be friends. If they had already asked you, you become friends straight away. */
+  requestFriend(a: Account, other: Account | undefined): { ok: true; state: 'sent' | 'friends' | 'already' } | AuthFail {
+    if (!other || other.banned) return { ok: false, error: 'No player found with that name' };
+    if (other.id === a.id) return { ok: false, error: 'That is you' };
+    a.friends ??= []; a.requests ??= []; a.sent ??= [];
+    other.friends ??= []; other.requests ??= []; other.sent ??= [];
+    if (a.friends.includes(other.id)) return { ok: true, state: 'already' };
+    if (a.requests.includes(other.id)) return this.acceptFriend(a, other.id);
+    if (a.sent.includes(other.id)) return { ok: true, state: 'sent' };
+    if (a.sent.length >= 30) return { ok: false, error: 'Too many requests waiting. Let some be answered first.' };
+    if (other.requests.length >= 50 || a.friends.length >= 100) return { ok: false, error: 'That list is full' };
+    a.sent.push(other.id);
+    other.requests.push(a.id);
+    this.touch();
+    return { ok: true, state: 'sent' };
+  }
+
+  acceptFriend(a: Account, id: string): { ok: true; state: 'friends' } | AuthFail {
+    const other = this.byId.get(id);
+    a.requests ??= []; a.friends ??= []; a.sent ??= [];
+    if (!other || !a.requests.includes(id)) return { ok: false, error: 'That request is gone' };
+    other.friends ??= []; other.sent ??= []; other.requests ??= [];
+    a.requests = a.requests.filter((x) => x !== id);
+    other.sent = other.sent.filter((x) => x !== a.id);
+    if (!a.friends.includes(id)) a.friends.push(id);
+    if (!other.friends.includes(a.id)) other.friends.push(a.id);
+    this.touch();
+    return { ok: true, state: 'friends' };
+  }
+
+  /** Declines a request, cancels one you sent, or removes a friend. */
+  dropFriend(a: Account, id: string): void {
+    const other = this.byId.get(id);
+    a.friends = (a.friends ?? []).filter((f) => f !== id);
+    a.requests = (a.requests ?? []).filter((f) => f !== id);
+    a.sent = (a.sent ?? []).filter((f) => f !== id);
+    if (other) {
+      other.friends = (other.friends ?? []).filter((f) => f !== a.id);
+      other.requests = (other.requests ?? []).filter((f) => f !== a.id);
+      other.sent = (other.sent ?? []).filter((f) => f !== a.id);
+    }
+    this.touch();
+  }
+
   erase(a: Account): void {
     for (const s of a.sessions) this.sessionIndex.delete(s.hash);
     this.byId.delete(a.id);

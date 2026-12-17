@@ -28,7 +28,7 @@ export default function Support() {
               ☕ Buy me a coffee
             </a>
           ) : (
-            <p className="mt-5 inline-block border-[3px] border-[#11100f] bg-[#fffaf0] px-3 py-2 text-sm font-extrabold uppercase">Coffee link coming soon. Thank you for the thought!</p>
+            <p className="mt-5 text-sm font-bold">Coffee link coming soon. Thank you for the thought!</p>
           )}
         </div>
         <p className="mt-4 text-sm font-semibold opacity-80">Payments are handled by an outside service. We never see or store your card details.</p>

@@ -61,7 +61,7 @@ export function ComfortSettings() {
           value={theme}
           onChange={setTheme}
           options={[
-            ['brutal', 'Brutalist'],
+            ['brutal', 'Light'],
             ['london', 'London'],
           ]}
         />

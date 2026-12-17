@@ -874,6 +874,7 @@ export class RoomManager {
       name: p.name,
       avatar: p.avatar,
       ...(p.photo && !room.isPublic ? { photo: p.photo } : {}),
+      ...(p.accountId ? { acct: true } : {}),
       role: p.role,
       approved: p.approved,
       connected: p.sockets.size > 0 || !!p.bot,
@@ -926,6 +927,18 @@ export class RoomManager {
     const bytes = Buffer.from(photo.slice('data:image/jpeg;base64,'.length), 'base64');
     if (bytes.length < 200 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff || bytes[bytes.length - 2] !== 0xff || bytes[bytes.length - 1] !== 0xd9) return { ok: false, error: 'That photo could not be used' };
     p.photo = photo;
+    return { ok: true };
+  }
+
+  /** Swatches are first come, first served: a taken colour cannot be picked, a free one is yours at once. */
+  setColor(room: Room, playerId: string, color: unknown): { ok: true } | { ok: false; error: string } {
+    const p = room.players.get(playerId);
+    if (!p || p.bot) return { ok: false, error: 'Join the room first' };
+    if (room.game && room.game.phase !== 'finished') return { ok: false, error: 'Colours are locked once the game starts' };
+    if (typeof color !== 'string' || !(PLAYER_COLORS as readonly string[]).includes(color)) return { ok: false, error: 'Pick one of the colours shown' };
+    if ([...room.players.values()].some((o) => o.id !== playerId && o.color === color)) return { ok: false, error: 'Somebody already took that colour' };
+    p.color = color;
+    this.scheduleSave(room);
     return { ok: true };
   }
 

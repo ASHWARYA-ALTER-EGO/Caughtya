@@ -50,9 +50,9 @@ export default function About() {
         <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 140, damping: 20 }} className="about-card">
           <img className="about-tape" src="/art/s/tape.webp" alt="" draggable={false} />
           <Face src={ABOUT.maker.photo} name={ABOUT.maker.name} size={184} />
-          <div className="eyebrow mt-4">About the maker</div>
+          
           <h1 className="display">{ABOUT.maker.name}</h1>
-          <p className="about-role">{ABOUT.maker.role}</p>
+          {ABOUT.maker.role && <p className="about-role">{ABOUT.maker.role}</p>}
           {ABOUT.bio && <p className="about-bio">{ABOUT.bio}</p>}
           <div className="about-actions">
             {ABOUT.email && (

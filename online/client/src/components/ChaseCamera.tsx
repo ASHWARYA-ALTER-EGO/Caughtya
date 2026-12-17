@@ -171,19 +171,7 @@ export function ChaseOverlay({ shot, cine, wipe, onSkip }: { shot: Shot | null; 
   const quick = reduced();
   return (
     <>
-      <AnimatePresence>
-        {wipe > 0 && !quick && (
-          <motion.div key={`wipe${wipe}`} className="pointer-events-none absolute inset-0 z-[41] bg-[#07160f]" initial={{ clipPath: 'polygon(0 0, 0 0, -12% 100%, 0 100%)' }} animate={{ clipPath: ['polygon(0 0, 0 0, -12% 100%, 0 100%)', 'polygon(0 0, 112% 0, 100% 100%, 0 100%)', 'polygon(112% 0, 112% 0, 100% 100%, 100% 100%)'] }} transition={{ duration: 0.8, times: [0, 0.5, 1], ease: 'easeInOut' }} />
-        )}
-      </AnimatePresence>
-      {cine && (
-        <>
-          <div className="pointer-events-none absolute inset-0 z-[31]" style={{ background: 'radial-gradient(ellipse at 50% 50%, transparent 45%, rgba(0,0,0,0.55) 100%)' }} />
-          <div className="pointer-events-none absolute inset-0 z-[31] opacity-[0.16] mix-blend-multiply" style={{ backgroundImage: 'radial-gradient(#000 0.9px, transparent 1px)', backgroundSize: '6px 6px' }} />
-          <motion.div className="cine-bar pointer-events-none absolute inset-x-0 top-0 z-[32] h-[7vh]" style={{ background: 'linear-gradient(180deg, rgba(4,12,8,.96), rgba(4,12,8,.75) 55%, transparent)' }} initial={{ y: '-100%' }} animate={{ y: 0 }} exit={{ y: '-100%' }} transition={{ type: 'spring', stiffness: 160, damping: 24 }} />
-          <motion.div className="cine-bar pointer-events-none absolute inset-x-0 bottom-0 z-[32] h-[7vh]" style={{ background: 'linear-gradient(0deg, rgba(4,12,8,.96), rgba(4,12,8,.75) 55%, transparent)' }} initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', stiffness: 160, damping: 24 }} />
-        </>
-      )}
+      {/* No dimming, bars or wipes: the map stays fully visible while other players move. */}
       <AnimatePresence mode="wait">
         {shot && (
           <motion.div key={shot.id} className="pointer-events-none absolute bottom-[6vh] left-0 z-[40] max-w-[92%]" initial={{ x: '-105%' }} animate={{ x: 0 }} exit={{ x: '-105%' }} transition={{ type: 'spring', stiffness: 220, damping: 26, delay: 0.5 }}>

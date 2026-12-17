@@ -1,3 +1,4 @@
+import { SiteNav } from './components/SiteNav';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ComfortButton } from './components/Comfort';
 import { GameContext, useGameProvider } from './socket';
@@ -64,6 +65,7 @@ export default function App() {
         <Route path="/watch/:code" element={<TV spectator />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <SiteNav />
       </Suspense>
       </AccountProvider>
     </GameContext.Provider>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Wheel } from './Wheel';
 import { BOT_LEVELS, MAP_OPTIONS, type ClientView } from '@sy/shared';
 import { Avatar, Icon } from './icons';
 import { emitAck, useGame } from '../socket';
@@ -40,7 +41,7 @@ export function InviteBar({ code, roomName }: { code: string; roomName: string }
       toast('success', 'Invite copied. Paste it in your group chat.');
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      window.prompt('Copy this invite', `${message} ${url}`);
+      toast('error', 'Could not copy. Use Share invite or WhatsApp instead.');
     }
   };
   const share = async () => {
@@ -87,6 +88,8 @@ export function HostControls({ view, meId, part = 'all' }: { view: ClientView; m
   const g = room.game;
   const inGame = !!g && g.phase !== 'finished';
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [confirmStart, setConfirmStart] = useState(false);
+  const [wheel, setWheel] = useState(false);
   const act = async (a: Parameters<typeof hostAction>[0]) => {
     const r = await hostAction(a);
     if (!r.ok) toast('error', r.error);
@@ -148,14 +151,21 @@ export function HostControls({ view, meId, part = 'all' }: { view: ClientView; m
         whileTap={{ scale: 0.97 }}
         disabled={!enough}
         onClick={() => {
-          if (!allReady && waiting.length && !window.confirm(`${waiting.map((p) => p.name).join(', ')} ${waiting.length === 1 ? 'is' : 'are'} not ready yet. Start anyway?`)) return;
+          if (!allReady && waiting.length && !confirmStart) { setConfirmStart(true); haptic('warn'); return; }
+          setConfirmStart(false);
           haptic('confirm');
           void start();
         }}
       >
         <Icon name="play" /> {!enough ? 'Need at least 2 players' : allReady ? 'Everyone is ready. Start!' : `Start (${seated.length - waiting.length} of ${seated.length} ready)`}
       </motion.button>
-      <p className="-mt-1 text-xs font-semibold text-slate">Mr. X is picked at random unless someone is chosen in Settings. Empty seats can be filled with computer players.</p>
+      {confirmStart && (
+        <div role="alert" className="rounded-xl border-2 border-brass bg-brass/15 p-3 text-sm font-semibold">
+          {waiting.map((p) => p.name).join(', ')} {waiting.length === 1 ? 'is' : 'are'} not ready yet. Tap Start again to go without {waiting.length === 1 ? 'them' : 'them'}.
+          <button className="btn btn-outline mt-2 w-full" onClick={() => setConfirmStart(false)}>Wait for them</button>
+        </div>
+      )}
+      <p className="-mt-1 text-xs font-semibold text-slate">Mr. X is picked at random unless the host spins the wheel. Empty seats can be filled with computer players.</p>
       <div className="grid grid-cols-2 gap-2">
         <button className="btn btn-outline" onClick={() => act({ type: 'addBot', role: 'detective' })}>
           + Computer detective
@@ -215,19 +225,23 @@ export function HostControls({ view, meId, part = 'all' }: { view: ClientView; m
       {humans.length > 1 && (
         <div>
           <div className="eyebrow mb-1">Who is Mr. X?</div>
-          <div className="grid grid-cols-2 gap-2">
-            <button className={`btn !px-2 text-sm ${!room.players.some((p) => p.role === 'mrx') ? 'btn-primary' : 'btn-outline'}`} onClick={() => { for (const p of room.players) if (p.role === 'mrx') void act({ type: 'assignRole', playerId: p.id, role: 'detective' }); }}>
-              Random
-            </button>
-            {humans.map((p) => (
-              <button key={p.id} className={`btn !px-2 text-sm ${p.role === 'mrx' ? 'btn-primary' : 'btn-outline'}`} onClick={() => act({ type: 'assignRole', playerId: p.id, role: 'mrx' })}>
-                {p.name}
-                {p.id === meId ? ' (you)' : ''}
-              </button>
-            ))}
-          </div>
+          <button className="btn btn-primary w-full !min-h-[52px] text-base" onClick={() => setWheel(true)}>
+            <Icon name="wheel" /> Spin the wheel
+          </button>
         </div>
       )}
+      <AnimatePresence>
+        {wheel && (
+          <Wheel
+            players={humans}
+            onClose={() => setWheel(false)}
+            onResult={async (id) => {
+              await act({ type: 'assignRole', playerId: id, role: 'mrx' });
+              for (const p of humans) if (p.id !== id) await act({ type: 'assignRole', playerId: p.id, role: 'detective' });
+            }}
+          />
+        )}
+      </AnimatePresence>
       </>
       )}
     </div>
@@ -238,6 +252,16 @@ export function HostControls({ view, meId, part = 'all' }: { view: ClientView; m
 export function PlayerList({ view, meId, isHost }: { view: ClientView; meId: string; isHost: boolean }) {
   const { hostAction, toast } = useGame();
   const [reported, setReported] = useState<Set<string>>(new Set());
+  const [asked, setAsked] = useState<Set<string>>(new Set());
+  const iAmCarded = !!view.room.players.find((p) => p.id === meId)?.acct;
+  const addFriend = async (id: string) => {
+    haptic('tap');
+    const r = await emitAck('friend:request', { playerId: id });
+    if (r.ok) {
+      setAsked((s) => new Set(s).add(id));
+      toast('success', 'Friend request sent. Once they accept you can chat.');
+    } else toast('error', r.error);
+  };
   // Three people in the room is the smallest table where a majority means anything.
   const canCallVote = view.room.players.filter((p) => !p.bot && p.approved).length >= 3;
   const voting = new Set(view.room.kickVotes.map((v) => v.target));
@@ -269,6 +293,11 @@ export function PlayerList({ view, meId, isHost }: { view: ClientView; meId: str
           {canCallVote && p.id !== meId && !p.bot && !p.isHostPlayer && !voting.has(p.id) && (
             <button className="text-xs font-bold uppercase text-taxi underline" onClick={() => void callVote(p.id)} aria-label={`Start a vote to remove ${p.name}`}>
               Vote out
+            </button>
+          )}
+          {p.id !== meId && !p.bot && p.acct && iAmCarded && (
+            <button className="text-xs font-extrabold uppercase text-brass-2 underline" disabled={asked.has(p.id)} onClick={() => void addFriend(p.id)} aria-label={`Add ${p.name} as a friend`}>
+              {asked.has(p.id) ? 'Asked' : 'Add friend'}
             </button>
           )}
           {p.id !== meId && !p.bot && !reported.has(p.id) && (
@@ -348,9 +377,9 @@ export function RoomChat({ view, meId }: { view: ClientView; meId: string }) {
   const shown = chat.filter((m) => !blocked.includes(m.playerId));
   return (
     <div className="panel flex flex-col gap-2 p-3 text-left">
-      <div className="eyebrow">Room chat</div>
+      <div className="eyebrow">Friends chat</div>
       <div className="max-h-52 min-h-20 overflow-y-auto" role="log" aria-live="polite">
-        {shown.length === 0 && <p className="text-sm text-slate">Say hello. Please keep it friendly. Links are not allowed.</p>}
+        {shown.length === 0 && <p className="text-sm text-slate">Only friends see these messages. Add people from the player list ("Add friend"), then say hello. Links are not allowed.</p>}
         {shown.map((m) => (
           <div key={m.id} className="group py-0.5 text-sm">
             <b className={m.playerId === meId ? 'text-brass-2' : ''}>{m.name}</b>: {m.text}

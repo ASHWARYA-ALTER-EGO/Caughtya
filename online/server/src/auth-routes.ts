@@ -77,6 +77,33 @@ export function mountAuth(app: Express, accounts: Accounts, apiLimit: IpLimiter)
 
   const me = (a: Account) => ({ ok: true as const, account: accounts.public(a) });
 
+  // ---------------------------------------------------------------- friends
+  app.get('/api/friends', (req, res) => {
+    const who = needAuth(req, res);
+    if (!who) return;
+    res.json({ ok: true, ...accounts.friendList(who.account) });
+  });
+  app.post('/api/friends/request', body, (req, res) => {
+    const who = needAuth(req, res);
+    if (!who) return;
+    if (!tryLimit.take(ip(req), 1)) return res.status(429).json({ ok: false, error: 'Slow down a little.' });
+    const name = String(((req.body ?? {}) as Record<string, unknown>).username ?? '').trim();
+    const r = accounts.requestFriend(who.account, /^[A-Za-z0-9_]{3,16}$/.test(name) ? accounts.byUsername(name) : undefined);
+    res.status(r.ok ? 200 : 400).json(r.ok ? { ok: true, state: r.state, ...accounts.friendList(who.account) } : r);
+  });
+  app.post('/api/friends/accept', body, (req, res) => {
+    const who = needAuth(req, res);
+    if (!who) return;
+    const r = accounts.acceptFriend(who.account, String(((req.body ?? {}) as Record<string, unknown>).id ?? ''));
+    res.status(r.ok ? 200 : 400).json(r.ok ? { ok: true, ...accounts.friendList(who.account) } : r);
+  });
+  app.post('/api/friends/remove', body, (req, res) => {
+    const who = needAuth(req, res);
+    if (!who) return;
+    accounts.dropFriend(who.account, String(((req.body ?? {}) as Record<string, unknown>).id ?? ''));
+    res.json({ ok: true, ...accounts.friendList(who.account) });
+  });
+
   // ---------------------------------------------------------------- sign up
   app.post('/api/auth/signup', body, async (req, res) => {
     const addr = ip(req);

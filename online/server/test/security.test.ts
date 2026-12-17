@@ -74,11 +74,19 @@ describe('room codes and lookups', () => {
 });
 
 describe('chat', () => {
-  it('is on in private rooms, off in public ones, filtered and rate limited', async () => {
+  it('is friends-only, filtered and rate limited, and off in public rooms', async () => {
+    const ta = await cardToken('chat_amy');
+    const tb = await cardToken('chat_ben');
     const a = client();
-    const made = await call<Made>(a, 'online:create', { name: 'Chatty' });
+    const made = await call<Made>(a, 'online:create', { name: 'Chatty', accountToken: ta });
     const b = client();
-    await call<Made>(b, 'player:join', { code: made.code, name: 'Friend' });
+    await call<Made>(b, 'player:join', { code: made.code, name: 'Friend', accountToken: tb });
+    // Not friends yet: nobody to talk to.
+    expect((await call(a, 'chat:send', { text: 'hello there' })).ok).toBe(false);
+    const ask = (t: string, username: string) => fetch(`${url}/api/friends/request`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${t}` }, body: JSON.stringify({ username }) });
+    expect((await ask(ta, 'chat_ben')).status).toBe(200);
+    expect((await ask(tb, 'chat_amy')).status).toBe(200); // asking back makes them friends
+    await new Promise((r) => setTimeout(r, 1300));
     const got = new Promise<{ text: string }>((resolve) => b.once('chat:message', resolve));
     expect((await call(a, 'chat:send', { text: 'hello there' })).ok).toBe(true);
     expect((await got).text).toBe('hello there');

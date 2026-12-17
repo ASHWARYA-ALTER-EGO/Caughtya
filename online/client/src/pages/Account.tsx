@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ACHIEVEMENTS, DEEDS, UNLOCKS, levelProgress, unlockProgress, type Unlock, type UnlockKind } from '@sy/shared';
-import { useAccount, useNameFree } from '../lib/account';
+import { call, useAccount, useNameFree } from '../lib/account';
 import { PopBackdrop } from '../components/Pop';
 import { Spinner } from '../components/ui';
 import { haptic } from '../lib/haptics';
@@ -262,7 +262,7 @@ function RecoveryCodeShown({ code, onDone }: { code: string; onDone: () => void 
 function Profile() {
   const { account, signOut, setLoadout, refresh } = useAccount();
   const nav = useNavigate();
-  const [tab, setTab] = useState<'wardrobe' | 'record' | 'settings'>('wardrobe');
+  const [tab, setTab] = useState<'wardrobe' | 'friends' | 'record' | 'settings'>('wardrobe');
   useEffect(() => {
     void refresh();
   }, [refresh]);
@@ -311,6 +311,7 @@ function Profile() {
           {(
             [
               ['wardrobe', 'Wardrobe'],
+              ['friends', 'Friends'],
               ['record', 'Record'],
               ['settings', 'Account'],
             ] as const
@@ -328,6 +329,7 @@ function Profile() {
         <AnimatePresence mode="wait">
           <motion.div key={tab} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.18 }} className="mt-4 flex-1">
             {tab === 'wardrobe' && <Wardrobe onWear={(w) => void setLoadout(w)} />}
+            {tab === 'friends' && <Friends />}
             {tab === 'record' && (
               <div className="grid gap-4">
                 <Record />
@@ -472,6 +474,104 @@ function Achievements() {
           );
         })}
       </ul>
+    </div>
+  );
+}
+
+interface FriendCard {
+  id: string;
+  display: string;
+  username: string;
+  level: number;
+}
+interface FriendData {
+  friends: FriendCard[];
+  requests: FriendCard[];
+  sent: FriendCard[];
+}
+
+/** Your friends: add by username, answer requests, remove people. Only friends can chat with you in games. */
+function Friends() {
+  const { token } = useAccount();
+  const [data, setData] = useState<FriendData | null>(null);
+  const [name, setName] = useState('');
+  const [msg, setMsg] = useState('');
+  const run = async (path: string, body?: unknown) => {
+    const r = await call<FriendData & { state?: string }>(path, body, token);
+    if (!r.ok) {
+      setMsg(r.error);
+      return;
+    }
+    setData({ friends: r.friends, requests: r.requests, sent: r.sent });
+    return r;
+  };
+  useEffect(() => {
+    void run('/api/friends');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const add = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    setMsg('');
+    const r = await run('/api/friends/request', { username: name.trim() });
+    if (r && 'state' in r) {
+      setMsg(r.state === 'friends' ? 'You are now friends.' : r.state === 'already' ? 'Already friends.' : 'Request sent.');
+      setName('');
+    }
+  };
+  const row = (f: FriendCard, actions: React.ReactNode) => (
+    <li key={f.id} className="flex items-center gap-3 border-[3px] border-black bg-white px-3 py-2 text-black">
+      <span className="grid h-9 w-9 shrink-0 place-items-center border-2 border-black bg-[#ffd600] font-black">{f.display.slice(0, 1).toUpperCase()}</span>
+      <span className="min-w-0 flex-1">
+        <b className="block truncate">{f.display}</b>
+        <small className="font-bold opacity-70">Level {f.level}</small>
+      </span>
+      {actions}
+    </li>
+  );
+  return (
+    <div className="grid gap-4">
+      <form onSubmit={add} className="panel p-4">
+        <h2 className="eyebrow">Add a friend</h2>
+        <p className="mt-1 text-sm text-slate">Type their username. You can also tap "Add friend" next to someone in a game. Only friends can chat with each other.</p>
+        <div className="mt-2 flex gap-2">
+          <input className="input min-w-0 flex-1" value={name} onChange={(e) => setName(e.target.value)} placeholder="Their username" maxLength={16} autoCapitalize="none" aria-label="Friend's username" />
+          <button className="btn btn-primary" type="submit" disabled={!name.trim()}>Add</button>
+        </div>
+        {msg && <p role="status" className="mt-2 text-sm font-bold">{msg}</p>}
+      </form>
+      {data && data.requests.length > 0 && (
+        <section className="panel p-4">
+          <h2 className="eyebrow">Wants to be your friend</h2>
+          <ul className="mt-2 grid gap-2">
+            {data.requests.map((f) =>
+              row(
+                f,
+                <>
+                  <button className="btn btn-primary !min-h-[36px] !px-3 text-xs" onClick={() => void run('/api/friends/accept', { id: f.id })}>Accept</button>
+                  <button className="btn btn-outline !min-h-[36px] !px-3 text-xs" onClick={() => void run('/api/friends/remove', { id: f.id })}>No</button>
+                </>,
+              ),
+            )}
+          </ul>
+        </section>
+      )}
+      <section className="panel p-4">
+        <h2 className="eyebrow">Your friends{data ? ` (${data.friends.length})` : ''}</h2>
+        {!data && <p className="mt-2 text-sm text-slate">Loading…</p>}
+        {data && data.friends.length === 0 && <p className="mt-2 text-sm text-slate">No friends yet. Add someone above and they will show up here.</p>}
+        <ul className="mt-2 grid gap-2">
+          {data?.friends.map((f) => row(f, <button className="text-xs font-bold underline" onClick={() => void run('/api/friends/remove', { id: f.id })}>Remove</button>))}
+        </ul>
+        {data && data.sent.length > 0 && (
+          <>
+            <h3 className="eyebrow mt-4">Waiting for an answer</h3>
+            <ul className="mt-2 grid gap-2">
+              {data.sent.map((f) => row(f, <button className="text-xs font-bold underline" onClick={() => void run('/api/friends/remove', { id: f.id })}>Cancel</button>))}
+            </ul>
+          </>
+        )}
+      </section>
     </div>
   );
 }

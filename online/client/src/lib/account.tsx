@@ -59,7 +59,7 @@ function writeCache(a: PublicAccount | null) {
 
 export type Answer<T = unknown> = ({ ok: true } & T) | { ok: false; error: string };
 
-async function call<T>(path: string, body?: unknown, token?: string): Promise<Answer<T>> {
+export async function call<T>(path: string, body?: unknown, token?: string): Promise<Answer<T>> {
   try {
     const r = await fetch(path, {
       method: body === undefined ? 'GET' : 'POST',

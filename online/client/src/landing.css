@@ -145,3 +145,19 @@ html[data-theme='brutal'] .egg-behind { color:#0a110f; }
 .lp-thanks { display:block; text-align:center; margin:22px 0 4px; font-size:18px; }
 html[data-theme='brutal'] .lp-aboutme { border:3px solid #0a110f; border-radius:0; background:#fffaf0; box-shadow:4px 4px 0 #0a110f; }
 html[data-theme='brutal'] .lp-aboutme a { color:#0a110f; }
+.support-btn { display:flex; align-items:center; justify-content:center; gap:10px; margin:12px auto 4px; width:100%; max-width:340px; min-height:54px; border-radius:999px; background:linear-gradient(180deg,#ffdd55,#f2b400); color:#1a1405; font:800 17px var(--font-display, inherit); text-decoration:none; box-shadow:0 8px 20px #f2b40055, inset 0 -3px 0 #c98f00; }
+.support-btn .sb-heart { color:#c8232c; }
+.support-btn:active { transform:translateY(1px) scale(.98); }
+html[data-theme='brutal'] .support-btn { border:3px solid #0a110f; border-radius:0; box-shadow:4px 4px 0 #0a110f; background:#ffe500; }
+
+/* London look: a fuller range of greens and golds instead of one flat green and one yellow */
+html[data-theme='london'] body, html[data-theme='london'] .pop-page { background: radial-gradient(120% 60% at 15% -10%, #2c7a52 0%, transparent 60%), radial-gradient(90% 50% at 100% 30%, #17503a 0%, transparent 65%), radial-gradient(70% 40% at 0% 100%, #3a4a12 0%, transparent 70%), #08170f; }
+html[data-theme='london'] .lp-tile:nth-child(4n+1) { background: linear-gradient(145deg, #1f6a47, #11392a); }
+html[data-theme='london'] .lp-tile:nth-child(4n+2) { background: linear-gradient(145deg, #4a6a1d, #26380f); }
+html[data-theme='london'] .lp-tile:nth-child(4n+3) { background: linear-gradient(145deg, #176a62, #0c3a3b); }
+html[data-theme='london'] .lp-tile:nth-child(4n+4) { background: linear-gradient(145deg, #6e5a14, #3a2f0a); }
+html[data-theme='london'] .lp-row { background: linear-gradient(90deg, #14402e, #0d281d); border-color:#2f7a55; }
+html[data-theme='london'] .lp-btn-main, html[data-theme='london'] .btn-primary { background: linear-gradient(180deg, #ffe27a, #f2b400 60%, #d99a00); color:#1a1405; }
+html[data-theme='london'] .lp-btn-alt { background: linear-gradient(180deg, #2a7d57, #17503a); color:#f6efdc; border-color:#58b98a; }
+html[data-theme='london'] .panel, html[data-theme='london'] .pop-page .panel { background: linear-gradient(180deg, #12392a, #0b251b); border-color:#2d6c4e; }
+html[data-theme='london'] .eyebrow { color:#b6e36a; }

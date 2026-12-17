@@ -351,19 +351,45 @@ export function logLines(events: GameEvent[], players: PlayerPublic[]): Array<{ 
 export function LogPeek({ view, onOpen }: { view: ClientView; onOpen: () => void }) {
   const game = view.room.game;
   const lines = useMemo(() => (game ? logLines(game.events, view.room.players).filter((l) => l.text) : []), [game?.events, view.room.players]);
+  const [mini, setMini] = useState(() => {
+    try {
+      return localStorage.getItem('sy.logmini') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const flip = (v: boolean) => {
+    setMini(v);
+    try {
+      localStorage.setItem('sy.logmini', v ? '1' : '0');
+    } catch {
+      /* not remembered */
+    }
+  };
   const last = lines.slice(-2);
   if (!last.length) return null;
+  if (mini)
+    return (
+      <button type="button" onClick={() => flip(false)} className="pointer-events-auto grid h-9 w-9 place-items-center rounded-full border border-white/20 bg-[#07160fcc] text-[#f6efdc] backdrop-blur-md" aria-label="Show the latest moves" title="Show the latest moves">
+        <Icon name="history" size={18} />
+      </button>
+    );
   return (
-    <button type="button" onClick={onOpen} className="pointer-events-auto max-w-full rounded-xl border border-white/15 bg-[#07160fcc] px-2.5 py-1.5 text-left text-xs text-[#f6efdc] backdrop-blur-md" aria-label="Open the game log">
-      <AnimatePresence mode="popLayout" initial={false}>
-        {last.map((l) => (
-          <motion.div key={l.id} layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="truncate font-semibold">
-            {l.text}
-          </motion.div>
-        ))}
-      </AnimatePresence>
-      <span className="text-[10px] uppercase tracking-widest opacity-60">Tap for the full log</span>
-    </button>
+    <div className="pointer-events-auto flex max-w-full items-stretch overflow-hidden rounded-xl border border-white/15 bg-[#07160fcc] text-[#f6efdc] backdrop-blur-md">
+      <button type="button" onClick={onOpen} className="min-w-0 flex-1 px-2.5 py-1.5 text-left text-xs" aria-label="Open the game log">
+        <AnimatePresence mode="popLayout" initial={false}>
+          {last.map((l) => (
+            <motion.div key={l.id} layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="truncate font-semibold">
+              {l.text}
+            </motion.div>
+          ))}
+        </AnimatePresence>
+        <span className="text-[10px] uppercase tracking-widest opacity-60">Tap for the full log</span>
+      </button>
+      <button type="button" onClick={() => flip(true)} className="grid w-9 shrink-0 place-items-center border-l border-white/15" aria-label="Minimise the log" title="Minimise">
+        <Icon name="cancel" size={14} />
+      </button>
+    </div>
   );
 }
 

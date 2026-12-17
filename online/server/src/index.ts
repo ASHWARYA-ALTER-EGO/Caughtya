@@ -312,10 +312,11 @@ export function createApp(dataDir = dataDirDefault()) {
     else room.players.get(identity.playerId)?.sockets.add(socket.id);
   }
 
-  const chatLogs = new Map<string, ChatMessage[]>();
+  const chatLogs = new Map<string, Array<ChatMessage & { aud: string[] }>>();
   const chatWindow = new Map<string, number[]>();
   const sendChat = (room: Room, s: IoSocket) => {
-    if (room.chatEnabled) s.emit('chat:history', (chatLogs.get(room.code) ?? []).slice(-40));
+    const pid = (s.data.identity as { kind?: string; playerId?: string } | undefined)?.playerId;
+    if (room.chatEnabled && pid) s.emit('chat:history', (chatLogs.get(room.code) ?? []).filter((m) => m.aud.includes(pid)).slice(-40).map(({ aud: _a, ...m }) => m));
   };
   const teamLogs = new Map<string, TeamMessage[]>();
   const teamMarks = new Map<string, Record<string, TeamMark>>();
@@ -485,15 +486,20 @@ export function createApp(dataDir = dataDirDefault()) {
         if (win.length >= 40) return fail('The chat is moving too fast. Wait a moment.');
         const clean = cleanChat(String(p?.text ?? ''));
         if (!clean.ok) return fail(clean.reason);
+        // Friends only: a message reaches the people in this room who are mutual friends of the sender.
+        const me = player.accountId ? accounts.get(player.accountId) : undefined;
+        if (!me) return fail('Make a player card and add friends to chat.');
+        const aud = [player.id, ...[...room.players.values()].filter((o) => o.id !== player.id && o.accountId && accounts.areFriends(me, accounts.get(o.accountId))).map((o) => o.id)];
+        if (aud.length < 2) return fail('You can only chat with friends. Add them from the player list first.');
         lastFx.set('chat', now);
         win.push(now);
         chatWindow.set(room.code, win);
         const msg: ChatMessage = { id: `${now}-${Math.random().toString(36).slice(2, 7)}`, playerId: player.id, name: player.name, text: clean.text, at: now };
         const log = chatLogs.get(room.code) ?? [];
-        log.push(msg);
+        log.push({ ...msg, aud });
         if (log.length > 60) log.shift();
         chatLogs.set(room.code, log);
-        for (const other of room.players.values()) for (const sid of other.sockets) io.to(sid).emit('chat:message', msg);
+        for (const other of room.players.values()) if (aud.includes(other.id)) for (const sid of other.sockets) io.to(sid).emit('chat:message', msg);
         return { ok: true as const };
       }),
     );
@@ -681,6 +687,41 @@ export function createApp(dataDir = dataDirDefault()) {
         const id = socket.data.identity;
         if (!room || id?.kind !== 'player') return fail('Join the room first');
         rooms.markReady(room, id.playerId);
+        return { ok: true as const };
+      }),
+    );
+
+    socket.on(
+      'friend:request',
+      guarded(async (p: { playerId: string }) => {
+        const code = socket.data.code;
+        const room = code ? rooms.get(code) : undefined;
+        const id = socket.data.identity;
+        if (!room || id?.kind !== 'player') return fail('Join the room first');
+        if (!photoLimit.take(`${id.playerId}`)) return fail('Slow down a little');
+        const mine = room.players.get(id.playerId)?.accountId;
+        const theirs = room.players.get(String(p?.playerId ?? ''))?.accountId;
+        const a = mine ? accounts.get(mine) : undefined;
+        if (!a) return fail('Make a player card first, then you can add friends.');
+        if (!theirs) return fail('That player has no player card yet.');
+        const r = accounts.requestFriend(a, accounts.get(theirs));
+        if (!r.ok) return fail(r.error);
+        await broadcast(room);
+        return { ok: true as const, state: r.state };
+      }),
+    );
+
+    socket.on(
+      'player:color',
+      guarded(async (p: { color: string }) => {
+        const code = socket.data.code;
+        const room = code ? rooms.get(code) : undefined;
+        const id = socket.data.identity;
+        if (!room || id?.kind !== 'player') return fail('Join the room first');
+        if (!photoLimit.take(`${id.playerId}`)) return fail('Slow down a little');
+        const res = rooms.setColor(room, id.playerId, p?.color);
+        if (!res.ok) return fail(res.error);
+        await broadcast(room);
         return { ok: true as const };
       }),
     );

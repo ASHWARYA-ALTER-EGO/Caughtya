@@ -8,6 +8,7 @@ import { PlanPanel } from '../components/PlanPanel';
 import { TeamChat, useTeamPings } from '../components/TeamChat';
 import { ReactionTray } from '../components/Reactions';
 import { SelfieButton } from '../components/Selfie';
+import { ColorPicker } from '../components/ColorPicker';
 import { EmoteArt } from '../components/EmoteArt';
 import { ComfortButton } from '../components/Comfort';
 import { Stamp } from '../components/Stamp';
@@ -157,6 +158,7 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
         <h1 className="display mt-2 text-3xl leading-none">{me.name}</h1>
         <p className="mt-1.5 text-sm text-slate">{status}</p>
         {!view.room.isPublic && me.approved && !finished && <SelfieButton has={!!me.photo} />}
+        {me.approved && !finished && !game && <ColorPicker players={view.room.players.filter((p) => !p.bot)} meId={me.id} />}
         {finished && (
           <div className="mt-4 grid w-full gap-2">
             <p className="text-sm text-slate">{game!.winReason}</p>
@@ -257,6 +259,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
   const [planStation, setPlanStation] = useState<number | null>(null);
   const [reactOpen, setReactOpen] = useState(false);
   const [leaveAsk, setLeaveAsk] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
@@ -1010,9 +1013,10 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
               <h2 className="display text-2xl">Leave the game?</h2>
               <p className="mt-2 text-sm text-slate">Go home and come back later, or leave for good. The others carry on either way.</p>
               <div className="mt-4 grid gap-2">
-                <button className="btn btn-primary" onClick={() => nav('/')}>Back to home (keep my seat)</button>
-                <button className="btn btn-outline" onClick={async () => { await leave(); nav('/'); }}>Leave the game</button>
-                <button className="btn btn-outline" onClick={() => setLeaveAsk(false)}>Cancel</button>
+                <button className="btn btn-primary" disabled={leaving} onClick={() => { setLeaving(true); window.setTimeout(() => nav('/'), 350); }}>{leaving ? 'Going home…' : 'Back to home (keep my seat)'}</button>
+                <button className="btn btn-outline" disabled={leaving} onClick={async () => { setLeaving(true); try { await leave(); } finally { nav('/'); } }}>{leaving ? 'Leaving…' : 'Leave the game'}</button>
+                <button className="btn btn-outline" disabled={leaving} onClick={() => setLeaveAsk(false)}>Cancel</button>
+                {leaving && <div className="loadbar" role="progressbar" aria-label="Leaving the game"><i /></div>}
               </div>
             </motion.div>
           </motion.div>

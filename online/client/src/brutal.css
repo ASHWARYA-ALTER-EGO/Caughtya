@@ -45,3 +45,15 @@ html[data-theme='brutal'] .cine-ribbon > div > div { color:#0a110f !important; }
 html[data-theme='brutal'] .lp-titlebox h1 { font-size:clamp(46px, 13.5vw, 100px); }
 html[data-theme='brutal'] .lp-lede strong { color:var(--ink); }
 html[data-theme='brutal'] .lp-booth { width:min(28%, 130px); }
+
+/* Light look on the collage screens (Discover, Create, Join, Profile): paper, soft mint and butter, no loud art. */
+html[data-theme='brutal'] .pop-page { background: radial-gradient(90% 40% at 100% 0%, #fff3a8 0%, transparent 70%), radial-gradient(80% 40% at 0% 100%, #d8f0d4 0%, transparent 70%), #fffaf0; color: var(--ink); }
+html[data-theme='brutal'] .pop-backdrop { display: none; }
+html[data-theme='brutal'] .pop-page h1, html[data-theme='brutal'] .pop-page h2, html[data-theme='brutal'] .pop-page .eyebrow { color: var(--ink) !important; text-shadow: none !important; -webkit-text-stroke: 0; }
+html[data-theme='brutal'] .pop-page [class*='text-white'] { color: var(--ink) !important; }
+html[data-theme='brutal'] .pop-page .panel [class*='text-white'] { color: var(--ink) !important; }
+html[data-theme='brutal'] .pop-page .back-chip { background: var(--paper); }
+html[data-theme='brutal'] .pop-page a.underline, html[data-theme='brutal'] .pop-page button.underline { color: var(--ink); }
+html[data-theme='brutal'] .pop-page .panel { background: #fff; border: 3px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); }
+html[data-theme='brutal'] .pop-page .logo-sticker, html[data-theme='brutal'] .pop-page .logo-img { filter: none; }
+html[data-theme='brutal'] body { background: #fffaf0; }

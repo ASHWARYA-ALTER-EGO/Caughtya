@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
-import { ABOUT } from '../lib/about';
+import { SupportButton } from '../components/SupportButton';
+import { hapticPulse } from '../lib/haptics';
+import { unlockBooth } from '../lib/secret';
 import { ComfortButton } from '../components/Comfort';
 import { levelFromXp } from '@sy/shared';
 import { useAccount } from '../lib/account';
@@ -16,6 +18,20 @@ export default function Landing() {
   const { session, setSession } = useGame();
   const [code, setCode] = useState('');
   const [help, setHelp] = useState(false);
+  const boothTaps = useRef({ n: 0, t: 0 });
+  // Five quick taps on the red telephone box open the crew room.
+  const tapBooth = () => {
+    const b = boothTaps.current;
+    b.n += 1;
+    hapticPulse(b.n / 5);
+    window.clearTimeout(b.t);
+    b.t = window.setTimeout(() => (b.n = 0), 1800);
+    if (b.n >= 5) {
+      b.n = 0;
+      unlockBooth();
+      nav('/crew?found=1');
+    }
+  };
   const [joinOpen, setJoinOpen] = useState(false);
   const [note, setNote] = useState('');
   // A saved seat is only offered while its room still exists on the server (it survives restarts, sleep and crashes).
@@ -83,7 +99,7 @@ export default function Landing() {
                 CAUGHT
                 <span>YA.</span>
               </h1>
-              <img className="lp-booth" src="/art/booth.webp" alt="" draggable={false} />
+              <img className="lp-booth" src="/art/booth.webp" alt="" draggable={false} role="button" aria-label="Red telephone box" onClick={tapBooth} />
             </div>
             <p className="lp-lede">
               No board? No problem. Play with friends anywhere, each on their own phone or laptop. <strong>Hunt Mr. X</strong> across London before his travel log runs out.
@@ -171,16 +187,8 @@ export default function Landing() {
           <PlayerCardLink />
         </section>
 
-        <section className="lp-aboutme" aria-label="About the maker">
-          <img src={ABOUT.maker.photo} alt={ABOUT.maker.name} width={72} height={72} onError={(e) => (e.currentTarget.style.display = 'none')} draggable={false} />
-          <div>
-            <b>{ABOUT.maker.name}</b>
-            <span>{ABOUT.maker.role}</span>
-            <a href={`mailto:${ABOUT.email}`}>{ABOUT.email}</a>
-          </div>
-        </section>
-
         <b className="lp-thanks">Thanks for playing Caughtya</b>
+        <SupportButton />
 
         <footer className="lp-foot">
           <span>
@@ -189,24 +197,6 @@ export default function Landing() {
         </footer>
       </div>
 
-      <nav className="lp-nav" aria-label="Main">
-        <Link to="/" className="on">
-          <Icon name="map" size={22} />
-          Home
-        </Link>
-        <Link to="/quick">
-          <Icon name="eye" size={22} />
-          Discover
-        </Link>
-        <Link to="/host">
-          <Icon name="double" size={22} />
-          Create
-        </Link>
-        <Link to="/account">
-          <Icon name="hat" size={22} />
-          Profile
-        </Link>
-      </nav>
 
       {help && (
         <div className="lp-modal-bg" onClick={(e) => e.target === e.currentTarget && setHelp(false)}>

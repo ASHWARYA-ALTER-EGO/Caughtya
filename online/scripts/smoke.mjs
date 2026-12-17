@@ -117,7 +117,7 @@ try {
   check('friend sees both players', (await text(friend)).includes('asha') && (await text(friend)).includes('ben'));
   check('friend has no host controls', !(await text(friend)).includes('start the game'));
 
-  // chat between the two
+  // chat is friends-only, so two guests cannot talk
   await click(host, 'Chat');
   await click(friend, 'Chat');
   await sleep(300);
@@ -125,7 +125,7 @@ try {
   await host.keyboard.press('Enter');
   await sleep(800);
   await sleep(300);
-  check('friend receives the chat message', (await text(friend)).includes('hello from the host'));
+  check('guests are told chat is for friends', !(await text(friend)).includes('hello from the host'));
   await click(host, 'Players');
   await click(friend, 'Players');
 

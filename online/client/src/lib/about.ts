@@ -13,7 +13,7 @@ export interface Person {
 }
 
 export const ABOUT = {
-  maker: { name: 'Ashwarya', role: 'Maker of Caughtya', photo: '/about/me.webp', link: 'https://github.com/ASHWARYA-ALTER-EGO/Caughtya' } as Person,
+  maker: { name: 'Ashwarya Pradhan', role: '', photo: '/about/me.webp', link: 'https://github.com/ASHWARYA-ALTER-EGO/Caughtya' } as Person,
   /** Leave empty to hide the line under the name. */
   bio: '',
   /** Shown as a "Write to us" button. Leave empty to hide it. */

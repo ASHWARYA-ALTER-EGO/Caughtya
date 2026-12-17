@@ -107,7 +107,7 @@ export interface GameRecord {
 }
 
 /** Swatches a player can pick as their own colour. */
-export const PLAYER_COLORS = ['#e0402f', '#3b7be0', '#25a07a', '#e89a1c', '#8a52d0', '#14a3a3', '#d94f82', '#7a8a2a'];
+export const PLAYER_COLORS = ['#e0402f', '#3b7be0', '#25a07a', '#e89a1c', '#8a52d0', '#14a3a3', '#d94f82', '#7a8a2a', '#2f4f8f', '#b8651b', '#6aa84f', '#9b2d8a'];
 
 export interface MrXLogEntry {
   round: number;
@@ -124,6 +124,8 @@ export interface PlayerPublic {
   name: string;
   role: Role | null;
   avatar: string;
+  /** True when this player has a player card, so they can be added as a friend. */
+  acct?: boolean;
   /** A small selfie, present only in private rooms. */
   photo?: string;
   approved: boolean;
