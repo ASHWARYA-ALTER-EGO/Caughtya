@@ -941,8 +941,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
               />
             </section>
           )}
-          <section className="flex max-h-[18rem] min-h-[10rem] shrink-0 flex-col overflow-y-auto rounded-lg border border-line p-2" aria-label="Room chat">
-            <div className="eyebrow mb-1">Room chat</div>
+          <section className="flex h-[19rem] shrink-0 flex-col" aria-label="Room chat">
             <RoomChat view={view} meId={meId} />
           </section>
         </aside>

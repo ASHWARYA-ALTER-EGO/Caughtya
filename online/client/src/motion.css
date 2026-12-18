@@ -170,3 +170,23 @@ img { -webkit-user-drag: none; user-select: none; }
 .confetti i { position:absolute; top:-12px; width:9px; height:14px; border-radius:2px; animation: confetti-fall linear forwards; }
 @keyframes confetti-fall { to { transform: translate3d(var(--dx), 110vh, 0) rotate(var(--rot)); opacity:.9; } }
 @media (prefers-reduced-motion: reduce) { .confetti { display:none; } }
+
+/* ---------- Chat ---------- */
+.chat { display:flex; flex-direction:column; gap:8px; height:100%; min-height:0; }
+.chat-log { flex:1; min-height:120px; max-height:min(50dvh,24rem); overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding:2px; }
+.chat-empty { margin:auto; font-size:13px; opacity:.55; font-weight:600; }
+.chat-msg { max-width:88%; padding:8px 12px; border-radius:18px 18px 18px 6px; background:#17402d; color:#f6efdc; font-size:14px; line-height:1.35; overflow-wrap:anywhere; }
+.chat-msg.me { margin-left:auto; border-radius:18px 18px 6px 18px; background:#f2c230; color:#1a1405; }
+.chat-who { display:flex; align-items:center; gap:8px; font-size:11px; font-weight:800; opacity:.7; margin-bottom:1px; }
+.chat-who button { font-size:11px; opacity:.6; text-decoration:underline; min-height:0; }
+.chat-form { display:flex; align-items:center; gap:6px; padding:4px 4px 4px 14px; border-radius:999px; background:#0a2418; border:1px solid #2a6a4a; }
+.chat-form:focus-within { border-color:#f2c230; }
+.chat-form input { flex:1; min-width:0; background:transparent; border:0; outline:0; color:inherit; min-height:36px; font-size:16px; }
+.chat-form input::placeholder { color:#f6efdc80; }
+.chat-form button { flex:none; width:36px; height:36px; min-height:0; border-radius:50%; background:#f2c230; color:#1a1405; font-weight:900; font-size:18px; display:grid; place-items:center; }
+.chat-form button:disabled { opacity:.35; }
+.chat-unhide { align-self:flex-start; font-size:12px; font-weight:700; text-decoration:underline; opacity:.8; min-height:0; }
+html[data-theme='brutal'] .chat-msg { background:#fff; border:2.5px solid #0a110f; color:#0a110f; border-radius:0; }
+html[data-theme='brutal'] .chat-msg.me { background:#ffd600; }
+html[data-theme='brutal'] .chat-form { background:#fff; border:3px solid #0a110f; border-radius:0; color:#0a110f; }
+html[data-theme='brutal'] .chat-form button { background:#ffd600; border-radius:0; border:2px solid #0a110f; }

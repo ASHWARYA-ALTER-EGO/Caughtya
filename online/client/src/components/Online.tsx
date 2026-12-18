@@ -355,37 +355,40 @@ export function RoomChat({ view, meId }: { view: ClientView; meId: string }) {
   };
   const shown = chat.filter((m) => !blocked.includes(m.playerId));
   return (
-    <div className="panel flex flex-col gap-2 p-3 text-left">
-      <div className="eyebrow">Friends chat</div>
-      <div className="max-h-52 min-h-20 overflow-y-auto" role="log" aria-live="polite">
-        {shown.length === 0 && <p className="text-sm text-slate">Only friends see these messages. Add people from the player list ("Add friend"), then say hello. Links are not allowed.</p>}
-        {shown.map((m) => (
-          <div key={m.id} className="group py-0.5 text-sm">
-            <b className={m.playerId === meId ? 'text-brass-2' : ''}>{m.name}</b>: {m.text}
-            {m.playerId !== meId && (
-              <button className="ml-2 text-[11px] font-bold uppercase text-slate underline" onClick={() => block(m.playerId)} aria-label={`Hide messages from ${m.name}`}>
-                Hide
-              </button>
-            )}
-          </div>
-        ))}
+    <div className="chat">
+      <div className="chat-log" role="log" aria-live="polite">
+        {shown.length === 0 && <p className="chat-empty">No messages yet</p>}
+        {shown.map((m) => {
+          const mine = m.playerId === meId;
+          return (
+            <div key={m.id} className={`chat-msg${mine ? ' me' : ''}`}>
+              {!mine && (
+                <span className="chat-who">
+                  {m.name}
+                  <button type="button" onClick={() => block(m.playerId)} aria-label={`Hide messages from ${m.name}`}>Hide</button>
+                </span>
+              )}
+              {m.text}
+            </div>
+          );
+        })}
         <div ref={end} />
       </div>
       <form
-        className="flex gap-2"
+        className="chat-form"
         onSubmit={(e) => {
           e.preventDefault();
           void send();
         }}
       >
-        <input className="input min-w-0 flex-1" value={text} maxLength={200} placeholder="Type a message" onChange={(e) => setText(e.target.value)} aria-label="Chat message" />
-        <button className="btn btn-primary !px-4" type="submit" disabled={!text.trim()}>
-          Send
+        <input value={text} maxLength={200} placeholder="Message your friends" onChange={(e) => setText(e.target.value)} aria-label="Chat message" />
+        <button type="submit" disabled={!text.trim()} aria-label="Send">
+          <span aria-hidden>↑</span>
         </button>
       </form>
       {blocked.length > 0 && (
-        <button className="self-start text-xs font-bold underline" onClick={() => { setBlocked([]); try { localStorage.removeItem(BLOCK_KEY); } catch { /* ignore */ } }}>
-          Show hidden players again ({blocked.length})
+        <button className="chat-unhide" onClick={() => { setBlocked([]); try { localStorage.removeItem(BLOCK_KEY); } catch { /* ignore */ } }}>
+          Show {blocked.length} hidden {blocked.length === 1 ? 'player' : 'players'}
         </button>
       )}
     </div>
@@ -397,7 +400,8 @@ export function RolesCard({ view }: { view: ClientView }) {
   const { hostAction, toast } = useGame();
   const [wheel, setWheel] = useState(false);
   const [picking, setPicking] = useState(false);
-  const humans = view.room.players.filter((p) => !p.bot && p.approved);
+  // Computer players can be Mr. X too, so the wheel and the picker include them.
+  const humans = view.room.players.filter((p) => p.approved);
   const mrx = humans.find((p) => p.role === 'mrx');
   const act = async (a: Parameters<typeof hostAction>[0]) => {
     const r = await hostAction(a);
