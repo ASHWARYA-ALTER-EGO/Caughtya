@@ -129,6 +129,8 @@ export interface Toast {
 export interface GameContextValue {
   view: ClientView | null;
   connected: boolean;
+  /** True once the connection has been missing long enough to tell the player. */
+  offline: boolean;
   session: Session | null;
   authState: 'idle' | 'authing' | 'ok' | 'failed';
   setSession: (s: Session | null) => void;
@@ -166,6 +168,10 @@ export function useGame(): GameContextValue {
 export function useGameProvider(): GameContextValue {
   const [view, setView] = useState<ClientView | null>(null);
   const [connected, setConnected] = useState(false);
+  // "offline" only turns on after a real drop that lasts, or a first connection that is slow.
+  // Every page load starts disconnected for a moment; that is not worth a red banner.
+  const [offline, setOffline] = useState(false);
+  const offlineTimer = useRef<number | undefined>(undefined);
   const [session, setSessionState] = useState<Session | null>(() => loadSession());
   const [authState, setAuthState] = useState<GameContextValue['authState']>('idle');
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -212,16 +218,26 @@ export function useGameProvider(): GameContextValue {
       }
       else {
         setAuthState('failed');
-        toast('error', r.error);
+        // A saved seat in a room that has since closed is not news: forget it quietly instead of
+        // flashing an old error on whatever page the player opened.
+        if (/no longer exists|not recognised|No room with that code/i.test(r.error)) setSession(null);
+        else toast('error', r.error);
       }
       openAuthGate();
     };
     const onConnect = () => {
+      window.clearTimeout(offlineTimer.current);
+      setOffline(false);
       resetAuthGate();
       setConnected(true);
       void auth();
     };
-    const onDisconnect = () => setConnected(false);
+    const onDisconnect = () => {
+      setConnected(false);
+      window.clearTimeout(offlineTimer.current);
+      offlineTimer.current = window.setTimeout(() => setOffline(true), 2500);
+    };
+    if (!s.connected) offlineTimer.current = window.setTimeout(() => setOffline(!s.connected), 6000);
     let lastCode = '';
     let lastStart: number | null | undefined;
     const onView = (v: ClientView) => {
@@ -333,6 +349,7 @@ export function useGameProvider(): GameContextValue {
     () => ({
       view,
       connected,
+      offline,
       session,
       authState,
       setSession,
@@ -356,6 +373,6 @@ export function useGameProvider(): GameContextValue {
       },
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [view, connected, session, authState, toasts, fx, team, marks, chat],
+    [view, connected, offline, session, authState, toasts, fx, team, marks, chat],
   );
 }
