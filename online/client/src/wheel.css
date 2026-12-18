@@ -24,7 +24,8 @@
 .wheel-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 0 22px; border-radius: 12px; border: 1px solid var(--edge); background: transparent; color: var(--paper); font: 400 1.1rem/1 var(--font-display); transition: background-color 0.18s var(--ease), transform 0.12s var(--ease); }
 .wheel-btn:active:not(:disabled) { transform: scale(0.98); }
 .wheel-btn-go { flex: 1 1 240px; background: var(--amber); border-color: var(--amber); color: var(--ink); }
-.wheel-btn-go:hover { background: var(--color-brass-2); }
+.wheel-btn-go:hover,
+.wheel-btn-go:focus-visible { background: var(--color-brass-2); }
 .wheel-btn:disabled { opacity: 0.45; }
 .wheel-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .wheel-confetti i { position: absolute; top: -20px; width: 8px; height: 14px; border-radius: 2px; animation: wheel-fall 2.4s cubic-bezier(0.25, 0.6, 0.4, 1) forwards; }

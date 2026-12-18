@@ -143,7 +143,9 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
   const seated = view.room.players.filter((p) => !p.bot && p.approved);
   const readyCount = seated.filter((p) => p.ready).length;
   const status = finished
-    ? iWon
+    ? (game!.winReason ?? '').startsWith('The host')
+      ? 'Game over'
+      : iWon
       ? 'You won'
       : game!.winner === 'mrx'
         ? 'Mr. X got away'
@@ -191,7 +193,7 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
                 </button>
                 {!me.acct && !account && (
                   <div className="end-card-offer">
-                    <b>Keep this win on a player card</b>
+                    <b>Keep your games on a player card</b>
                     <p>A free player card saves your games, rank and unlocks across phones. It takes a minute.</p>
                     <Link to="/account?from=game" className="btn btn-outline">Make my player card</Link>
                   </div>
@@ -209,7 +211,7 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
               {tabs.map(([id, label]) => (
                 <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
                   {label}
-                  {id === 'lobby' && seated.length > 0 && <span className="lobby-count">{readyCount}/{seated.length}</span>}
+                  {id === 'lobby' && !finished && seated.length > 0 && <span className="lobby-count">{readyCount}/{seated.length}</span>}
                 </button>
               ))}
             </div>

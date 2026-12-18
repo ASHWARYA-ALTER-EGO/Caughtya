@@ -53,8 +53,8 @@ export function RevealBanner({ reveal, near }: { reveal: { station: number; roun
       {reveal && (
         <>
           <motion.div key="dim" className="pointer-events-none fixed inset-0 z-[44]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} style={{ background: 'radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.72) 62%, rgba(0,0,0,0.9) 100%)' }} />
-          <motion.div key="top" className={`${bars} top-0`} initial={{ height: 0 }} animate={{ height: '11vh' }} exit={{ height: 0 }} transition={{ duration: 0.45, ease: 'easeOut' }} />
-          <motion.div key="bot" className={`${bars} bottom-0`} initial={{ height: 0 }} animate={{ height: '11vh' }} exit={{ height: 0 }} transition={{ duration: 0.45, ease: 'easeOut' }} />
+          <motion.div key="top" className={`${bars} top-0 h-[11vh] origin-top`} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} exit={{ scaleY: 0 }} transition={{ duration: 0.45, ease: 'easeOut' }} />
+          <motion.div key="bot" className={`${bars} bottom-0 h-[11vh] origin-bottom`} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} exit={{ scaleY: 0 }} transition={{ duration: 0.45, ease: 'easeOut' }} />
           <div key="stage" className="pointer-events-none fixed inset-x-0 top-1/2 z-[46] flex -translate-y-1/2 justify-center">
             <Plate>
               <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.7 }} className="text-sm font-semibold" style={{ color: GOLD }}>

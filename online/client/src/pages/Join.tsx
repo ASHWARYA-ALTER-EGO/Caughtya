@@ -91,8 +91,8 @@ export default function Join() {
                 <button type="button" className="text-sm font-bold underline" onClick={() => { forgetProfile(); setEditing(true); }}>Not you?</button>
               </div>
             </div>
-            <label className="eyebrow mt-4 block">Room code</label>
-            <input className="input display mt-1 text-center text-3xl uppercase tracking-[0.25em]" value={code} maxLength={ROOM_CODE_LENGTH} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} autoCapitalize="characters" autoCorrect="off" />
+            <label className="eyebrow mt-4 block" htmlFor="join-code-back">Room code</label>
+            <input id="join-code-back" className="input display mt-1 text-center text-3xl uppercase tracking-[0.25em]" value={code} maxLength={ROOM_CODE_LENGTH} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} autoCapitalize="characters" autoCorrect="off" />
           </div>
         ) : (
           <div className="panel mt-5 p-5">
@@ -108,16 +108,16 @@ export default function Join() {
 
             {step === 1 && (
               <>
-                <label className="eyebrow block">Room code (from your invite)</label>
-                <input className="input display mt-1 text-center text-4xl uppercase tracking-[0.25em]" value={code} maxLength={ROOM_CODE_LENGTH} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} autoCapitalize="characters" autoCorrect="off" />
-                <label className="eyebrow mt-4 block">Your name</label>
-                <input className="input mt-1 text-lg" value={name} maxLength={24} placeholder="Inspector" onChange={(e) => setName(e.target.value)} autoComplete="nickname" />
+                <label className="eyebrow block" htmlFor="join-code">Room code (from your invite)</label>
+                <input id="join-code" className="input display mt-1 text-center text-4xl uppercase tracking-[0.25em]" value={code} maxLength={ROOM_CODE_LENGTH} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} autoCapitalize="characters" autoCorrect="off" />
+                <label className="eyebrow mt-4 block" htmlFor="join-name">Your name</label>
+                <input id="join-name" className="input mt-1 text-lg" value={name} maxLength={24} placeholder="Inspector" onChange={(e) => setName(e.target.value)} autoComplete="nickname" />
               </>
             )}
 
             {step === 2 && (
               <>
-                <label className="eyebrow block">Badge</label>
+                <p className="eyebrow block">Badge</p>
                 <div className="mt-1 grid grid-cols-6 gap-1.5">
                   {pickerAvatars().map((a) => (
                     <button key={a} type="button" onClick={() => setAvatar(a)} aria-pressed={avatar === a} aria-label={a} className={`flex h-11 items-center justify-center border border-line-dark rounded-lg ${avatar === a ? 'bg-ivory ' : 'bg-night-3'}`}>
@@ -125,7 +125,7 @@ export default function Join() {
                     </button>
                   ))}
                 </div>
-                <label className="eyebrow mt-4 block">Your hat colour</label>
+                <p className="eyebrow mt-4 block">Your hat colour</p>
                 <div className="mt-1 flex flex-wrap gap-2" role="radiogroup" aria-label="Your colour">
                   {PLAYER_COLORS.map((c) => (
                     <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={`Colour ${c}`} onClick={() => setColor(c)} className={`flex h-12 w-12 items-center justify-center border border-line-dark rounded-lg ${color === c ? 'bg-ivory ' : 'bg-night-3'}`}>
@@ -138,9 +138,9 @@ export default function Join() {
 
             {step === 3 && (
               <>
-                <label className="eyebrow block">Sound and vibration</label>
+                <p className="eyebrow block">Sound and vibration</p>
                 <div className="mt-1"><SoundAndVibration /></div>
-                <label className="eyebrow mt-4 block">Preferred role (the host decides)</label>
+                <p className="eyebrow mt-4 block">Preferred role (the host decides)</p>
                 <div className="mt-1 grid grid-cols-3 gap-2">
                   {(
                     [

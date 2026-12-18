@@ -120,7 +120,7 @@ export function Coach({ isX, onClose }: { isX: boolean; onClose: () => void }) {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[55] flex items-end justify-center bg-black/60 p-3 sm:items-center" role="dialog" aria-modal aria-label="How to play">
       <motion.div key={i} initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="panel w-full max-w-md p-5">
         <div className="flex items-center gap-3">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-brass bg-brass/15 text-brass-2">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-line-dark bg-night-3 text-ivory">
             <Icon name={s.icon} size={26} />
           </span>
           <div>

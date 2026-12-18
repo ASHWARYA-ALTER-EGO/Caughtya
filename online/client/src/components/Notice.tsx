@@ -113,7 +113,7 @@ export function Welcome() {
         </div>
         <div className="flex justify-center gap-1.5" aria-hidden>
           {SLIDES.map((_, n) => (
-            <span key={n} className={`h-1.5 rounded-full transition-all ${n === i ? 'w-6 bg-ivory' : 'w-1.5 bg-white/25'}`} />
+            <span key={n} className={`h-1.5 rounded-full transition-[width] ${n === i ? 'w-6 bg-ivory' : 'w-1.5 bg-night-4'}`} />
           ))}
         </div>
         {last ? (

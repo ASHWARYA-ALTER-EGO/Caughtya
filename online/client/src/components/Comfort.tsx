@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Icon, type IconName } from './icons';
 import { usePref } from '../lib/prefs';
@@ -86,6 +86,12 @@ export function ComfortSettings() {
 /** Comfort: text size and the newcomer-friendly map, in one small popover. */
 export function ComfortButton({ className = '', align = 'right', onHelp }: { className?: string; align?: 'left' | 'right'; onHelp?: () => void }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
   return (
     <div className={`relative ${className}`}>
       <button className="btn-icon !h-9 !w-9" aria-label="Look and comfort" aria-expanded={open} onClick={() => setOpen((o) => !o)} title="Look and comfort">
@@ -94,7 +100,7 @@ export function ComfortButton({ className = '', align = 'right', onHelp }: { cla
       <AnimatePresence>
         {open && (
           <>
-            <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+            <button type="button" tabIndex={-1} aria-label="Close" className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
             <motion.div initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6 }} className={`panel absolute top-11 z-50 max-h-[80vh] w-72 space-y-4 overflow-y-auto p-4 ${align === 'right' ? 'right-0' : 'left-0'}`}>
               <ComfortSettings />
               {onHelp && (

@@ -35,7 +35,7 @@ export default function App() {
     <GameContext.Provider value={game}>
       <AccountProvider>
       {showComfort && (
-        <div className="fixed right-3 top-3 z-[60]">
+        <div className="fixed right-3 top-3 z-[60] min-[900px]:right-8 min-[900px]:top-[76px]">
           <ComfortButton />
         </div>
       )}

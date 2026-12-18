@@ -314,7 +314,7 @@ export default function Practice() {
             <div className="mx-auto w-full max-w-md px-4 pb-6">
               <div className="mb-4 flex justify-center gap-2" aria-hidden>
                 {SLIDES.map((_, i) => (
-                  <span key={i} className={`h-2 rounded-full transition-all ${i === slide ? 'w-8 bg-ivory' : 'w-2 bg-night-4'}`} />
+                  <span key={i} className={`h-2 rounded-full transition-[width] ${i === slide ? 'w-8 bg-ivory' : 'w-2 bg-night-4'}`} />
                 ))}
               </div>
               <div className="flex gap-3">

@@ -67,7 +67,7 @@ export async function call<T>(path: string, body?: unknown, token?: string): Pro
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const j = (await r.json().catch(() => ({}))) as Record<string, unknown>;
-    if (!r.ok || j.ok === false) return { ok: false, error: String(j.error ?? 'Something went wrong. Try again.') };
+    if (!r.ok || j.ok === false) return { ok: false, error: String(j.error ?? "That didn't go through. Check your connection and try again.") };
     return j as Answer<T>;
   } catch {
     return { ok: false, error: 'No connection. Check your internet and try again.' };

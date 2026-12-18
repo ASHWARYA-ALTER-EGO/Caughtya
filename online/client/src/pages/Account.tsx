@@ -298,7 +298,7 @@ function Profile() {
             <div className="mt-2 flex items-center gap-2">
               <span className="shrink-0 border border-line-dark rounded-lg bg-night px-2 py-[2px] text-xs font-bold text-ivory">Level {p.level}</span>
               <div className="h-[10px] flex-1 border border-line-dark bg-night-3 rounded-full overflow-hidden">
-                <motion.div initial={{ width: 0 }} animate={{ width: `${Math.round((p.into / p.need) * 100)}%` }} transition={{ type: 'spring', stiffness: 120, damping: 20 }} className="h-full bg-ivory" />
+                <motion.div style={{ originX: 0 }} initial={{ scaleX: 0 }} animate={{ scaleX: Math.min(1, p.into / p.need) }} transition={{ type: 'spring', stiffness: 120, damping: 20 }} className="h-full w-full bg-ivory" />
               </div>
             </div>
             <p className="mt-1 text-xs font-bold text-slate">
@@ -658,8 +658,10 @@ function Settings() {
             {open === id && (
               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
                 <p className="mt-2 text-xs font-semibold text-slate">{note}</p>
-                <input className="input mt-2 w-full" type="password" autoComplete="current-password" placeholder={id === 'password' ? 'Current password' : 'Your password'} value={a} onChange={(e) => setA(e.target.value)} />
-                {id === 'password' && <input className="input mt-2 w-full" type="password" autoComplete="new-password" placeholder="New password" value={b} onChange={(e) => setB(e.target.value)} />}
+                <label className="mt-3 block text-xs font-semibold text-slate" htmlFor={`acc-${id}-a`}>{id === 'password' ? 'Current password' : 'Your password'}</label>
+                <input id={`acc-${id}-a`} className="input mt-1 w-full" type="password" autoComplete="current-password" value={a} onChange={(e) => setA(e.target.value)} />
+                {id === 'password' && <label className="mt-3 block text-xs font-semibold text-slate" htmlFor="acc-new">New password</label>}
+                {id === 'password' && <input id="acc-new" className="input mt-1 w-full" type="password" autoComplete="new-password" value={b} onChange={(e) => setB(e.target.value)} />}
                 {code && <div className="mt-2 select-all border border-line-dark rounded-lg bg-ivory px-2 py-3 text-center font-mono font-bold tracking-widest text-night">{code}</div>}
                 {msg && <p className="mt-2 text-xs font-bold">{msg}</p>}
                 <button className={`mt-3 w-full justify-center ${id === 'delete' ? 'btn border border-alarm rounded-lg bg-alarm/15 font-bold text-alarm' : 'btn btn-outline'}`} disabled={busy || !a} onClick={() => void run(id)}>

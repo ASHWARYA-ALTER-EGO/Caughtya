@@ -289,7 +289,7 @@ function AwardsTab({ recap, players, game }: { recap: RecapData; players: Player
         const p = players.find((x) => x.id === a.playerId);
         return (
           <div key={a.id} className="panel-dark flex items-center gap-3 p-3" style={{ animation: `award-in .5s ${n * 0.08}s both` }}>
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-brass/50 bg-brass/10 text-brass-2">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-line-dark bg-night-3 text-ivory">
               <Icon name={AWARD_ICON[a.id] ?? 'badge'} size={24} />
             </span>
             <div className="min-w-0 flex-1">

@@ -156,8 +156,10 @@ export function buildRecap(game: PublicGameState, nameOf: (id: string) => string
   if (ferry > 0) add('ferry', 'Sea legs', game.mrxPlayerId, `Crossed the river by ferry ${ferry} time${ferry === 1 ? '' : 's'}.`);
   if (doubles > 0) add('double', 'Double or nothing', game.mrxPlayerId, `Played ${doubles} double move${doubles === 1 ? '' : 's'}.`);
 
-  const headline =
-    game.winner === 'mrx'
+  const hostEnded = (game.winReason ?? '').startsWith('The host');
+  const headline = hostEnded
+    ? `The host ended the game in round ${game.round}`
+    : game.winner === 'mrx'
       ? `${mrxName} escaped after ${game.mrx.log.length} rounds`
       : catcherId
         ? `${nameOf(catcherId)} caught ${mrxName} in round ${game.round}`

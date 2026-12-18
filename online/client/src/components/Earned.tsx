@@ -80,7 +80,7 @@ export function Earned() {
 
         {earn.levelUp && (
           <motion.p
-            className="mt-1 text-lg font-black text-ok"
+            className="mt-1 text-lg font-bold text-ok"
             initial={{ opacity: 0, x: -12 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.3 }}
@@ -96,11 +96,11 @@ export function Earned() {
               {bar.into} / {bar.need}
             </span>
           </div>
-          <div className="mt-1 h-2.5 overflow-hidden rounded-full border-2 border-line-dark bg-night-3">
+          <div className="mt-1 h-2.5 overflow-hidden rounded-full border border-line-dark bg-night-3">
             <motion.div
-              className="h-full bg-brass"
-              initial={{ width: 0 }}
-              animate={{ width: `${bar.need > 0 ? Math.min(100, (bar.into / bar.need) * 100) : 100}%` }}
+              className="h-full w-full origin-left bg-ivory"
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: bar.need > 0 ? Math.min(1, bar.into / bar.need) : 1 }}
               transition={{ type: 'spring', stiffness: 160, damping: 30, delay: 0.2 }}
             />
           </div>

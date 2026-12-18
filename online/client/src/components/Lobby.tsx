@@ -220,11 +220,11 @@ export function KickVotes({ view, meId }: { view: ClientView; meId: string }) {
               {v.target === meId ? 'The room is voting on whether to remove you.' : `Remove ${name(v.target)} from the room?`}
             </p>
             <div className="mt-2 flex items-center gap-2">
-              <div className="h-2.5 flex-1 overflow-hidden rounded-full border-2 border-line-dark bg-night-3">
+              <div className="h-2.5 flex-1 overflow-hidden rounded-full border border-line-dark bg-night-3">
                 <motion.div
-                  className="h-full bg-taxi"
-                  initial={{ width: 0 }}
-                  animate={{ width: `${Math.min(100, (v.by.length / v.needed) * 100)}%` }}
+                  className="h-full w-full origin-left bg-alarm"
+                  initial={{ scaleX: 0 }}
+                  animate={{ scaleX: Math.min(1, v.by.length / v.needed) }}
                   transition={{ type: 'spring', stiffness: 260, damping: 30 }}
                 />
               </div>
@@ -297,10 +297,10 @@ export function AfkBar({ view }: { view: ClientView }) {
         </span>
         <span className={`font-mono text-sm font-bold tabular-nums ${urgent ? 'text-alarm' : 'text-slate'}`}>{left}s</span>
       </div>
-      <div className="mt-1.5 h-2 overflow-hidden rounded-full border-2 border-line-dark bg-night-3">
+      <div className="mt-1.5 h-2 overflow-hidden rounded-full border border-line-dark bg-night-3">
         <motion.div
-          className={`h-full ${grace !== null ? 'bg-taxi' : urgent ? 'bg-alarm' : 'bg-brass'}`}
-          animate={{ width: `${pct}%` }}
+          className={`h-full w-full origin-left ${grace !== null ? 'bg-taxi' : urgent ? 'bg-alarm' : 'bg-ivory'}`}
+          animate={{ scaleX: pct / 100 }}
           transition={{ ease: 'linear', duration: 0.3 }}
         />
       </div>
