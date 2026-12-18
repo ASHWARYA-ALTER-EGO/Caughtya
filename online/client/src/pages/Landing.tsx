@@ -261,22 +261,50 @@ function PlayerCardLink() {
   );
 }
 
-/** The trailer. Nothing downloads until it is tapped, so the home page stays light. */
+/**
+ * The trailer. A short silent loop starts by itself once it scrolls into view (so nothing downloads for people who never
+ * reach it), with a big sound button in the corner. "Watch the full trailer" swaps in the long cut: the upright one on phones.
+ */
 function LaunchVideo() {
-  const [on, setOn] = useState(false);
-  const ref = useRef<HTMLVideoElement>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  const vid = useRef<HTMLVideoElement>(null);
+  const [seen, setSeen] = useState(false);
+  const [muted, setMuted] = useState(true);
+  const [full, setFull] = useState(false);
+  const tall = typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches;
   useEffect(() => {
-    if (on) void ref.current?.play().catch(() => {});
-  }, [on]);
+    const el = wrap.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return setSeen(true);
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) setSeen(true);
+      const v = vid.current;
+      if (v) {
+        if (e.isIntersecting) void v.play().catch(() => {});
+        else v.pause();
+      }
+    }, { threshold: 0.35 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const src = full ? (tall ? '/video/full-tall.mp4' : '/video/full.mp4') : '/video/teaser.mp4';
+  useEffect(() => {
+    const v = vid.current;
+    if (v && seen) {
+      v.muted = muted;
+      void v.play().catch(() => {});
+    }
+  }, [seen, src, muted]);
   return (
-    <div className="lp-vid">
-      {on ? (
-        <video ref={ref} src="/video/launch.mp4" poster="/video/launch.jpg" controls playsInline preload="auto" />
-      ) : (
-        <button type="button" onClick={() => { haptic('confirm'); setOn(true); }} aria-label="Play the trailer">
-          <img src="/video/launch.jpg" alt="" draggable={false} loading="lazy" />
-          <span className="lp-vid-play"><Icon name="play" size={30} /></span>
-          <span className="lp-vid-cap">Watch the trailer · 31 seconds</span>
+    <div ref={wrap} className={`lp-vid${full && tall ? ' tall' : ''}`}>
+      {seen && <video ref={vid} key={src} src={src} poster="/video/launch.jpg" autoPlay muted={muted} loop={!full} playsInline preload="auto" onEnded={() => full && setFull(false)} />}
+      {!seen && <img src="/video/launch.jpg" alt="" draggable={false} />}
+      <button type="button" className="lp-vid-sound" aria-label={muted ? 'Turn the sound on' : 'Turn the sound off'} onClick={() => { haptic('tap'); setMuted((m) => !m); }}>
+        <Icon name={muted ? 'soundOff' : 'sound'} size={26} />
+        <span>{muted ? 'Sound on' : 'Sound off'}</span>
+      </button>
+      {!full && (
+        <button type="button" className="lp-vid-more" onClick={() => { haptic('confirm'); setFull(true); setMuted(false); }}>
+          Watch the full trailer
         </button>
       )}
     </div>
