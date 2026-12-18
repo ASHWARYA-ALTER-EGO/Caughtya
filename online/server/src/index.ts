@@ -245,6 +245,34 @@ export function createApp(dataDir = dataDirDefault()) {
         },
       }),
     );
+    // An invite link pasted into WhatsApp, iMessage or Discord shows "Join my game" and the room's name,
+    // with its own picture; every other page shows the game's poster.
+    const escapeAttr = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const fillShareTags = (html: string, path: string) => {
+      let title = 'Caughtya: one of you is Mr. X';
+      let desc = 'A hidden-movement chase across London for 2 to 12 players, each on their own phone. Free in the browser, no sign-up.';
+      let image = '/og.jpg?v=5';
+      let alt = 'Caughtya: the London map at night, with Mr. X last seen';
+      let own = '/';
+      const m = /^\/join\/([A-Za-z0-9]{4,8})\/?$/.exec(path);
+      if (m) {
+        const room = rooms.get(m[1]);
+        title = 'Join my game of Caughtya';
+        image = '/og-invite.jpg?v=1';
+        alt = 'Join my game: an invitation to a chase across London';
+        own = `/join/${m[1].toUpperCase()}`;
+        if (room && !room.game) {
+          const people = [...room.players.values()].filter((p) => !p.bot).length;
+          desc = `${room.name}. ${people === 1 ? 'One player is' : `${people} players are`} waiting. Tap to take a seat, no sign-up needed.`;
+        } else desc = 'Tap to take a seat. Everyone plays on their own phone, no sign-up needed.';
+      }
+      return html
+        .replaceAll('__OG_TITLE__', escapeAttr(title))
+        .replaceAll('__OG_DESC__', escapeAttr(desc))
+        .replaceAll('__OG_IMAGE__', escapeAttr(image))
+        .replaceAll('__OG_ALT__', escapeAttr(alt))
+        .replaceAll('__OG_PATH__', escapeAttr(own));
+    };
     // The page is served with our own address filled into the share-card tags, so a link pasted into WhatsApp shows the game's picture.
     const indexHtml = readFileSync(join(CLIENT_DIST, 'index.html'), 'utf8');
     app.get('*', (req, res) => {
@@ -253,7 +281,7 @@ export function createApp(dataDir = dataDirDefault()) {
       const proto = String(req.headers['x-forwarded-proto'] ?? req.protocol ?? 'https').split(',')[0];
       const base = own ?? (/^[a-z0-9.-]+(:\d+)?$/i.test(host) && /^https?$/.test(proto) ? `${proto}://${host}` : '');
       res.setHeader('Cache-Control', 'no-cache');
-      res.type('html').send(indexHtml.replaceAll('__BASE__', base));
+      res.type('html').send(fillShareTags(indexHtml, req.path).replaceAll('__BASE__', base));
     });
   } else {
     app.get('/', (_req, res) => res.type('text').send('Caughtya server is running. Start the client (npm run dev -w client) or build it.'));
@@ -383,12 +411,6 @@ export function createApp(dataDir = dataDirDefault()) {
      * with strangers should have a name that follows them, so a troll cannot come straight back under a
      * new nickname. Returns the account, or the reason to refuse.
      */
-    const publicSeat = (token: unknown): { ok: true; account: ReturnType<Accounts['session']> } | { ok: false; error: string } => {
-      const account = accounts.session(token);
-      if (!account) return { ok: false, error: 'Public rooms need a player card. Make one in a moment, it is free and needs no email.' };
-      return { ok: true, account };
-    };
-
     /** Copies the account's level and outfit onto the seat, so every screen draws the same thing. */
     const dressSeat = (room: Room, playerId: string, token: unknown) => {
       const account = accounts.session(token);
@@ -433,11 +455,8 @@ export function createApp(dataDir = dataDirDefault()) {
       guarded(async (p: { roomName?: string; name: string; avatar?: string; color?: string; mapId?: unknown; rules?: unknown; isPublic?: boolean; captcha?: string }) => {
         const ip = socket.data.ip;
         if (!createLimit.take(ip)) return fail('You have made a lot of rooms. Please wait a little before making another.');
+        // Guests may open public games too: a player card is offered after a game, never demanded before one.
         const isPublic = p?.isPublic === true;
-        if (isPublic) {
-          const seat = publicSeat((p as { accountToken?: string })?.accountToken);
-          if (!seat.ok) return fail(seat.error);
-        }
         if (isPublic && !(await verifyCaptcha(p?.captcha, ip))) return fail('Please complete the check to make a public room.');
         const made = rooms.createOnline(p?.roomName, p?.name, p?.avatar, p?.color, p?.mapId, p?.rules, isPublic);
         if (!made.ok) return fail(made.error);
@@ -454,8 +473,7 @@ export function createApp(dataDir = dataDirDefault()) {
       guarded(async (p: { name: string; avatar?: string; color?: string; captcha?: string; accountToken?: string; code?: string }) => {
         const ip = socket.data.ip;
         if (!joinLimit.take(ip)) return fail('Too many tries. Please wait a few minutes.');
-        const seat = publicSeat(p?.accountToken);
-        if (!seat.ok) return fail(seat.error);
+        // No player card needed: strangers try the game first and save their progress afterwards.
         // A code means they picked a room from the list rather than taking whatever is fullest.
         const picked = typeof p?.code === 'string' ? rooms.get(p.code) : undefined;
         if (typeof p?.code === 'string' && (!picked || !picked.isPublic || picked.game)) return fail('That game has already started or is gone. Pick another.');
@@ -476,6 +494,7 @@ export function createApp(dataDir = dataDirDefault()) {
         if (!(await verifyCaptcha(p?.captcha, ip))) return fail('Please complete the check first.');
         const made = rooms.createOnline(`${String(p?.name ?? 'Player').slice(0, 20)}'s public game`, p?.name, p?.avatar, p?.color, undefined, undefined, true);
         if (!made.ok) return fail(made.error);
+        rooms.seedBots(made.room);
         usage.room();
         dressSeat(made.room, made.player.id, p?.accountToken);
         attach(socket, made.room, { kind: 'player', playerId: made.player.id });
@@ -585,11 +604,7 @@ export function createApp(dataDir = dataDirDefault()) {
         if (!joinLimit.take(socket.data.ip)) return fail('Too many tries. Please wait a few minutes.');
         const room = rooms.get(p.code);
         if (!room) return fail('No room with that code');
-        // A public room always needs an account; a private one takes guests as well.
-        if (room.isPublic) {
-          const seat = publicSeat(p.accountToken);
-          if (!seat.ok) return fail(seat.error);
-        }
+        // Guests are welcome in every room, public ones included.
         const r = rooms.join(room, p.name, p.avatar, p.requestedRole, p.color, p.oldToken);
         if (!r.ok) return r;
         dressSeat(room, r.player.id, p.accountToken);

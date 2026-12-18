@@ -447,7 +447,29 @@ export class RoomManager {
     return this.rooms.get(String(code ?? '').toUpperCase().trim());
   }
 
+  /**
+   * A public game that one person opened gets computer detectives straight away, so nobody waits in an
+   * empty room. Each real player who joins later takes the seat of one of them.
+   */
+  seedBots(room: Room, count = 3): void {
+    if (!room.isPublic || room.game) return;
+    for (let i = 0; i < count; i++) if (!this.makeBot(room, 'detective').ok) break;
+    this.scheduleSave(room);
+  }
+
+  /** Frees one computer seat in a lobby for a person who is joining. Returns true when one went. */
+  private yieldBotSeat(room: Room): boolean {
+    if (room.game && room.game.phase !== 'finished') return false;
+    const bots = [...room.players.values()].filter((p) => p.bot).sort((a, b) => b.joinedAt - a.joinedAt);
+    const gone = bots.find((b) => b.role !== 'mrx') ?? bots[0];
+    if (!gone) return false;
+    room.players.delete(gone.id);
+    return true;
+  }
+
   join(room: Room, name: unknown, avatar: unknown, requestedRole: unknown, color?: unknown, oldToken?: unknown): { ok: true; player: Player } | { ok: false; error: string } {
+    // In a public lobby a real person always beats a computer detective to the seat.
+    if (room.isPublic && !room.game) this.yieldBotSeat(room);
     if (room.players.size >= (room.isPublic ? PUBLIC_MAX : MAX_PLAYERS)) return { ok: false, error: 'This room is full' };
     const cleanName = sanitizeName(name, `Player ${room.players.size + 1}`);
     if (isRudeName(cleanName)) return { ok: false, error: 'Please pick a friendlier name.' };
