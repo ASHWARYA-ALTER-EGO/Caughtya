@@ -154,8 +154,8 @@ export default function Quick() {
             {rooms?.length === 0 && (
               <motion.div key="none" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="pl-empty">
                 <img src="/art/s/taxi.webp" alt="" draggable={false} />
-                <b>It is quiet in the lobby</b>
-                <span>Open a game and your room shows up here for everyone.</span>
+                <b>Be the first in</b>
+                <span>Open a game now. Computer detectives keep it moving until real players join.</span>
               </motion.div>
             )}
             {rooms?.map((r, i) => (
