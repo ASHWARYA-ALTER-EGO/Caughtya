@@ -43,23 +43,31 @@ const call = <T>(s: Socket, ev: string, p: unknown) =>
 
 type Reply = { ok: boolean; error?: string; code?: string };
 
-describe('public rooms need a player card', () => {
-  it('refuses quick play with no account, and says why', async () => {
+type View = { room: { players: Array<{ id: string; name: string; bot?: boolean; look?: unknown }> } };
+const nextView = (s: Socket) => new Promise<View>((r) => s.once('view', (v: View) => r(v)));
+
+describe('public rooms welcome guests', () => {
+  it('lets a guest start a public game in one call, with computer detectives already seated', async () => {
     const s = sock();
     await ready(s);
-    const r = await call<Reply>(s, 'quick:play', { name: 'Sneaky' });
-    expect(r.ok).toBe(false);
-    expect(r.error).toMatch(/player card/i);
+    const seen = nextView(s);
+    const r = await call<Reply>(s, 'quick:play', { name: 'Guesty' });
+    expect(r.ok).toBe(true);
+    const v = await seen;
+    expect(v.room.players.filter((p) => p.bot).length).toBe(3);
+    expect(v.room.players.filter((p) => !p.bot).map((p) => p.name)).toEqual(['Guesty']);
     s.close();
   });
 
-  it('refuses a forged or expired account token', async () => {
+  it('treats a forged account token as a guest, with no level or outfit', async () => {
     const s = sock();
     await ready(s);
-    for (const bad of ['', 'x'.repeat(40), `${token}tampered`]) {
-      const r = await call<Reply>(s, 'quick:play', { name: 'Sneaky', accountToken: bad });
-      expect(r.ok).toBe(false);
-    }
+    const seen = nextView(s);
+    const r = await call<Reply>(s, 'quick:play', { name: 'Forger', accountToken: `${token}tampered` });
+    expect(r.ok).toBe(true);
+    const v = await seen;
+    const me = v.room.players.find((p) => p.name === 'Forger');
+    expect(me?.look).toBeUndefined();
     s.close();
   });
 
@@ -72,12 +80,11 @@ describe('public rooms need a player card', () => {
     a.close();
   });
 
-  it('refuses making a public room by hand without an account', async () => {
+  it('lets a guest make a public room by hand', async () => {
     const s = sock();
     await ready(s);
-    const r = await call<Reply>(s, 'online:create', { roomName: 'Open to all', name: 'Sneaky', isPublic: true });
-    expect(r.ok).toBe(false);
-    expect(r.error).toMatch(/player card/i);
+    const r = await call<Reply>(s, 'online:create', { roomName: 'Open to all', name: 'Opener', isPublic: true });
+    expect(r.ok).toBe(true);
     s.close();
   });
 
@@ -94,18 +101,34 @@ describe('public rooms need a player card', () => {
     friend.close();
   });
 
-  it('refuses joining a public room by code without an account', async () => {
+  it('gives a person who joins by code the seat of a computer detective', async () => {
     const owner = sock();
     await ready(owner);
-    const made = await call<Reply>(owner, 'quick:play', { name: 'Publicplayer', accountToken: token });
+    const made = await call<Reply>(owner, 'online:create', { roomName: 'Seeded', name: 'Owner', isPublic: true });
     expect(made.ok).toBe(true);
-    const sneak = sock();
-    await ready(sneak);
-    const joined = await call<Reply>(sneak, 'player:join', { code: made.code, name: 'Sneaky' });
-    expect(joined.ok).toBe(false);
-    expect(joined.error).toMatch(/player card/i);
+    const friend = sock();
+    await ready(friend);
+    const joined = await call<Reply>(friend, 'player:join', { code: made.code, name: 'Newcomer' });
+    expect(joined.ok).toBe(true);
     owner.close();
-    sneak.close();
+    friend.close();
+  });
+
+  it('hands a computer seat to the next stranger who taps Play now', async () => {
+    const a = sock();
+    await ready(a);
+    const first = await call<Reply>(a, 'quick:play', { name: 'Firstin' });
+    expect(first.ok).toBe(true);
+    const b = sock();
+    await ready(b);
+    const seen = nextView(b);
+    const second = await call<Reply>(b, 'quick:play', { name: 'Secondin', code: first.code });
+    expect(second.ok).toBe(true);
+    const v = await seen;
+    expect(v.room.players.filter((p) => p.bot).length).toBe(2);
+    expect(v.room.players.filter((p) => !p.bot).length).toBe(2);
+    a.close();
+    b.close();
   });
 
   it('refuses a room code that is not a public room', async () => {
