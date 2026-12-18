@@ -207,8 +207,8 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
           <>
             {!finished && <ReadyBar view={view} meId={meId} />}
             {isHost && !finished && <div className="panel p-3 text-left"><HostControls view={view} meId={meId} part="start" /></div>}
-            <PlayerList view={view} meId={meId} isHost={isHost} />
             {isHost && !finished && <RolesCard view={view} />}
+            <PlayerList view={view} meId={meId} isHost={isHost} />
             <SettingsLine view={view} />
             {!finished && me.approved && <p className="px-1 text-center text-xs text-slate">Wait for <b className="text-ivory">Your turn</b>, tap a glowing station, pick a ticket, then press Confirm.</p>}
             {!isHost && !finished && !view.room.hostConnected && <p className="text-center text-xs font-semibold text-slate">The host seems to be away. If they do not come back, the room passes to another player.</p>}
@@ -344,9 +344,18 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
       }
       else if (e.type === 'game_over') {
         const win = (e.winner === 'mrx') === isX;
-        if (win) sfx.win();
-        else sfx.lose();
-        haptic(win ? 'win' : 'lose');
+        const stinger = () => (win ? sfx.win() : sfx.lose());
+        if (e.winner === 'detectives') {
+          sfx.caught();
+          haptic('lose');
+          setTimeout(() => {
+            stinger();
+            haptic(win ? 'win' : 'lose');
+          }, 1100);
+        } else {
+          stinger();
+          haptic(win ? 'win' : 'lose');
+        }
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -411,9 +420,17 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
   useEffect(() => {
     if (!myTurn || plan || tab !== 'map') return;
     // Twice: once the sheet has slid in, and again after layout and overlays have fully settled.
-    const t1 = setTimeout(frameOptions, 450);
-    const t2 = setTimeout(frameOptions, 1500);
+    // A hand on the map always wins: once the player has touched it, the automatic framing stops for this turn
+    // instead of snapping the map back mid-drag (which felt like the map was locked).
+    let touched = false;
+    const onTouch = () => {
+      touched = true;
+    };
+    window.addEventListener('pointerdown', onTouch, true);
+    const t1 = setTimeout(() => !touched && frameOptions(), 450);
+    const t2 = setTimeout(() => !touched && frameOptions(), 1500);
     return () => {
+      window.removeEventListener('pointerdown', onTouch, true);
       clearTimeout(t1);
       clearTimeout(t2);
     };
@@ -878,7 +895,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
           Wide screens have the room for what a phone has to hide behind tabs, so it all sits beside the map:
           the tickets, who is where, and the detectives' talk (or Mr. X's own notes).
         */}
-        <aside className="hidden w-[17rem] shrink-0 flex-col gap-4 overflow-y-auto border-l border-line bg-night-2/95 p-3 scrollbar-thin xl:flex" aria-label="Tickets and team">
+        <aside className="hidden w-[17rem] shrink-0 flex-col gap-4 overflow-y-auto border-l border-line bg-night-2/95 p-3 scrollbar-thin lg:flex" aria-label="Tickets and team">
           {myTickets && (
             <section>
               <div className="eyebrow">Your tickets</div>
@@ -924,6 +941,10 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
               />
             </section>
           )}
+          <section className="flex max-h-[18rem] min-h-[10rem] shrink-0 flex-col overflow-y-auto rounded-lg border border-line p-2" aria-label="Room chat">
+            <div className="eyebrow mb-1">Room chat</div>
+            <RoomChat view={view} meId={meId} />
+          </section>
         </aside>
       </main>
 

@@ -404,7 +404,7 @@ export function RolesCard({ view }: { view: ClientView }) {
     if (!r.ok) toast('error', r.error);
     return r;
   };
-  if (humans.length < 2) return null;
+  if (humans.length < 1) return null;
   const choose = async (id: string) => {
     await act({ type: 'assignRole', playerId: id, role: 'mrx' });
     for (const p of humans) if (p.id !== id) await act({ type: 'assignRole', playerId: p.id, role: 'detective' });

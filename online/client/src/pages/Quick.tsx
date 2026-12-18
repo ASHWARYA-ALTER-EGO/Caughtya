@@ -121,7 +121,7 @@ export default function Quick() {
           </FrameRing>
           <div className="min-w-0 flex-1">
             <b className="block truncate">{account.display}</b>
-            <small>Level {account.level} · this is the name others see</small>
+            <small>Level {account.level}</small>
           </div>
           <Link to="/account">Change</Link>
         </section>
@@ -146,7 +146,7 @@ export default function Quick() {
               <motion.div key="none" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="pl-empty">
                 <img src="/art/s/taxi.webp" alt="" draggable={false} />
                 <b>It is quiet in the lobby</b>
-                <span>Open a game and your room shows up here for everyone. Evenings are usually busy.</span>
+                <span>Open a game and your room shows up here for everyone.</span>
               </motion.div>
             )}
             {rooms?.map((r, i) => (

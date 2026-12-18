@@ -71,7 +71,7 @@ export function audioReady(): boolean {
   return !!ctx && ctx.state === 'running';
 }
 
-const CLIP_NAMES = ['taxi', 'bus', 'underground', 'ferry', 'turn', 'reveal', 'win', 'lose', 'confirm', 'select', 'join', 'tick', 'warn', 'hidden', 'click', 'error', 'role'];
+const CLIP_NAMES = ['taxi', 'bus', 'underground', 'ferry', 'turn', 'reveal', 'win', 'lose', 'caught', 'confirm', 'select', 'join', 'tick', 'warn', 'hidden', 'click', 'error', 'role'];
 // --- recorded sounds live in client/public/sfx; replace any of them with your own file of the same name
 const samples: Partial<Record<string, AudioBuffer>> = {};
 let samplesLoading: Promise<void> | null = null;
@@ -246,6 +246,17 @@ export const sfx = {
   join: clip('join', () => {
     tone(740, 0.08, 'sine', 0.05);
     tone(988, 0.14, 'sine', 0.05, 0.09);
+  }),
+  /** The arrest: a rising police whoop, a metal handcuff clack and a low thud as the hand lands on Mr. X. */
+  caught: clip('caught', () => {
+    tone(620, 0.16, 'sawtooth', 0.05);
+    tone(880, 0.18, 'sawtooth', 0.05, 0.16);
+    tone(620, 0.16, 'sawtooth', 0.05, 0.34);
+    tone(880, 0.2, 'sawtooth', 0.05, 0.5);
+    noise(0.05, 0.72, 0.22, 4200, 6200, 2, 'highpass');
+    noise(0.07, 0.8, 0.2, 3000, 5200, 3, 'bandpass');
+    tone(70, 0.5, 'sine', 0.2, 0.72);
+    tone(52, 0.7, 'sine', 0.16, 0.78);
   }),
   win: clip('win', () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.35, 'triangle', 0.07, i * 0.13))),
   lose: clip('lose', () => [392, 349, 311, 262].forEach((f, i) => tone(f, 0.4, 'sawtooth', 0.04, i * 0.18))),

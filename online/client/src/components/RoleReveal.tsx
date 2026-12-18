@@ -106,20 +106,41 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, onDone }: { is
 
       <div className="relative mt-8" style={{ perspective: 1100 }}>
         {/* The card falls in from above and settles with a small overshoot, like it was dealt. */}
-        <motion.div initial={{ y: -520, rotate: -9, opacity: 0 }} animate={{ y: 0, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 150, damping: 15, mass: 1.1, delay: 0.1 }}>
-          <motion.button
-            type="button"
-            data-sfx="none"
-            className="relative block h-80 w-56 select-none"
-            style={{ touchAction: 'none', transformStyle: 'preserve-3d' }}
+        {/* The flat outer layer takes the touch and never moves, so the card turning over cannot make the finger "leave" it. */}
+        <motion.div
+          initial={{ y: -520, rotate: -9, opacity: 0 }}
+          animate={{ y: 0, rotate: 0, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 150, damping: 15, mass: 1.1, delay: 0.1 }}
+          role="button"
+          tabIndex={0}
+          data-sfx="none"
+          aria-label="Press and hold to see your role"
+          style={{ touchAction: 'none', WebkitTouchCallout: 'none', userSelect: 'none', cursor: 'pointer' }}
+          onPointerDown={(e) => {
+            try {
+              (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+            } catch {
+              /* older browsers */
+            }
+            if (!holding) press();
+          }}
+          onPointerUp={release}
+          onPointerCancel={release}
+          onLostPointerCapture={release}
+          onKeyDown={(e) => {
+            if ((e.key === ' ' || e.key === 'Enter') && !holding) {
+              e.preventDefault();
+              press();
+            }
+          }}
+          onKeyUp={release}
+          onContextMenu={(e) => e.preventDefault()}
+        >
+          <motion.div
+            className="pointer-events-none relative block h-80 w-56 select-none"
+            style={{ transformStyle: 'preserve-3d' }}
             animate={{ rotateY: holding ? 180 : 0, scale: holding ? 1.06 : 1 }}
             transition={{ type: 'spring', stiffness: 170, damping: 17 }}
-            onPointerDown={press}
-            onPointerUp={release}
-            onPointerLeave={release}
-            onPointerCancel={release}
-            onContextMenu={(e) => e.preventDefault()}
-            aria-label="Press and hold to see your role"
           >
             {/* The glow behind the card breathes in time with the heartbeat while it is held. */}
             <motion.span
@@ -162,7 +183,7 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, onDone }: { is
                 </>
               )}
             </span>
-          </motion.button>
+          </motion.div>
         </motion.div>
       </div>
 
