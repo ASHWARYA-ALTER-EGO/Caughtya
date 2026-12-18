@@ -147,3 +147,26 @@ img { -webkit-user-drag: none; user-select: none; }
 .sheet, [data-sheet], .modal { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 @supports (-webkit-touch-callout: none) { .pl, .about, .lp { min-height: -webkit-fill-available; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+
+/* ---------- Showpiece frames ---------- */
+@keyframes ring-hue { to { filter: hue-rotate(360deg); } }
+@keyframes ring-flick { 0%,100% { box-shadow: 0 0 18px #ff5a00; } 50% { box-shadow: 0 0 28px #ffb400; } }
+@keyframes ring-glitch { 0%,92%,100% { translate: 0 0; } 94% { translate: 2px -1px; } 97% { translate: -2px 1px; } }
+@keyframes ring-twinkle { 0%,100% { box-shadow: 0 0 0 2px #b06bff, 0 0 14px #6a47d6, inset 0 0 8px #b06bff; } 50% { box-shadow: 0 0 0 2px #fff, 0 0 26px #9b6bff, inset 0 0 12px #fff; } }
+.ring-frame_aurora { animation: ring-hue 6s linear infinite; }
+.ring-frame_inferno { animation: ring-flick 1.2s ease-in-out infinite; }
+.ring-frame_glitch { animation: ring-glitch 3s steps(1) infinite; }
+.ring-frame_galaxy { animation: ring-twinkle 2.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .ring-spin { animation: none !important; } }
+
+/* ---------- Rarity ---------- */
+.rar { display:inline-block; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:800; letter-spacing:.04em; }
+.rar-common { background:#ffffff1f; color:#e8e1cc; }
+.rar-rare { background:#2f7dd6; color:#fff; }
+.rar-epic { background:linear-gradient(90deg,#8e44ff,#d64bff); color:#fff; }
+.rar-legendary { background:linear-gradient(90deg,#ffb400,#ffe27a,#ffb400); background-size:200% 100%; color:#2a1c00; animation: rar-shine 2.4s linear infinite; }
+@keyframes rar-shine { to { background-position:-200% 0; } }
+.confetti { position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:96; }
+.confetti i { position:absolute; top:-12px; width:9px; height:14px; border-radius:2px; animation: confetti-fall linear forwards; }
+@keyframes confetti-fall { to { transform: translate3d(var(--dx), 110vh, 0) rotate(var(--rot)); opacity:.9; } }
+@media (prefers-reduced-motion: reduce) { .confetti { display:none; } }

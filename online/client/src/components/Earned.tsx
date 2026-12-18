@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { ACHIEVEMENT_BY_ID, levelProgress, UNLOCK_BY_ID } from '@sy/shared';
+import { ACHIEVEMENT_BY_ID, levelProgress, rarityOf, UNLOCK_BY_ID } from '@sy/shared';
+import { FrameRing, HatMark } from './Unlockables';
 import { getSocket } from '../socket';
 import { useAccount } from '../lib/account';
 import { Icon } from './icons';
@@ -34,13 +35,33 @@ export function Earned() {
     };
   }, [refresh]);
 
+  const confetti = useMemo(
+    () =>
+      Array.from({ length: 46 }, (_, i) => ({
+        left: Math.round(Math.random() * 100),
+        delay: Math.random() * 0.6,
+        dur: 2.2 + Math.random() * 1.8,
+        dx: Math.round(Math.random() * 160 - 80),
+        rot: Math.round(Math.random() * 900 - 450),
+        color: ['#f2c230', '#43d17a', '#ffffff', '#ff6b6b', '#6bc2ff'][i % 5],
+      })),
+    [earn],
+  );
   if (!earn) return null;
+  const big = earn.levelUp || earn.newUnlocks.length > 0 || (earn.newAchievements?.length ?? 0) > 0;
   const unlocks = earn.newUnlocks.map((id) => UNLOCK_BY_ID.get(id)).filter((u): u is NonNullable<typeof u> => !!u);
   const bar = levelProgress(earn.total);
   const achievements = (earn.newAchievements ?? []).map((id) => ACHIEVEMENT_BY_ID.get(id)).filter((a): a is NonNullable<typeof a> => !!a);
 
   return (
     <AnimatePresence>
+      {big && (
+        <div className="confetti" aria-hidden key="confetti">
+          {confetti.map((c, i) => (
+            <i key={i} style={{ left: `${c.left}%`, background: c.color, animationDuration: `${c.dur}s`, animationDelay: `${c.delay}s`, ['--dx' as string]: `${c.dx}px`, ['--rot' as string]: `${c.rot}deg` }} />
+          ))}
+        </div>
+      )}
       <motion.div
         key="earned"
         initial={{ opacity: 0, y: 20, scale: 0.95 }}
@@ -112,9 +133,12 @@ export function Earned() {
             <ul className="mt-1.5 grid gap-1.5">
               {achievements.map((a, i) => (
                 <motion.li key={a.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.3 + i * 0.1, type: 'spring', stiffness: 400, damping: 22 }} className="flex items-center gap-2 rounded-lg border border-brass/60 bg-brass/10 px-2.5 py-1.5">
-                  <span aria-hidden>🏆</span>
+                  <Icon name="badge" size={18} className="shrink-0 text-brass-2" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold">{a.name}</span>
+                    <span className="flex items-center gap-2 text-sm font-bold">
+                      {a.name}
+                      <span className={`rar rar-${rarityOf(a)}`}>{rarityOf(a)}</span>
+                    </span>
                     <span className="block text-xs text-slate">{a.how}</span>
                   </span>
                   <span className="font-mono text-xs font-bold text-brass-2">+{a.xp}</span>
@@ -136,7 +160,7 @@ export function Earned() {
                   transition={{ delay: 0.35 + i * 0.09, type: 'spring', stiffness: 420, damping: 28 }}
                   className="flex items-center gap-2 border-2 border-brass/60 bg-brass/10 px-2.5 py-1.5"
                 >
-                  <Icon name="badge" size={16} className="text-brass-2" />
+                  {u.kind === 'hat' ? <HatMark hat={u.id} size={30} /> : u.kind === 'frame' ? <FrameRing frame={u.id} size={34}><span /></FrameRing> : <Icon name="badge" size={18} className="text-brass-2" />}
                   <span className="text-sm font-bold">{u.name}</span>
                   <span className="ml-auto text-[10px] font-extrabold uppercase tracking-wider text-slate">{u.kind}</span>
                 </motion.li>

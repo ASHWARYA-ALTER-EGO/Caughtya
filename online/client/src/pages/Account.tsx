@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ACHIEVEMENTS, DEEDS, UNLOCKS, levelProgress, unlockProgress, type Unlock, type UnlockKind } from '@sy/shared';
+import { ACHIEVEMENTS, rarityOf, DEEDS, UNLOCKS, levelProgress, unlockProgress, type Unlock, type UnlockKind } from '@sy/shared';
 import { call, useAccount, useNameFree } from '../lib/account';
 import { PopBackdrop } from '../components/Pop';
 import { Spinner } from '../components/ui';
@@ -460,7 +460,7 @@ function Achievements() {
             <li key={a.id} className={`rounded-xl border px-3 py-2 ${ok ? 'border-brass/60 bg-brass/10' : 'border-line bg-black/10 opacity-80'}`}>
               <div className="flex items-center gap-2">
                 <span aria-hidden>{ok ? '🏆' : '🔒'}</span>
-                <span className="flex-1 text-sm font-bold">{a.name}</span>
+                <span className="flex flex-1 items-center gap-2 text-sm font-bold">{a.name}<span className={`rar rar-${rarityOf(a)}`}>{rarityOf(a)}</span></span>
                 <span className="font-mono text-xs text-brass-2">+{a.xp} xp</span>
               </div>
               <div className="mt-0.5 text-xs text-slate">{a.how}</div>

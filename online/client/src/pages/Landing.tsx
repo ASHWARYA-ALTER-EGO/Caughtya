@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
 import { SupportButton } from '../components/SupportButton';
-import { hapticPulse } from '../lib/haptics';
+import { haptic, hapticPulse } from '../lib/haptics';
 import { unlockBooth } from '../lib/secret';
 import { ComfortButton } from '../components/Comfort';
 import { levelFromXp } from '@sy/shared';
@@ -174,27 +174,34 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="lp-tiles" aria-label="Game features">
-          {[
-            ['users', '2 – 12 Players', 'One team, one fugitive'],
-            ['locate', 'London Map', 'A real city, your playground'],
-            ['eye', 'Hidden Movement', 'Outthink, outrun and catch'],
-            ['map', 'Illustrated Map', 'Hand-drawn London'],
-          ].map(([ic, t, d]) => (
-            <div key={t} className="lp-tile">
-              <Icon name={ic as 'users'} size={28} />
-              <b>{t}</b>
-              <small>{d}</small>
-            </div>
-          ))}
+        <section className="lp-video" aria-label="Watch the trailer">
+          <LaunchVideo />
+        </section>
+
+        <section className="lp-rewards" aria-label="Level up as you play">
+          <div className="lp-rw-copy">
+            <h2>Every game levels you up</h2>
+            <p>Earn frames, hats and titles that nobody can buy. Some take one night. Some take a year.</p>
+          </div>
+          <div className="lp-rw-shelf" aria-hidden>
+            {['frame_aurora', 'frame_inferno', 'frame_galaxy', 'frame_glitch', 'frame_phantom'].map((f, i) => (
+              <span key={f} style={{ animationDelay: `${-i * 0.7}s` }}>
+                <FrameRing frame={f} size={64}>
+                  <HatMark hat={['hat_crown', 'hat_fedora', 'hat_tophat', 'hat_deerstalker', 'hat_royal'][i]} size={36} />
+                </FrameRing>
+              </span>
+            ))}
+          </div>
         </section>
 
         <section className="lp-more">
           <Link to="/quick" className="lp-row">
-            <Icon name="users" size={22} /> Quick play: join players from anywhere
+            <Icon name="users" size={22} />
+            <span><b>Play now</b>Join a public game</span>
           </Link>
           <Link to="/learn" className="lp-row">
-            <Icon name="detective" size={22} /> Learn to play: practise against the computer
+            <Icon name="detective" size={22} />
+            <span><b>Learn</b>Practise against the computer</span>
           </Link>
           <PlayerCardLink />
         </section>
@@ -251,5 +258,27 @@ function PlayerCardLink() {
         </>
       )}
     </Link>
+  );
+}
+
+/** The trailer. Nothing downloads until it is tapped, so the home page stays light. */
+function LaunchVideo() {
+  const [on, setOn] = useState(false);
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (on) void ref.current?.play().catch(() => {});
+  }, [on]);
+  return (
+    <div className="lp-vid">
+      {on ? (
+        <video ref={ref} src="/video/launch.mp4" poster="/video/launch.jpg" controls playsInline preload="auto" />
+      ) : (
+        <button type="button" onClick={() => { haptic('confirm'); setOn(true); }} aria-label="Play the trailer">
+          <img src="/video/launch.jpg" alt="" draggable={false} loading="lazy" />
+          <span className="lp-vid-play"><Icon name="play" size={30} /></span>
+          <span className="lp-vid-cap">Watch the trailer · 31 seconds</span>
+        </button>
+      )}
+    </div>
   );
 }

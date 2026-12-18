@@ -170,6 +170,30 @@ export const ACHIEVEMENTS: Achievement[] = [
   A('days_30', 'Part of the furniture', 'Play on 30 different days', 'daysPlayed', 30, 300),
 ];
 
+/** How rare an achievement feels, worked out from its bonus so the two can never disagree. */
+export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
+export function rarityOf(a: Pick<Achievement, 'xp'>): Rarity {
+  return a.xp >= 250 ? 'legendary' : a.xp >= 120 ? 'epic' : a.xp >= 50 ? 'rare' : 'common';
+}
+
+ACHIEVEMENTS.push(
+  A('ghost_25', 'Ghost in the fog', 'Win 25 games as Mr. X', 'mrxWins', 25, 200),
+  A('no_escape', 'No escape', 'Make 25 arrests', 'captures', 25, 200),
+  A('razor', 'Razor\'s edge', 'Slip past a detective right next to you 10 times', 'closeCalls', 10, 150),
+  A('double_25', 'Double trouble', 'Use 25 double moves', 'doubleMoves', 25, 120),
+  A('blackout_50', 'Total blackout', 'Use 50 black tickets', 'blackTickets', 50, 200),
+  A('long_15', 'The long game', 'Play 15 long chases', 'longGames', 15, 200),
+  A('lightning', 'Lightning arrest', 'Make 10 quick arrests', 'quickCatches', 10, 180),
+  A('last_breath', 'Last breath', 'Make 10 arrests in the final rounds', 'lateCatches', 10, 220),
+  A('crowd_10', 'Packed house', 'Play 10 games with 5 or more real players', 'fullTable', 10, 200),
+  A('citizen', 'Citizen of London', 'Play with 50 different people', 'friendsPlayed', 50, 300),
+  A('tube_200', 'Underground royalty', 'Ride the underground 200 times', 'tubeRides', 200, 150),
+  A('street_1000', 'A thousand streets', 'Make 1000 moves', 'moves', 1000, 250),
+  A('days_60', 'Resident legend', 'Play on 60 different days', 'daysPlayed', 60, 500),
+  A('hall_250', 'Hall of fame', 'Finish 250 games', 'games', 250, 600),
+  A('untouchable', 'Untouchable', 'Win 100 games', 'wins', 100, 500),
+);
+
 export const ACHIEVEMENT_BY_ID = new Map(ACHIEVEMENTS.map((a) => [a.id, a]));
 
 /** Achievements whose goal is met by these deeds. */
@@ -197,6 +221,21 @@ export const UNLOCKS: Unlock[] = [
   { id: 'hat_platinum', kind: 'hat', name: 'Platinum', how: 'Reach level 40', level: 40, value: '#e6ecf2' },
   { id: 'hat_crimson', kind: 'hat', name: 'Crimson', how: 'Win 25 games', deed: 'wins', need: 25, value: '#b3122e' },
   { id: 'hat_fog', kind: 'hat', name: 'Fog grey', how: 'Use 25 black tickets', deed: 'blackTickets', need: 25, value: '#8a949e' },
+
+  // Showpieces: each one looks like nothing else, so earning it is worth showing off.
+  { id: 'hat_deerstalker', kind: 'hat', name: 'Deerstalker', how: 'Make 5 arrests', deed: 'captures', need: 5, value: '#9a7b4f' },
+  { id: 'hat_fedora', kind: 'hat', name: 'Noir fedora', how: 'Win 10 games as Mr. X', deed: 'mrxWins', need: 10, value: '#2b2b33' },
+  { id: 'hat_tophat', kind: 'hat', name: 'Top hat', how: 'Reach level 28', level: 28, value: '#16161d' },
+  { id: 'hat_crown', kind: 'hat', name: 'Crown of London', how: 'Reach level 50', level: 50, value: '#ffd24a' },
+  { id: 'frame_aurora', kind: 'frame', name: 'Aurora', how: 'Reach level 20', level: 20 },
+  { id: 'frame_glitch', kind: 'frame', name: 'Glitch', how: 'Slip past a detective right next to you 10 times', deed: 'closeCalls', need: 10 },
+  { id: 'frame_galaxy', kind: 'frame', name: 'Galaxy', how: 'Finish 100 games', deed: 'games', need: 100 },
+  { id: 'frame_phantom', kind: 'frame', name: 'Phantom', how: 'Win 25 games as Mr. X', deed: 'mrxWins', need: 25 },
+  { id: 'frame_inferno', kind: 'frame', name: 'Inferno', how: 'Win 50 games', deed: 'wins', need: 50 },
+  { id: 'title_nemesis', kind: 'title', name: 'Mr. X\'s nemesis', how: 'Make 25 arrests', deed: 'captures', need: 25 },
+  { id: 'title_phantom', kind: 'title', name: 'Phantom of the Thames', how: 'Win 25 games as Mr. X', deed: 'mrxWins', need: 25 },
+  { id: 'title_untouchable', kind: 'title', name: 'The Untouchable', how: 'Win 100 games', deed: 'wins', need: 100 },
+  { id: 'title_legend', kind: 'title', name: 'Living legend', how: 'Reach level 45', level: 45 },
 
   // Frames: the ring drawn around your photo or badge.
   { id: 'frame_none', kind: 'frame', name: 'No frame', how: 'You start with this one' },

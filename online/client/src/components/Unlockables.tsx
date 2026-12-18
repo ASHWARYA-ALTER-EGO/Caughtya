@@ -24,11 +24,27 @@ export function HatMark({ hat, size = 32, title }: { hat: string; size?: number;
       <path d="M12 24h24v4H12z" fill="#11100f" opacity="0.55" />
       <path d="M15 14c2.6-3 6-4.4 9-4.4" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.4" fill="none" />
       {HAT_EXTRA.has(hat) && <path d="M12 21h24v2.6H12z" fill={hat === 'hat_royal' || hat === 'hat_platinum' ? '#ffd95a' : '#fff'} opacity="0.9" />}
+      {hat === 'hat_tophat' && (
+        <>
+          <rect x="13" y="3" width="22" height="26" rx="2" fill={c} stroke="#11100f" strokeWidth="2.4" />
+          <rect x="13" y="20" width="22" height="5" fill="#b3122e" stroke="#11100f" strokeWidth="1.6" />
+        </>
+      )}
+      {hat === 'hat_fedora' && <path d="M12 26c0-8 3-14 12-14s12 6 12 14" fill="none" stroke="#11100f" strokeWidth="2" opacity="0.5" />}
+      {hat === 'hat_deerstalker' && (
+        <>
+          <path d="M9 27c-3 0-5-3-4-6 3 0 5 2 5 4zM39 27c3 0 5-3 4-6-3 0-5 2-5 4z" fill={c} stroke="#11100f" strokeWidth="2" />
+          <path d="M16 14h16" stroke="#11100f" strokeWidth="1.6" opacity="0.5" />
+        </>
+      )}
+      {hat === 'hat_crown' && <path d="M10 22l4-12 6 7 4-10 4 10 6-7 4 12z" fill="#ffd24a" stroke="#11100f" strokeWidth="2.2" strokeLinejoin="round" />}
       {(hat === 'hat_royal' || hat === 'hat_platinum' || hat === 'hat_crimson') && <path d="M17 8l3-4 4 3 4-3 3 4z" fill="#ffd95a" stroke="#11100f" strokeWidth="1.6" strokeLinejoin="round" />}
       {(hat === 'hat_ember' || hat === 'hat_rose') && <path d="M34 12c4-1 5-5 3-7-1 3-4 3-5 5z" fill="#fff" stroke="#11100f" strokeWidth="1.4" opacity="0.95" />}
     </svg>
   );
 }
+
+const SPIN = new Set(['frame_aurora', 'frame_inferno', 'frame_galaxy', 'frame_glitch']);
 
 /** The ring drawn around a player's photo or badge. */
 export function FrameRing({ frame, size = 64, children }: { frame: string; size?: number; children: ReactNode }) {
@@ -47,10 +63,15 @@ export function FrameRing({ frame, size = 64, children }: { frame: string; size?
     frame_flame: { ...base, border: `${pad}px solid #ff7a1a`, background: '#fffaf0', boxShadow: '0 0 14px #ff5a00, inset 0 0 6px #ffcf5a' },
     frame_royal: { ...base, border: `${pad}px solid #6a47d6`, background: '#fffaf0', boxShadow: '0 0 0 2px #ffd95a, 0 0 16px rgba(106,71,214,0.9)' },
     frame_booth: { ...base, border: `${pad}px solid #d2232a`, background: '#fffaf0', boxShadow: '0 0 0 2px #ffd95a, 0 0 0 4px #7a1015, 0 0 16px rgba(255,217,90,0.9)' },
+    frame_aurora: { ...base, border: `${pad}px solid transparent`, background: 'linear-gradient(#fffaf0,#fffaf0) padding-box, conic-gradient(from 0deg,#3df5b0,#4aa8ff,#b06bff,#ff6bd6,#3df5b0) border-box', boxShadow: '0 0 14px rgba(120,200,255,0.6)' },
+    frame_glitch: { ...base, border: `${pad}px solid #11100f`, background: '#fffaf0', boxShadow: '-3px 0 0 #ff2d6f, 3px 0 0 #19e6ff' },
+    frame_galaxy: { ...base, border: `${pad}px solid #2a1a5e`, background: '#fffaf0', boxShadow: '0 0 0 2px #b06bff, 0 0 18px #6a47d6, inset 0 0 8px #b06bff' },
+    frame_phantom: { ...base, border: `${pad}px solid #3b4252`, background: 'radial-gradient(circle,#fffaf0 55%,#aeb8c6 100%)', boxShadow: '0 0 0 2px #11100f, 0 0 20px rgba(60,70,90,0.9)' },
+    frame_inferno: { ...base, border: `${pad}px solid transparent`, background: 'linear-gradient(#fffaf0,#fffaf0) padding-box, conic-gradient(from 0deg,#ff3b00,#ffb400,#ff3b00,#b3122e,#ff3b00) border-box', boxShadow: '0 0 18px #ff5a00' },
     frame_smoke: { ...base, border: `${pad}px solid #9aa5b1`, background: 'radial-gradient(circle, #fffaf0 60%, #c9d2da 100%)', boxShadow: '0 0 12px rgba(154,165,177,0.9)' },
   };
   return (
-    <span style={styles[frame] ?? styles.frame_none}>
+    <span className={SPIN.has(frame) ? `ring-spin ring-${frame}` : undefined} style={styles[frame] ?? styles.frame_none}>
       <span style={{ width: inner, height: inner, display: 'grid', placeItems: 'center' }}>{children}</span>
     </span>
   );
