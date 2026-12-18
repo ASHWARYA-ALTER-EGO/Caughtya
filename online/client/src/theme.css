@@ -716,8 +716,7 @@ html[data-contrast='on'] :where(.panel, .panel-dark, .btn, .input) {
   color: var(--paper);
   font-family: var(--font-display);
   font-size: 1.125rem;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
+  letter-spacing: 0.005em;
   transition: background-color 0.18s var(--ease), transform 0.12s var(--ease);
 }
 .pop-cta:hover {
@@ -734,8 +733,11 @@ html[data-contrast='on'] :where(.panel, .panel-dark, .btn, .input) {
 .pop-cta:not(:disabled):active {
   transform: scale(0.98);
 }
-.pop-cta:disabled {
-  opacity: 0.4;
+.pop-cta:disabled,
+.pop-cta.yellow:disabled {
+  background: var(--color-night-3);
+  border-color: var(--color-line-dark, rgb(238 230 212 / 0.12));
+  color: var(--fog);
   cursor: not-allowed;
 }
 .pop-cta svg {

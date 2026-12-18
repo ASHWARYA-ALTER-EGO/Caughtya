@@ -203,12 +203,12 @@ export default function Practice() {
             ['Catch Mr. X', g.phase === 'finished' && g.winner === 'detectives'],
           ] as Array<[string, boolean]>
         ).map(([l, done]) => (
-          <span key={l} className={`flex flex-1 items-center justify-center gap-1 border-2 border-ivory/70 px-1 py-1 text-xs font-black uppercase ${done ? 'bg-brass text-night' : 'text-ivory/80'}`}>
+          <span key={l} className={`flex flex-1 items-center justify-center gap-1 rounded-lg border border-line-dark px-1 py-1 text-xs font-semibold ${done ? 'bg-ivory text-night' : 'text-slate'}`}>
             {done && <Icon name="check" size={12} strokeWidth={3} />} {l}
           </span>
         ))}
       </div>
-      <div className={`flex items-center gap-3 px-3 py-3 text-lg font-extrabold leading-snug ${myTurn ? 'bg-brass text-night' : 'border-b border-line bg-night-3'}`}>
+      <div className={`flex items-center gap-3 px-3 py-3 text-lg font-extrabold leading-snug ${myTurn ? 'bg-ivory text-night' : 'border-b border-line bg-night-3'}`}>
         <Icon name={myTurn ? 'detective' : 'history'} size={28} />
         <span>{g.phase === 'finished' ? 'Game over' : tip}</span>
       </div>
@@ -296,7 +296,7 @@ export default function Practice() {
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 text-center">
               <AnimatePresence mode="wait">
                 <motion.div key={slide} initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }} transition={{ duration: 0.25 }} className="flex max-w-sm flex-col items-center">
-                  <div className="flex h-36 w-36 items-center justify-center rounded-full border-[4px] border-ivory bg-brass text-night shadow-[6px_6px_0_rgba(0,0,0,0.5)]">
+                  <div className="flex h-36 w-36 items-center justify-center rounded-full border border-line-dark bg-night-3 text-ivory">
                     {SLIDES[slide].art === 'stamps' ? (
                       <div className="flex flex-col items-center gap-1">
                         <Stamp kind="taxi" size={34} />
@@ -311,10 +311,10 @@ export default function Practice() {
                 </motion.div>
               </AnimatePresence>
             </div>
-            <div className="px-4 pb-6">
+            <div className="mx-auto w-full max-w-md px-4 pb-6">
               <div className="mb-4 flex justify-center gap-2" aria-hidden>
                 {SLIDES.map((_, i) => (
-                  <span key={i} className={`h-3 border-2 border-ivory ${i === slide ? 'w-8 bg-brass' : 'w-3'}`} />
+                  <span key={i} className={`h-2 rounded-full transition-all ${i === slide ? 'w-8 bg-ivory' : 'w-2 bg-night-4'}`} />
                 ))}
               </div>
               <div className="flex gap-3">

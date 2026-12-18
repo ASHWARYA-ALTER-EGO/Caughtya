@@ -7,14 +7,14 @@ import { Glyph, Icon, type IconName } from './icons';
 
 /** Segment colours with the ink that reads on each. */
 const SEGMENTS: Array<[string, string]> = [
-  ['#ffe500', '#11100f'],
-  ['#ff287f', '#11100f'],
-  ['#00503a', '#fff9ed'],
-  ['#1e6cff', '#fff9ed'],
-  ['#ff8a00', '#11100f'],
-  ['#fff9ed', '#11100f'],
-  ['#7b3fe4', '#fff9ed'],
-  ['#14b8a6', '#11100f'],
+  ['#eee6d4', '#0c1220'],
+  ['#223050', '#eee6d4'],
+  ['#8e9bb0', '#0c1220'],
+  ['#18223a', '#eee6d4'],
+  ['#c9bfa9', '#0c1220'],
+  ['#3a4660', '#eee6d4'],
+  ['#5b6b86', '#eee6d4'],
+  ['#2b3550', '#eee6d4'],
 ];
 
 /** Spin-the-wheel role picker: a game-show wheel that lands on the player who becomes Mr. X. */
@@ -87,13 +87,13 @@ export function Wheel({ players, onResult, onClose }: { players: PlayerPublic[];
 
         <div className={`wheel-wrap ${spinning ? 'is-spinning' : ''} ${winner ? 'is-done' : ''}`}>
           <motion.svg className="wheel-pointer" animate={pointer} width="54" height="62" viewBox="0 0 54 62" aria-hidden style={{ originX: '50%', originY: '18%' }}>
-            <path d="M6 6h42L27 58z" fill="#ff287f" stroke="#11100f" strokeWidth="5" strokeLinejoin="round" />
-            <circle cx="27" cy="16" r="6" fill="#fff9ed" stroke="#11100f" strokeWidth="3" />
+            <path d="M6 6h42L27 58z" fill="#e0483e" stroke="#0c1220" strokeWidth="5" strokeLinejoin="round" />
+            <circle cx="27" cy="16" r="6" fill="#eee6d4" stroke="#0c1220" strokeWidth="3" />
           </motion.svg>
 
           <svg className="wheel-svg" viewBox={`${-R - 34} ${-R - 34} ${2 * R + 68} ${2 * R + 68}`} role="img" aria-label="Wheel of players">
-            <circle r={R + 30} fill="#11100f" />
-            <circle r={R + 26} fill="none" stroke="#ffe500" strokeWidth={3} />
+            <circle r={R + 30} fill="#0c1220" />
+            <circle r={R + 26} fill="none" stroke="#eee6d4" strokeOpacity={0.5} strokeWidth={2} />
             {bulbs.map((b, i) => (
               <circle key={i} cx={b.x} cy={b.y} r={5.5} className={`wheel-bulb ${b.odd ? 'odd' : ''}`} />
             ))}
@@ -106,7 +106,7 @@ export function Wheel({ players, onResult, onClose }: { players: PlayerPublic[];
                 const won = winner?.i === i;
                 return (
                   <g key={p.id} className={won ? 'wheel-win' : winner ? 'wheel-lose' : ''}>
-                    <path d={arc(i)} fill={bg} stroke="#11100f" strokeWidth={4} strokeLinejoin="round" />
+                    <path d={arc(i)} fill={bg} stroke="#0c1220" strokeWidth={4} strokeLinejoin="round" />
                     <g transform={`translate(${lx} ${ly}) rotate(${(i + 0.5) * slice})`}>
                       {p.photo ? (
                         <>
@@ -114,15 +114,15 @@ export function Wheel({ players, onResult, onClose }: { players: PlayerPublic[];
                             <circle r={21} cy={-16} />
                           </clipPath>
                           <image href={p.photo} x={-21} y={-37} width={42} height={42} clipPath={`url(#wheel-face-${p.id})`} preserveAspectRatio="xMidYMid slice" />
-                          <circle r={21} cy={-16} fill="none" stroke="#11100f" strokeWidth={3} />
+                          <circle r={21} cy={-16} fill="none" stroke="#0c1220" strokeWidth={3} />
                         </>
                       ) : (
                         <>
-                          <circle r={17} cy={-14} fill="#fff9ed" stroke="#11100f" strokeWidth={3} />
-                          <Glyph name={p.avatar as IconName} x={0} y={-14} size={20} color="#11100f" strokeWidth={2.2} />
+                          <circle r={17} cy={-14} fill="#eee6d4" stroke="#0c1220" strokeWidth={3} />
+                          <Glyph name={p.avatar as IconName} x={0} y={-14} size={20} color="#0c1220" strokeWidth={2.2} />
                         </>
                       )}
-                      <text textAnchor="middle" y={20} fontFamily="'Barlow Condensed', sans-serif" fontWeight={900} fontSize={n > 8 ? 13 : 17} fill={ink} style={{ textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      <text textAnchor="middle" y={20} fontFamily="'Archivo Variable', sans-serif" fontWeight={700} fontSize={n > 8 ? 13 : 17} fill={ink} >
                         {p.name.slice(0, 11)}
                       </text>
                     </g>
@@ -132,10 +132,10 @@ export function Wheel({ players, onResult, onClose }: { players: PlayerPublic[];
               {/* pegs on the rim */}
               {players.map((_, i) => {
                 const a = ((i * slice - 90) * Math.PI) / 180;
-                return <circle key={i} cx={(R - 6) * Math.cos(a)} cy={(R - 6) * Math.sin(a)} r={5} fill="#fff9ed" stroke="#11100f" strokeWidth={2.5} />;
+                return <circle key={i} cx={(R - 6) * Math.cos(a)} cy={(R - 6) * Math.sin(a)} r={5} fill="#eee6d4" stroke="#0c1220" strokeWidth={2.5} />;
               })}
             </motion.g>
-            <circle r={R} fill="none" stroke="#11100f" strokeWidth={6} />
+            <circle r={R} fill="none" stroke="#0c1220" strokeWidth={6} />
           </svg>
 
           <motion.button type="button" className="wheel-hub" onClick={spin} disabled={spinning || n < 2 || !!winner} whileTap={{ scale: 0.9 }} aria-label="Spin the wheel">
@@ -179,7 +179,7 @@ export function Wheel({ players, onResult, onClose }: { players: PlayerPublic[];
 }
 
 function Confetti() {
-  const colors = ['#ffe500', '#ff287f', '#00503a', '#1e6cff', '#fff9ed'];
+  const colors = ['#f2a93b', '#e0483e', '#eee6d4', '#8e9bb0', '#5b8fe6'];
   return (
     <div className="wheel-confetti" aria-hidden>
       {Array.from({ length: 46 }, (_, i) => (

@@ -50,7 +50,7 @@ export function Earned() {
       >
         <div className="flex items-center justify-between">
           <div className="eyebrow text-brass-2">You earned</div>
-          <button className="text-xs font-bold uppercase text-slate underline" onClick={() => setEarn(null)}>
+          <button className="text-xs font-bold text-slate underline" onClick={() => setEarn(null)}>
             Close
           </button>
         </div>

@@ -251,7 +251,7 @@ export function createApp(dataDir = dataDirDefault()) {
     const fillShareTags = (html: string, path: string) => {
       let title = 'Caughtya: one of you is Mr. X';
       let desc = 'A hidden-movement chase across London for 2 to 12 players, each on their own phone. Free in the browser, no sign-up.';
-      let image = '/og.jpg?v=5';
+      let image = '/og.jpg?v=6';
       let alt = 'Caughtya: the London map at night, with Mr. X last seen';
       let own = '/';
       const m = /^\/join\/([A-Za-z0-9]{4,8})\/?$/.exec(path);

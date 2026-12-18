@@ -127,7 +127,7 @@ function Lobby({ view, isHost, act }: { view: ClientView; isHost: boolean; act: 
       <div className="pop-content mx-auto grid min-h-full max-w-[1500px] gap-6 px-6 py-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       <div className="flex flex-col gap-5">
         <div className="flex items-center justify-between">
-          <img src="/pop/logo.png" alt="Caughtya" className="h-24 w-auto" draggable={false} />
+          <div className="display text-5xl">Caughtya</div>
           <div className="flex items-center gap-2 border border-line-dark bg-night-3 rounded-lg px-3 py-1.5 text-sm font-semibold ">
             <ConnectionDot on={room.hostConnected} /> {isHost ? 'Hosting' : 'Watching'} : {room.name}
           </div>
@@ -135,7 +135,7 @@ function Lobby({ view, isHost, act }: { view: ClientView; isHost: boolean; act: 
         <div className="panel-dark flex flex-col items-center gap-6 p-6 text-center 2xl:flex-row 2xl:items-start 2xl:text-left">
           <div className="qr-frame shrink-0">
             <QRCodeSVG value={joinUrl} size={210} bgColor="#ffffff" fgColor="#11100f" level="M" />
-            <div className="mt-1 text-center text-lg font-black uppercase">Scan to join</div>
+            <div className="mt-1 text-center text-lg font-bold">Scan to join</div>
           </div>
           <div className="min-w-0 flex-1">
             <span className="pop-tag">Room code</span>
@@ -225,7 +225,7 @@ function Lobby({ view, isHost, act }: { view: ClientView; isHost: boolean; act: 
                       </span>
                     )}
                     <span className="block px-2 pb-2 pt-1.5">
-                      <span className="block text-lg font-black uppercase italic leading-none">{m.label}</span>
+                      <span className="block text-lg font-bold leading-none">{m.label}</span>
                       <span className="block text-xs font-semibold leading-tight">{m.hint}</span>
                     </span>
                   </button>
@@ -345,7 +345,7 @@ function RulesPanel({ rules, act, onClose }: { rules: Rules; act: Act; onClose: 
     if (ok) onClose();
   };
   const presets: Array<[string, Partial<Rules>]> = [
-    ['Official (24 rounds)', { rounds: 24, revealRounds: [3, 8, 13, 18, 24], detectiveTickets: { taxi: 10, bus: 8, underground: 4, black: 0, double: 0 }, mrxTickets: { taxi: 4, bus: 3, underground: 3, black: 5, double: 2 } }],
+    ['Full game (24 rounds)', { rounds: 24, revealRounds: [3, 8, 13, 18, 24], detectiveTickets: { taxi: 10, bus: 8, underground: 4, black: 0, double: 0 }, mrxTickets: { taxi: 4, bus: 3, underground: 3, black: 5, double: 2 } }],
     ['Classic (22 rounds)', { rounds: 22, revealRounds: [3, 8, 13, 18] }],
     ['Quick (12 rounds)', { rounds: 12, revealRounds: [2, 5, 8, 12] }],
   ];
@@ -711,7 +711,7 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
             }
           />
           {cineNote && (
-            <div className="pointer-events-none absolute left-1/2 top-4 z-[60] -translate-x-1/2 border-[3px] border-line-dark bg-ivory px-5 py-2 text-lg font-black uppercase text-night ">{cineNote}</div>
+            <div className="pointer-events-none absolute left-1/2 top-4 z-[60] -translate-x-1/2 border border-line-dark rounded-lg bg-ivory px-5 py-2 text-lg font-bold text-night ">{cineNote}</div>
           )}
           <ChaseOverlay shot={chase.shot} cine={chase.cine} wipe={chase.wipe} onSkip={chase.stop} />
           <div className={`pointer-events-none absolute left-14 top-2 flex max-w-[60%] flex-col items-start gap-2 ${chase.cine ? 'opacity-0' : ''}`}>
@@ -1105,7 +1105,7 @@ function GameOver({ view, isHost, act }: { view: ClientView; isHost: boolean; ac
       </div>
       <AnimatePresence>{champ && <Champion records={view.room.records} onNewSeason={isHost ? () => { setChamp(false); void act({ type: 'newSeason' }); } : undefined} onClose={() => setChamp(false)} />}</AnimatePresence>
       <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col">
-        <Suspense fallback={<div className="p-8 text-center font-black uppercase">Loading recap…</div>}>
+        <Suspense fallback={<div className="p-8 text-center font-bold">Loading recap…</div>}>
         <Recap
           game={game}
           players={view.room.players}

@@ -12,16 +12,16 @@ function Page({ title, children }: { title: string; children: React.ReactNode })
   return (
     <div className="min-h-dvh bg-night-3 px-5 py-8 text-night">
       <div className="mx-auto max-w-2xl">
-        <Link to="/" className="text-sm font-extrabold uppercase underline">
+        <Link to="/" className="text-sm font-semibold underline">
           Back to the game
         </Link>
         <h1 className="display mt-4 text-4xl">{title}</h1>
         <p className="mt-1 text-sm font-semibold opacity-70">Last updated {LAST_UPDATED}</p>
-        <div className="mt-4 grid gap-4 text-base leading-relaxed [&_h2]:mt-3 [&_h2]:text-xl [&_h2]:font-black [&_li]:ml-5 [&_li]:list-disc [&_table]:w-full [&_td]:border [&_td]:border-black/30 [&_td]:p-2 [&_td]:align-top [&_th]:border [&_th]:border-black/30 [&_th]:bg-black/5 [&_th]:p-2 [&_th]:text-left">{children}</div>
-        <p className="mt-8 border-t-2 border-black/20 pt-4 text-sm font-semibold">
+        <div className="mt-4 grid gap-4 text-base leading-relaxed [&_h2]:mt-3 [&_h2]:text-xl [&_h2]:font-bold [&_li]:ml-5 [&_li]:list-disc [&_table]:w-full [&_td]:border [&_td]:border-line-dark [&_td]:p-2 [&_td]:align-top [&_th]:border [&_th]:border-line-dark [&_th]:bg-night-3 [&_th]:p-2 [&_th]:text-left">{children}</div>
+        <p className="mt-8 border-t border-line-dark pt-4 text-sm font-semibold">
           {SITE_NAME} is run by {OPERATOR}. Questions or requests: <a className="underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
         </p>
-        <nav className="mt-4 flex flex-wrap gap-4 border-t-2 border-black/20 pt-4 text-sm font-bold underline" aria-label="Legal pages">
+        <nav className="mt-4 flex flex-wrap gap-4 border-t border-line-dark pt-4 text-sm font-bold underline" aria-label="Legal pages">
           <Link to="/privacy">Privacy</Link>
           <Link to="/terms">Terms</Link>
           <Link to="/safety">Safety</Link>

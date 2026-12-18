@@ -777,7 +777,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                       {groupOptions(options).map((g) => (
                         <button key={g.to} className={`flex min-h-[64px] shrink-0 flex-col items-center gap-1.5 rounded-lg border-2 bg-night-3 px-4 py-2 active:bg-night-4 ${unsafe.has(g.to) ? 'border-alarm' : 'border-line-dark'}`} onClick={() => chooseDestination(g.to)}>
                           <span className="display text-2xl leading-none">{g.to}</span>
-                          {unsafe.has(g.to) && <span className="text-xs font-extrabold uppercase text-alarm">Danger</span>}
+                          {unsafe.has(g.to) && <span className="text-xs font-semibold text-alarm">Danger</span>}
                           <span className="flex gap-1">
                             {g.tickets.map((t) => (
                               <Stamp key={t} kind={t} size={20} />
@@ -809,7 +809,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                   <>
                     <div className="mb-2 flex items-center justify-between gap-2">
                       <div className="flex items-baseline gap-2">
-                        <span className="text-sm font-bold uppercase text-slate">Go to</span>
+                        <span className="text-sm font-bold text-slate">Go to</span>
                         <span className="display text-4xl leading-none text-ivory">{dest}</span>
                       </div>
                       <button className="text-sm font-extrabold underline" onClick={cancel} disabled={busy || pending}>

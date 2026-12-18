@@ -57,7 +57,7 @@ export interface MrXState {
   doubleStep: 0 | 1 | 2;
 }
 
-/** Official Ravensburger start cards. */
+/** Standard start stations. */
 export const OFFICIAL_MRX_STARTS = [35, 45, 51, 71, 78, 104, 106, 127, 132, 146, 166, 170, 172];
 export const OFFICIAL_DETECTIVE_STARTS = [13, 26, 29, 34, 50, 53, 91, 94, 103, 112, 117, 132, 138, 141, 155, 174, 197, 198];
 

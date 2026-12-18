@@ -1,6 +1,6 @@
 # Caughtya — TV + phones multiplayer
 
-A complete, server-authoritative, browser-based implementation of the Ravensburger board game *Caughtya*.
+A server-authoritative, browser-based game of hidden movement across London: one player is Mr. X, the rest hunt him down together.
 One laptop hosts the game and shows the board on a television; every player joins from their phone by scanning
 a QR code. Mr. X moves in secret, detectives coordinate in the open, and the server enforces every rule.
 
@@ -63,7 +63,7 @@ Persistence is file-based by design (no database to provision); rooms survive a 
 with the token stored on their phone. If you want a PostgreSQL/Redis backend, `server/src/rooms.ts` isolates all
 persistence in `RoomManager.load/scheduleSave`.
 
-## Game rules implemented (Ravensburger, configurable by the host before starting)
+## Game rules implemented (configurable by the host before starting)
 
 - 1 Mr. X and 1–11 detectives (5 recommended). 24 rounds; Mr. X surfaces on rounds 3, 8, 13, 18, 24.
 - Start cards: detectives draw from 13 26 29 34 50 53 91 94 103 112 117 132 138 141 155 174 197 198,

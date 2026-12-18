@@ -21,7 +21,7 @@
 .wheel-result small { color: var(--fog); font-size: 0.875rem; font-weight: 600; }
 .wheel-result b { font: 400 clamp(26px, 5vw, 38px)/1 var(--font-display); color: var(--paper); }
 .wheel-result span { font-size: 0.9375rem; color: var(--fog); }
-.wheel-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 0 22px; border-radius: 12px; border: 1px solid var(--edge); background: transparent; color: var(--paper); font: 400 1.1rem/1 var(--font-display); text-transform: uppercase; transition: background-color 0.18s var(--ease), transform 0.12s var(--ease); }
+.wheel-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 0 22px; border-radius: 12px; border: 1px solid var(--edge); background: transparent; color: var(--paper); font: 400 1.1rem/1 var(--font-display); transition: background-color 0.18s var(--ease), transform 0.12s var(--ease); }
 .wheel-btn:active:not(:disabled) { transform: scale(0.98); }
 .wheel-btn-go { flex: 1 1 240px; background: var(--amber); border-color: var(--amber); color: var(--ink); }
 .wheel-btn-go:hover { background: var(--color-brass-2); }

@@ -69,9 +69,9 @@ export default function Join() {
         <button type="button" className="back-chip" onClick={() => nav('/')} aria-label="Back to home">
           <span aria-hidden>&#8249;</span> Home
         </button>
-        <img src="/pop/logo.png" alt="Caughtya" className="h-20 w-auto self-start" draggable={false} />
+        <div className="display self-start text-3xl">Caughtya</div>
         {roomInfo ? (
-          <p className="mt-3 inline-block self-start border-[3px] border-line-dark bg-ivory px-3 py-1 text-sm font-extrabold uppercase ">
+          <p className="mt-3 inline-block self-start border border-line-dark rounded-lg bg-ivory px-3 py-1 text-sm font-semibold ">
             {roomInfo.name}, {roomInfo.players} player{roomInfo.players === 1 ? '' : 's'}
           </p>
         ) : (
@@ -87,7 +87,7 @@ export default function Join() {
                 <span className="absolute -bottom-2 -right-2"><HatIcon color={saved!.color} size={30} /></span>
               </span>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-2xl font-black">{saved!.name}</div>
+                <div className="truncate text-2xl font-bold">{saved!.name}</div>
                 <button type="button" className="text-sm font-bold underline" onClick={() => { forgetProfile(); setEditing(true); }}>Not you?</button>
               </div>
             </div>
@@ -98,7 +98,7 @@ export default function Join() {
           <div className="panel mt-5 p-5">
             <div className="mb-3 flex items-center justify-between">
               <span className="pop-tag">{titles[step - 1]}</span>
-              <span className="font-mono text-xs font-bold">STEP {step} / 3</span>
+              <span className="text-xs font-semibold text-slate">Step {step} of 3</span>
             </div>
             <div className="mb-4 flex gap-1.5" aria-hidden>
               {[1, 2, 3].map((n) => (
@@ -120,7 +120,7 @@ export default function Join() {
                 <label className="eyebrow block">Badge</label>
                 <div className="mt-1 grid grid-cols-6 gap-1.5">
                   {pickerAvatars().map((a) => (
-                    <button key={a} type="button" onClick={() => setAvatar(a)} aria-pressed={avatar === a} aria-label={a} className={`flex h-11 items-center justify-center border-[3px] border-line-dark ${avatar === a ? 'bg-ivory ' : 'bg-night-3'}`}>
+                    <button key={a} type="button" onClick={() => setAvatar(a)} aria-pressed={avatar === a} aria-label={a} className={`flex h-11 items-center justify-center border border-line-dark rounded-lg ${avatar === a ? 'bg-ivory ' : 'bg-night-3'}`}>
                       <Icon name={a} size={22} />
                     </button>
                   ))}
@@ -128,7 +128,7 @@ export default function Join() {
                 <label className="eyebrow mt-4 block">Your hat colour</label>
                 <div className="mt-1 flex flex-wrap gap-2" role="radiogroup" aria-label="Your colour">
                   {PLAYER_COLORS.map((c) => (
-                    <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={`Colour ${c}`} onClick={() => setColor(c)} className={`flex h-12 w-12 items-center justify-center border-[3px] border-line-dark ${color === c ? 'bg-ivory ' : 'bg-night-3'}`}>
+                    <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={`Colour ${c}`} onClick={() => setColor(c)} className={`flex h-12 w-12 items-center justify-center border border-line-dark rounded-lg ${color === c ? 'bg-ivory ' : 'bg-night-3'}`}>
                       <HatIcon color={c} size={36} />
                     </button>
                   ))}
