@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { StartDraw } from '../components/StartDraw';
-import { Recap } from '../components/Recap';
+import { EndCard, Recap } from '../components/Recap';
+import { useAccount } from '../lib/account';
 import { Coach } from '../components/Coach';
 import { PlanPanel } from '../components/PlanPanel';
 import { TeamChat, useTeamPings } from '../components/TeamChat';
@@ -32,10 +33,11 @@ import { useStageTheme, useWide } from '../lib/stage';
 import { setSpeakEnabled, speak, speakEnabled, speechSupported } from '../lib/speech';
 import { Link } from 'react-router-dom';
 import { ChaseOverlay, useChaseCamera } from '../components/ChaseCamera';
-import { ConnectionDot, Logo, Spinner, TicketCard } from '../components/ui';
+import { ConnectionDot, Spinner, TicketCard } from '../components/ui';
 import { detectiveColor, playerName, TICKET_COLOR, TICKET_HELP, TICKET_ICON, TICKET_LABEL } from '../lib/format';
 import { playTransport, sfx, transportSfx } from '../lib/sound';
-import { useGame } from '../socket';
+import { emitAck, useGame } from '../socket';
+import { loadProfile, saveProfile } from '../lib/profile';
 
 type Tab = 'map' | 'tickets' | 'team' | 'log' | 'trail';
 
@@ -153,84 +155,142 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
         : isHost
           ? 'You are the host'
           : 'You are in. The host starts the game.';
-  const tabs: Array<[typeof tab, string]> = [['lobby', 'Players'], ['settings', 'Settings'], ['chat', 'Chat']];
+  const tabs: Array<[typeof tab, string]> = [['lobby', 'Players'], ['settings', isHost ? 'Settings' : 'Rules'], ['chat', 'Chat']];
+  const canRename = me.approved && !me.acct && (!game || finished);
+  const { account } = useAccount();
   return (
     <div className="wr">
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-6 pt-4">
-      <header className="flex items-center justify-between">
-        <Logo size="sm" />
-        <span className="chip">
-          <ConnectionDot on={view.room.hostConnected} /> Room {view.room.code}
-        </span>
-      </header>
+      <div className="lobby">
+        <header className="lobby-top">
+          <Link to="/" className="lobby-brand">Caughtya</Link>
+          <span className="chip">
+            <ConnectionDot on={view.room.hostConnected} /> {view.room.isPublic ? 'Public game' : 'Private room'} {view.room.code}
+          </span>
+        </header>
 
-      <section className="wr-id mt-4 flex flex-col items-center text-center">
-        <img className="wr-tear" src="/art/tear-yellow.webp" alt="" draggable={false} />
-        <div className="wr-avatar">
-          {isHost && <img className="wr-crown" src="/art/crown.webp" alt="" draggable={false} />}
-          <Avatar id={me.avatar} photo={me.photo} size={76} tone={me.role === 'mrx' ? 'dark' : 'brass'} />
-        </div>
-        <h1 className="display mt-2 text-3xl leading-none">{me.name}</h1>
-        <p className="mt-1.5 text-sm text-slate">{status}</p>
-        {!view.room.isPublic && me.approved && !finished && <SelfieButton has={!!me.photo} />}
-        {me.approved && !finished && !game && <ColorPicker players={view.room.players.filter((p) => !p.bot)} meId={me.id} />}
-        {finished && (
-          <div className="mt-4 grid w-full gap-2">
-            <p className="text-sm text-slate">{game!.winReason}</p>
-            <button className="btn btn-primary w-full" onClick={() => setRecapOpen(true)}>
-              <Icon name="play" /> Replay, stats and awards
+        <div className="lobby-cols">
+          <div className="lobby-side">
+            <section className="lobby-me" aria-label="You">
+              <div className="lobby-avatar">
+                <Avatar id={me.avatar} photo={me.photo} size={64} tone={me.role === 'mrx' ? 'dark' : 'brass'} />
+              </div>
+              <div className="min-w-0">
+                <NameLine name={me.name} canRename={canRename} avatar={me.avatar} color={me.color ?? ''} />
+                <p className="lobby-status">{status}</p>
+              </div>
+            </section>
+            {!view.room.isPublic && me.approved && !finished && <SelfieButton has={!!me.photo} />}
+            {me.approved && !finished && !game && <ColorPicker players={view.room.players.filter((p) => !p.bot)} meId={me.id} />}
+            {finished && (
+              <section className="end" aria-label="How the game ended">
+                <p className="text-sm text-slate">{game!.winReason}</p>
+                <Rematch view={view} meId={meId} />
+                <EndCard game={game!} players={view.room.players} roomName={view.room.name} code={view.room.code} />
+                <button className="btn btn-outline w-full" onClick={() => setRecapOpen(true)}>
+                  <Icon name="play" /> Watch the replay and awards
+                </button>
+                {!me.acct && !account && (
+                  <div className="end-card-offer">
+                    <b>Keep this win on a player card</b>
+                    <p>A free player card saves your games, rank and unlocks across phones. It takes a minute.</p>
+                    <Link to="/account?from=game" className="btn btn-outline">Make my player card</Link>
+                  </div>
+                )}
+                <Link to="/support" className="text-sm font-semibold text-slate underline">Enjoyed the game? Say thanks</Link>
+              </section>
+            )}
+            <Earned />
+            <InviteBar code={view.room.code} roomName={view.room.name} quiet={view.room.isPublic || finished} />
+            <KickVotes view={view} meId={meId} />
+          </div>
+
+          <div className="lobby-main">
+            <div className="lobby-tabs" role="tablist" aria-label="Room">
+              {tabs.map(([id, label]) => (
+                <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
+                  {label}
+                  {id === 'lobby' && seated.length > 0 && <span className="lobby-count">{readyCount}/{seated.length}</span>}
+                </button>
+              ))}
+            </div>
+
+            <motion.div key={tab} className="mt-3 grid gap-3" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
+              {tab === 'lobby' && (
+                <>
+                  {!finished && <ReadyBar view={view} meId={meId} />}
+                  {isHost && !finished && <HostControls view={view} meId={meId} part="start" />}
+                  <PlayerList view={view} meId={meId} isHost={isHost} />
+                  {isHost && !finished && <RolesCard view={view} />}
+                  <SettingsLine view={view} />
+                  {!isHost && !finished && !view.room.hostConnected && <p className="text-sm text-slate">The host seems to be away. If they do not come back, the room passes to another player.</p>}
+                </>
+              )}
+              {tab === 'settings' && (isHost ? <HostControls view={view} meId={meId} part="options" /> : <SettingsBoard view={view} />)}
+              {tab === 'chat' && <RoomChat view={view} meId={meId} />}
+            </motion.div>
+
+            {!finished && (
+              <details className="lobby-more">
+                <summary>How to play</summary>
+                <div className="mt-3">
+                  <RulesGuide rules={view.room.rules} compact />
+                </div>
+              </details>
+            )}
+            {!finished && me.approved && <NarratorHint />}
+            <button className="lobby-leave safe-bottom" onClick={async () => { await leave(); nav('/'); }}>
+              Leave room
             </button>
-            <Rematch view={view} meId={meId} />
-            <Link to="/support" className="text-sm font-semibold text-slate underline">Enjoyed the game? Say thanks</Link>
           </div>
-        )}
-        <Earned />
-      </section>
-
-      <div className="mt-5 grid gap-3">
-        <InviteBar code={view.room.code} roomName={view.room.name} />
-        <KickVotes view={view} meId={meId} />
+        </div>
       </div>
-
-      <div className="mt-5 grid grid-cols-3 rounded-xl border border-line bg-black/20 p-1" role="tablist" aria-label="Room">
-        {tabs.map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`!min-h-[40px] rounded-lg text-sm font-semibold transition ${tab === id ? 'bg-ivory text-night' : 'text-slate'}`}>
-            {label}
-            {id === 'lobby' && seated.length > 0 && <span className="ml-1.5 font-mono text-xs opacity-70">{readyCount}/{seated.length}</span>}
-          </button>
-        ))}
-      </div>
-
-      {!finished && me.approved && <NarratorHint />}
-      <motion.div key={tab} className="mt-3 grid gap-3" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
-        {tab === 'lobby' && (
-          <>
-            {!finished && <ReadyBar view={view} meId={meId} />}
-            {isHost && !finished && <div className="panel p-3 text-left"><HostControls view={view} meId={meId} part="start" /></div>}
-            <PlayerList view={view} meId={meId} isHost={isHost} />
-            {isHost && !finished && <RolesCard view={view} />}
-            <SettingsLine view={view} />
-            {!finished && me.approved && <p className="px-1 text-center text-xs text-slate">Wait for <b className="text-ivory">Your turn</b>, tap a glowing station, pick a ticket, then press Confirm.</p>}
-            {!isHost && !finished && !view.room.hostConnected && <p className="text-center text-xs font-semibold text-slate">The host seems to be away. If they do not come back, the room passes to another player.</p>}
-          </>
-        )}
-        {tab === 'settings' && (isHost ? <div className="panel p-3 text-left"><HostControls view={view} meId={meId} part="options" /></div> : <SettingsBoard view={view} />)}
-        {tab === 'chat' && <RoomChat view={view} meId={meId} />}
-      </motion.div>
-
-      {!finished && (
-        <details className="mt-4 rounded-xl border border-line px-3 py-2">
-          <summary className="cursor-pointer text-sm font-semibold text-slate">How to play</summary>
-          <div className="mt-3">
-            <RulesGuide rules={view.room.rules} compact />
-          </div>
-        </details>
-      )}
-      <button className="btn btn-outline mt-4 w-full safe-bottom" onClick={async () => { await leave(); nav('/'); }}>
-        Leave room
-      </button>
-      <img className="wr-sky" src="/art/skyline.webp" alt="" draggable={false} />
     </div>
+  );
+}
+
+/**
+ * The player's name, with a quiet Change button for guests while the game has not started. Signed-in players
+ * keep their player card name, which they change on their profile.
+ */
+function NameLine({ name, canRename, avatar, color }: { name: string; canRename: boolean; avatar: string; color: string }) {
+  const { toast, session, setSession } = useGame();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(name);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!editing) setValue(name);
+  }, [name, editing]);
+  const save = async () => {
+    const next = value.trim();
+    if (!next || next === name) return setEditing(false);
+    setBusy(true);
+    const r = await emitAck('player:rename', { name: next });
+    setBusy(false);
+    if (!r.ok) {
+      haptic('error');
+      return toast('error', r.error);
+    }
+    haptic('success');
+    const saved = loadProfile();
+    saveProfile({ ...(saved ?? { avatar, color }), name: next });
+    if (session?.kind === 'player') setSession({ ...session, name: next });
+    setEditing(false);
+  };
+  if (editing)
+    return (
+      <form className="lobby-rename" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+        <input className="input" value={value} maxLength={20} autoFocus aria-label="Your name" onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') setEditing(false); }} />
+        <button className="btn btn-brass" type="submit" disabled={busy || !value.trim()}>Save</button>
+      </form>
+    );
+  return (
+    <div className="lobby-name">
+      <h1 className="display">{name}</h1>
+      {canRename && (
+        <button type="button" className="lobby-change" onClick={() => setEditing(true)} aria-label={`Change your name, ${name}`}>
+          Change
+        </button>
+      )}
     </div>
   );
 }
@@ -574,7 +634,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
       <AnimatePresence>
         {starting && (
           <motion.div key="starting" initial={{ opacity: 0, scale: 1.1 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[90] flex flex-col items-center justify-center bg-ivory text-center text-night">
-            <div className="text-sm font-black uppercase tracking-[0.3em]">Get ready</div>
+            <div className="text-sm font-semibold">Get ready</div>
             <div className="display mt-2 text-6xl">The chase begins!</div>
             <div className="mt-3 px-8 text-lg font-semibold">Hold your phone. Your secret role is next.</div>
           </motion.div>
@@ -600,11 +660,11 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
       )}
       <header className="border-b border-line bg-night-2 px-3 pb-2 pt-2">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
             <Avatar id={myAvatar} size={36} tone={isX ? 'dark' : 'brass'} />
-            <div>
-              <div className="text-sm font-semibold leading-tight">{playerName(room.players, meId)}</div>
-              <div className="text-xs text-slate">{isX ? 'Mr. X, the fugitive' : `Detective ${game.detectiveOrder.indexOf(meId) + 1}`}</div>
+            <div className="min-w-0">
+              <div className="truncate text-sm font-semibold leading-tight">{playerName(room.players, meId)}</div>
+              <div className="truncate text-xs text-slate">{isX ? 'Mr. X' : `Detective ${game.detectiveOrder.indexOf(meId) + 1}`}</div>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -622,7 +682,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
             </button>
             <div className="text-right">
               <div className="eyebrow">{isX ? 'Secret' : 'Station'}</div>
-              <div className="display text-2xl leading-none text-brass-2">{myStation ?? '?'}</div>
+              <div className="display text-2xl leading-none text-ivory">{myStation ?? '?'}</div>
             </div>
             <div className="text-right">
               <div className="eyebrow">Round</div>
@@ -633,7 +693,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
             </div>
           </div>
         </div>
-        <div className={`mt-2 flex items-center gap-2 rounded-lg px-3 py-2.5 text-lg font-black leading-tight ${myTurn ? 'bg-brass text-night' : 'border border-line-dark bg-night-3 text-ivory'}`}>
+        <div className={`mt-2 flex items-center gap-2 rounded-lg px-3 py-2.5 text-lg font-bold leading-tight ${myTurn ? 'bg-ivory text-night' : 'border border-line-dark bg-night-3 text-ivory'}`}>
           <Icon name={status[0]} size={26} /> <span className="flex-1">{status[1]}</span>
           <TicketTrail log={game.mrx.log} max={4} className="max-w-[6rem] flex-wrap" />
           {game.turnDeadline !== null && <ClockRing deadline={game.turnDeadline} serverTime={view.serverTime} pausedAt={game.pausedAt} warning={room.rules.timer.warningSeconds} total={turnTotal(room.rules.timer, game.turn, game.mrx.doubleMoveInProgress, false)} label={myTurn ? 'your clock' : 'turn clock'} size={myTurn ? 60 : 46} sound={myTurn} />}
@@ -689,7 +749,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                 <LogPeek view={view} onOpen={() => setTab('log')} />
                 {!isX && game.mrx.lastRevealed && <div className="panel-dark px-2.5 py-1.5 text-xs">Mr. X last seen at <b>{game.mrx.lastRevealed.station}</b> (round {game.mrx.lastRevealed.round})</div>}
                 {nextReveal && <div className="panel-dark px-2.5 py-1.5 text-xs">{isX ? 'You surface' : 'Reveal'} on round <b>{nextReveal}</b></div>}
-                {isX && threats.length > 0 && <div className="rounded-md border-2 border-bus bg-bus px-2.5 py-1.5 text-xs font-extrabold text-white">Danger: {threats.map((t) => playerName(room.players, t)).join(' and ')} can reach you next move</div>}
+                {isX && threats.length > 0 && <div className="rounded-md border-2 border-alarm bg-alarm px-2.5 py-1.5 text-xs font-extrabold text-white">Danger: {threats.map((t) => playerName(room.players, t)).join(' and ')} can reach you next move</div>}
                 {!isX && showClues && possibleSet && <div className="panel-dark border-2 !border-ivory px-2.5 py-1.5 text-xs">Amber rings: Mr. X could be on any of these <b>{possibleSet.size}</b> stations</div>}
               </div>
             </div>
@@ -715,9 +775,9 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                     </p>
                     <div className="flex w-full min-w-0 gap-2 overflow-x-auto pb-1 scrollbar-thin">
                       {groupOptions(options).map((g) => (
-                        <button key={g.to} className={`flex min-h-[64px] shrink-0 flex-col items-center gap-1.5 rounded-lg border-2 bg-night-3 px-4 py-2 active:bg-night-4 ${unsafe.has(g.to) ? 'border-bus' : 'border-line-dark'}`} onClick={() => chooseDestination(g.to)}>
+                        <button key={g.to} className={`flex min-h-[64px] shrink-0 flex-col items-center gap-1.5 rounded-lg border-2 bg-night-3 px-4 py-2 active:bg-night-4 ${unsafe.has(g.to) ? 'border-alarm' : 'border-line-dark'}`} onClick={() => chooseDestination(g.to)}>
                           <span className="display text-2xl leading-none">{g.to}</span>
-                          {unsafe.has(g.to) && <span className="text-xs font-extrabold uppercase text-bus">Danger</span>}
+                          {unsafe.has(g.to) && <span className="text-xs font-extrabold uppercase text-alarm">Danger</span>}
                           <span className="flex gap-1">
                             {g.tickets.map((t) => (
                               <Stamp key={t} kind={t} size={20} />
@@ -728,7 +788,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                       {options.length === 0 && <div className="text-sm text-slate">No legal moves. The host may skip your turn.</div>}
                     </div>
                     {isX && view.canDoubleMove && (
-                      <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-brass/40 bg-brass/10 px-3 py-2">
+                      <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-line-dark bg-night-3 px-3 py-2">
                         <span className="text-sm text-ivory">Double move: two moves in a row.</span>
                         <button
                           className="btn btn-brass !min-h-[44px] shrink-0 !px-3 text-sm"
@@ -750,7 +810,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                     <div className="mb-2 flex items-center justify-between gap-2">
                       <div className="flex items-baseline gap-2">
                         <span className="text-sm font-bold uppercase text-slate">Go to</span>
-                        <span className="display text-4xl leading-none text-brass-2">{dest}</span>
+                        <span className="display text-4xl leading-none text-ivory">{dest}</span>
                       </div>
                       <button className="text-sm font-extrabold underline" onClick={cancel} disabled={busy || pending}>
                         Pick another
@@ -838,7 +898,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
             <h2 className="eyebrow mt-6">Detectives</h2>
             <ul className="mt-2 grid gap-1.5">
               {game.detectiveOrder.map((id, i) => (
-                <li key={id} className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${id === meId ? 'border-brass bg-brass/10' : 'border-line bg-night-3'}`}>
+                <li key={id} className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${id === meId ? 'border-ivory/50 bg-ivory/5' : 'border-line bg-night-3'}`}>
                   <span className="h-3.5 w-3.5 rounded-full" style={{ background: detectiveColor(game.detectiveOrder, id) }} />
                   <span className="font-semibold">{i + 1}. {playerName(room.players, id)}</span>
                   <span className="ml-auto text-slate">station {game.detectives[id].station}</span>
@@ -899,7 +959,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
             <div className="eyebrow">Detectives</div>
             <ul className="mt-2 grid gap-1.5">
               {game.detectiveOrder.map((id, i) => (
-                <li key={id} className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm ${game.activePlayerId === id ? 'border-brass bg-brass/15' : id === meId ? 'border-brass/50 bg-brass/5' : 'border-line bg-night-3'}`}>
+                <li key={id} className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm ${game.activePlayerId === id ? 'border-ivory bg-ivory/10' : id === meId ? 'border-ivory/40 bg-ivory/5' : 'border-line bg-night-3'}`}>
                   <span className="h-3.5 w-3.5 rounded-full ring-2 ring-black/40" style={{ background: detectiveColor(game.detectiveOrder, id) }} />
                   <span className="truncate font-semibold">{i + 1}. {playerName(room.players, id)}{id === meId ? ' (you)' : ''}</span>
                   <span className="ml-auto text-slate">{game.detectives[id].station}</span>
@@ -946,16 +1006,16 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
             }}
             className={`relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl text-[12px] font-semibold transition-colors ${tab === id && !moreOpen ? 'text-night' : 'text-ivory'}`}
           >
-            {tab === id && !moreOpen && <motion.span layoutId="navpill" className="absolute inset-0 -z-0 rounded-xl bg-brass" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+            {tab === id && !moreOpen && <motion.span layoutId="navpill" className="absolute inset-0 -z-0 rounded-xl bg-ivory" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
             <span className="relative z-10 flex flex-col items-center gap-0.5"><Icon name={icon} size={22} />
             {label}</span>
             {(danger || unread > 0) && (
-              <span className="absolute right-[22%] top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-night bg-bus px-1 text-xs font-black text-white">{unread > 0 ? unread : '!'}</span>
+              <span className="absolute right-[22%] top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-night bg-alarm px-1 text-xs font-black text-white">{unread > 0 ? unread : '!'}</span>
             )}
           </button>
         ))}
         <button aria-expanded={moreOpen} onClick={() => { haptic('toggle'); fun.whoosh(); setMoreOpen((o) => !o); }} className={`relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl text-[12px] font-semibold transition-colors ${moreOpen ? 'text-night' : 'text-ivory'}`}>
-          {moreOpen && <motion.span layoutId="navpill" className="absolute inset-0 rounded-xl bg-brass" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+          {moreOpen && <motion.span layoutId="navpill" className="absolute inset-0 rounded-xl bg-ivory" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
           <span className="relative z-10 flex flex-col items-center gap-0.5"><Icon name="settings" size={22} />
           More</span>
         </button>
@@ -1060,7 +1120,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
         {dblAsk && (
           <motion.div key="dbl" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[58] flex items-center justify-center bg-black/70 p-5">
             <div className="panel w-full max-w-sm p-5 text-center">
-              <Icon name="double" size={40} className="mx-auto text-brass" />
+              <Icon name="double" size={40} className="mx-auto text-ivory" />
               <h2 className="display mt-2 text-2xl">Play a double move?</h2>
               <p className="mt-2 text-sm text-slate">You will make two moves in a row before the detectives move. You have {view.mrxPrivate?.tickets.double ?? 0} double ticket{(view.mrxPrivate?.tickets.double ?? 0) === 1 ? '' : 's'} left.</p>
               <div className="mt-4 grid grid-cols-2 gap-2">

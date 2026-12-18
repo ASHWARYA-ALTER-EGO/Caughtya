@@ -146,7 +146,7 @@ const RouteLayer = memo(function RouteLayer({ illumination, visible, subdued, ea
       {ORDER.filter((t) => visible[t]).map((t) => (
         <g key={t} strokeLinecap={CAP[t]} strokeDasharray={DASH[t]}>
           {illumination && (lite ? BLOOM[t].slice(1) : BLOOM[t]).map(([w, o]) => <path key={w} d={paths[t]} stroke={TRANSPORT_COLOR[t]} strokeWidth={WIDTH[t] + w} opacity={o} />)}
-          <path d={paths[t]} stroke="#03100b" strokeWidth={WIDTH[t] + 4} opacity={0.7} />
+          <path d={paths[t]} stroke="#0c1220" strokeWidth={WIDTH[t] + 4} opacity={0.7} />
           <path d={paths[t]} stroke={TRANSPORT_COLOR[t]} strokeWidth={WIDTH[t]} />
           <path d={paths[t]} stroke="#ffffff" strokeWidth={Math.max(2, WIDTH[t] * 0.34)} opacity={0.9} />
         </g>
@@ -170,7 +170,7 @@ function ActiveRoutes({ from, options, selected }: { from: number; options: Move
             {[[46, 0.08], [32, 0.15], [20, 0.3], [11, 0.5]].map(([x, op]) => (
               <path key={x} d={d} stroke={c} strokeWidth={w + x * (sel ? 1.25 : 1)} opacity={op} />
             ))}
-            <path d={d} stroke="#03100b" strokeWidth={w + 5} opacity={0.85} />
+            <path d={d} stroke="#0c1220" strokeWidth={w + 5} opacity={0.85} />
             <path d={d} stroke={c} strokeWidth={w} />
             <path d={d} stroke="#ffffff" strokeWidth={Math.max(3, w * 0.38)} opacity={0.95} />
           </g>
@@ -186,13 +186,13 @@ const MarkerLayer = memo(function MarkerLayer({ reachable, selected, highlight, 
     // The artwork already prints every station and number. Draw only what changes: reachable halos, the selection,
     // a transparent tap target per station, and nothing else (far fewer shapes, so it stays smooth).
     return (
-      <g fontFamily="Inter, system-ui, sans-serif" fontWeight={600}>
+      <g fontFamily="'Archivo Variable', system-ui, sans-serif" fontWeight={600}>
         {board.data.stations.map((s) => {
           const reach = reachable.get(s.id);
           const isSel = selected === s.id;
           const isHi = highlight === s.id;
           const active = !!reach || isSel || isHi;
-          const ringColor = reach ? (reach.length > 1 ? '#d4b36f' : TRANSPORT_COLOR[reach[0]]) : '#d4b36f';
+          const ringColor = reach ? (reach.length > 1 ? '#f2a93b' : TRANSPORT_COLOR[reach[0]]) : '#f2a93b';
           return (
             <g key={s.id} transform={`translate(${s.x} ${s.y})`} data-station={s.id} style={{ cursor: reach || explore ? 'pointer' : 'default' }}>
               <circle r={R + 4} fill="transparent" />
@@ -200,15 +200,15 @@ const MarkerLayer = memo(function MarkerLayer({ reachable, selected, highlight, 
                 <>
                   {reach && <circle r={R + 18} fill={ringColor} opacity={0.22} />}
                   {reach && <circle r={R + 7} fill="none" stroke={ringColor} strokeWidth={8} />}
-                  {isSel && <circle r={R + 4} fill="#d4b36f" opacity={0.45} />}
+                  {isSel && <circle r={R + 4} fill="#f2a93b" opacity={0.45} />}
                   {isSel && <circle r={R + 8} fill="none" stroke="#ffffff" strokeWidth={5} />}
-                  {isHi && <circle r={R + 20} fill="none" stroke="#d4b36f" strokeWidth={7} />}
+                  {isHi && <circle r={R + 20} fill="none" stroke="#f2a93b" strokeWidth={7} />}
                 </>
               )}
               {(reach || isSel) && (
                 <>
-                  <circle r={R - 1} fill={isSel ? '#d4b36f' : '#f3eedc'} stroke="#060d0a" strokeWidth={3} />
-                  <text y={10} textAnchor="middle" fontSize={s.id > 99 ? 24 : 27} fill="#0a1410">
+                  <circle r={R - 1} fill={isSel ? '#f2a93b' : '#eee6d4'} stroke="#0c1220" strokeWidth={3} />
+                  <text y={10} textAnchor="middle" fontSize={s.id > 99 ? 24 : 27} fill="#0c1220">
                     {s.id}
                   </text>
                 </>
@@ -217,8 +217,8 @@ const MarkerLayer = memo(function MarkerLayer({ reachable, selected, highlight, 
                 <g transform={`translate(0 ${R + 24})`}>
                   {reach.map((t, i, arr) => (
                     <g key={t} transform={`translate(${(i - (arr.length - 1) / 2) * 31} 0)`}>
-                      <circle r={13.5} fill={TRANSPORT_COLOR[t]} stroke="#060d0a" strokeWidth={2.5} />
-                      <Glyph name={t} x={0} y={0} size={16} color="#06100b" strokeWidth={2.4} />
+                      <circle r={13.5} fill={TRANSPORT_COLOR[t]} stroke="#0c1220" strokeWidth={2.5} />
+                      <Glyph name={t} x={0} y={0} size={16} color="#0c1220" strokeWidth={2.4} />
                     </g>
                   ))}
                 </g>
@@ -230,7 +230,7 @@ const MarkerLayer = memo(function MarkerLayer({ reachable, selected, highlight, 
     );
   }
   return (
-    <g fontFamily="Inter, system-ui, sans-serif" fontWeight={600}>
+    <g fontFamily="'Archivo Variable', system-ui, sans-serif" fontWeight={600}>
       {board.data.stations.map((s) => {
         const reach = reachable.get(s.id);
         const isReach = !!reach;
@@ -239,11 +239,11 @@ const MarkerLayer = memo(function MarkerLayer({ reachable, selected, highlight, 
         const hub = hubs ? hubType(s) : null;
         const big = hub === 'interchange';
         const r = (big ? R + 5 : R) * (easy ? 1.22 : 1);
-        const ringColor = reach ? (reach.length > 1 ? '#d4b36f' : TRANSPORT_COLOR[reach[0]]) : '#d4b36f';
+        const ringColor = reach ? (reach.length > 1 ? '#f2a93b' : TRANSPORT_COLOR[reach[0]]) : '#f2a93b';
         return (
           <g key={s.id} transform={`translate(${s.x} ${s.y}) scale(${isSel ? 1.16 : 1})`} data-station={s.id} style={{ cursor: isReach || explore ? 'pointer' : 'default' }} opacity={subdued && !isReach && !isSel ? 0.6 : 1}>
-            {isHi && <circle r={r + 24} fill="none" stroke="#d4b36f" strokeWidth={5} opacity={0.4} />}
-            {isHi && <circle r={r + 14} fill="none" stroke="#d4b36f" strokeWidth={7} />}
+            {isHi && <circle r={r + 24} fill="none" stroke="#f2a93b" strokeWidth={5} opacity={0.4} />}
+            {isHi && <circle r={r + 14} fill="none" stroke="#f2a93b" strokeWidth={7} />}
             {isReach && (
               <>
                 <circle r={r + 30} fill={ringColor} opacity={0.14} />
@@ -252,8 +252,8 @@ const MarkerLayer = memo(function MarkerLayer({ reachable, selected, highlight, 
                 <circle r={r + 9} fill="none" stroke={ringColor} strokeWidth={6} />
               </>
             )}
-            <circle r={r + 3} fill="#060d0a" />
-            <circle r={r} fill={isSel ? '#d4b36f' : '#f3eedc'} />
+            <circle r={r + 3} fill="#0c1220" />
+            <circle r={r} fill={isSel ? '#f2a93b' : '#eee6d4'} />
             {hub === 'interchange' && (
               <>
                 <circle r={r - 4} fill="none" stroke={TRANSPORT_COLOR.underground} strokeWidth={3.5} />
@@ -263,15 +263,15 @@ const MarkerLayer = memo(function MarkerLayer({ reachable, selected, highlight, 
             {hub === 'underground' && <circle r={r - 5} fill="none" stroke={TRANSPORT_COLOR.underground} strokeWidth={3.5} />}
             {hub === 'bus' && <circle r={r - 5} fill="none" stroke={TRANSPORT_COLOR.bus} strokeWidth={2.5} strokeDasharray="6 5" />}
             {isSel && <circle r={r + 8} fill="none" stroke="#ffffff" strokeWidth={5} />}
-            <text y={easy ? 12 : big ? 10 : 9} textAnchor="middle" fontSize={(big ? 27 : 25) * (easy ? 1.25 : 1)} fill="#0a1410">
+            <text y={easy ? 12 : big ? 10 : 9} textAnchor="middle" fontSize={(big ? 27 : 25) * (easy ? 1.25 : 1)} fill="#0c1220">
               {s.id}
             </text>
             {isReach && (
               <g transform={`translate(0 ${r + 26})`}>
                 {reach.map((t, i, arr) => (
                   <g key={t} transform={`translate(${(i - (arr.length - 1) / 2) * 31} 0)`}>
-                    <circle r={13.5} fill={TRANSPORT_COLOR[t]} stroke="#060d0a" strokeWidth={2.5} />
-                    <Glyph name={t} x={0} y={0} size={16} color="#06100b" strokeWidth={2.4} />
+                    <circle r={13.5} fill={TRANSPORT_COLOR[t]} stroke="#0c1220" strokeWidth={2.5} />
+                    <Glyph name={t} x={0} y={0} size={16} color="#0c1220" strokeWidth={2.4} />
                   </g>
                 ))}
               </g>
@@ -291,7 +291,7 @@ const ClueLayer = memo(function ClueLayer({ marks, possible }: { marks?: Record<
     <g pointerEvents="none">
       {possible && [...possible].map((id) => {
         const s = board.stations.get(id);
-        return s ? <circle key={`p${id}`} cx={s.x} cy={s.y} r={R + 12} fill="#ffb81c" fillOpacity={0.2} stroke="#ffb81c" strokeWidth={5} strokeOpacity={0.85} /> : null;
+        return s ? <circle key={`p${id}`} cx={s.x} cy={s.y} r={R + 12} fill="#e0483e" fillOpacity={0.2} stroke="#e0483e" strokeWidth={5} strokeOpacity={0.85} /> : null;
       })}
       {list.map(([id, mark]) => {
         const s = board.stations.get(Number(id));
@@ -303,10 +303,10 @@ const ClueLayer = memo(function ClueLayer({ marks, possible }: { marks?: Record<
           </g>
         ) : (
           <g key={`m${id}`} transform={`translate(${s.x} ${s.y})`}>
-            <circle r={R + 8} fill="none" stroke="#ff5547" strokeWidth={8} strokeDasharray="12 8" />
+            <circle r={R + 8} fill="none" stroke="#e0483e" strokeWidth={8} strokeDasharray="12 8" />
             <g transform={`translate(${R * 0.9} ${-R * 0.9})`}>
-              <circle r={15} fill="#ff5547" stroke="#0a0a0a" strokeWidth={3} />
-              <text y={8} textAnchor="middle" fontSize={22} fontWeight={800} fill="#fff" fontFamily="Inter, system-ui, sans-serif">?</text>
+              <circle r={15} fill="#e0483e" stroke="#0a0a0a" strokeWidth={3} />
+              <text y={8} textAnchor="middle" fontSize={22} fontWeight={800} fill="#fff" fontFamily="'Archivo Variable', system-ui, sans-serif">?</text>
             </g>
           </g>
         );
@@ -329,20 +329,20 @@ function Pin({ t, index, count, showName, selected, duration }: { t: TokenSpec; 
   return (
     <motion.g initial={false} animate={{ x: s.x + spread, y: s.y }} transition={{ type: 'tween', ease: [0.3, 0.1, 0.2, 1], duration }} style={{ cursor: 'pointer' }} data-token={t.id}>
       <ellipse cx={0} cy={6} rx={18} ry={6} fill="#000" opacity={0.45} />
-      <path d={PIN} fill="#05100b" transform="scale(1.1)" />
-      <path d={PIN} fill={t.kind === 'ghost' ? '#cfc8ad' : '#f4efdc'} stroke={selected || t.active ? '#d4b36f' : '#05100b'} strokeWidth={selected || t.active ? 5 : 3} strokeDasharray={t.kind === 'ghost' ? '8 6' : undefined} />
-      <circle cx={0} cy={head} r={30} fill={isX ? '#0a0a0a' : t.color} stroke="#05100b" strokeWidth={2.5} />
+      <path d={PIN} fill="#0c1220" transform="scale(1.1)" />
+      <path d={PIN} fill={t.kind === 'ghost' ? '#cfc8ad' : '#eee6d4'} stroke={selected || t.active ? '#f2a93b' : '#0c1220'} strokeWidth={selected || t.active ? 5 : 3} strokeDasharray={t.kind === 'ghost' ? '8 6' : undefined} />
+      <circle cx={0} cy={head} r={30} fill={isX ? '#0a0a0a' : t.color} stroke="#0c1220" strokeWidth={2.5} />
       {isX ? (
-        <Glyph name="mrx" x={0} y={head} size={38} color="#d4b36f" strokeWidth={2.2} />
+        <Glyph name="mrx" x={0} y={head} size={38} color="#f2a93b" strokeWidth={2.2} />
       ) : (
-        <text x={0} y={head + 11} textAnchor="middle" fontFamily="Inter, system-ui, sans-serif" fontSize={32} fontWeight={700} fill="#fbf7ea">
+        <text x={0} y={head + 11} textAnchor="middle" fontFamily="'Archivo Variable', system-ui, sans-serif" fontSize={32} fontWeight={700} fill="#eee6d4">
           {t.label}
         </text>
       )}
       {(showName || t.kind === 'ghost' || !!t.callout) && label && (
         <g transform={`translate(0 ${head - 52})`}>
-          <rect x={-lw / 2} y={-14} width={lw} height={28} rx={5} fill="#0a110f" stroke="#d4b36f" strokeWidth={1.5} />
-          <text y={6} textAnchor="middle" fontFamily="Inter, system-ui, sans-serif" fontSize={16} fontWeight={700} fill="#eee9d7" style={{ fill: '#eee9d7' }}>
+          <rect x={-lw / 2} y={-14} width={lw} height={28} rx={5} fill="#0c1220" stroke="#f2a93b" strokeWidth={1.5} />
+          <text y={6} textAnchor="middle" fontFamily="'Archivo Variable', system-ui, sans-serif" fontSize={16} fontWeight={700} fill="#eee6d4" style={{ fill: '#eee6d4' }}>
             {label}
           </text>
         </g>
@@ -836,7 +836,7 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
   const trailPts = (trail ?? []).map((id) => board.stations.get(id)!).filter(Boolean);
   const subdued = effectiveOptions.length > 0;
   const btn = bare ? 'btn-bare' : `btn-icon ${easy ? '!h-auto !w-[3.1rem] flex-col gap-0 !px-0 !py-1' : touch ? '!h-12 !w-12' : ''}`;
-  const cap = (t: string) => (easy || bare ? <span className="text-xs font-extrabold uppercase leading-none tracking-wide">{t}</span> : null);
+  const cap = (t: string) => (easy || bare ? <span className="text-xs font-semibold leading-none">{t}</span> : null);
 
   return (
     <div ref={stageRef} className={`map-stage relative overflow-hidden ${className}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} role="application" aria-label="Caughtya board">
@@ -844,11 +844,11 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
         <img src={night ? IMG_NIGHT : IMG_DAY} width={W} height={H} alt="" draggable={false} decoding="async" />
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
           {!PRINTED && <RouteLayer illumination={disp.illumination} visible={disp.transports} subdued={subdued} easy={easy} lite />}
-          {trailPts.length > 1 && <path d={trailPts.map((p, i) => `${i ? 'L' : 'M'} ${p.x} ${p.y}`).join(' ')} fill="none" stroke="#eee9d7" strokeWidth={6} strokeDasharray="14 14" opacity={0.8} />}
+          {trailPts.length > 1 && <path d={trailPts.map((p, i) => `${i ? 'L' : 'M'} ${p.x} ${p.y}`).join(' ')} fill="none" stroke="#eee6d4" strokeWidth={6} strokeDasharray="14 14" opacity={0.8} />}
           {trailPts.map((p, i) => (
             <g key={i} transform={`translate(${p.x + R + 8} ${p.y - R - 4})`}>
-              <rect x={-4} y={-14} width={48} height={28} rx={5} fill="#0a110f" stroke="#d4b36f" strokeWidth={2} />
-              <text x={20} y={6} textAnchor="middle" fontFamily="Inter, system-ui, sans-serif" fontSize={17} fontWeight={700} fill="#eee9d7">
+              <rect x={-4} y={-14} width={48} height={28} rx={5} fill="#0c1220" stroke="#f2a93b" strokeWidth={2} />
+              <text x={20} y={6} textAnchor="middle" fontFamily="'Archivo Variable', system-ui, sans-serif" fontSize={17} fontWeight={700} fill="#eee6d4">
                 {trail![i]}
               </text>
             </g>
@@ -867,8 +867,8 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
                 <circle r={46} fill="none" stroke={p.color} strokeWidth={8} className="ping-ring" style={{ animationDelay: '0.8s' }} />
                 <circle r={40} fill="none" stroke="#fff" strokeWidth={4} />
                 <g transform="translate(0 -62)">
-                  <rect x={-lw / 2} y={-16} width={lw} height={32} rx={6} fill={p.color} stroke="#06100b" strokeWidth={2.5} />
-                  <text y={7} textAnchor="middle" fontFamily="Inter, system-ui, sans-serif" fontSize={19} fontWeight={800} fill="#06100b">{p.label}</text>
+                  <rect x={-lw / 2} y={-16} width={lw} height={32} rx={6} fill={p.color} stroke="#0c1220" strokeWidth={2.5} />
+                  <text y={7} textAnchor="middle" fontFamily="'Archivo Variable', system-ui, sans-serif" fontSize={19} fontWeight={800} fill="#0c1220">{p.label}</text>
                 </g>
               </g>
             );
@@ -892,8 +892,8 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
           <div>
             <div className="font-semibold">{selToken.name ?? (selToken.kind === 'detective' ? `Detective ${selToken.label}` : 'Mr. X')}</div>
             <div className="text-xs text-slate">
-              {selToken.role ?? (selToken.kind === 'detective' ? 'Detective' : selToken.kind === 'ghost' ? 'Last revealed position' : 'Mr. X')} · station {selToken.station}
-              {selToken.status ? ` · ${selToken.status}` : ''}
+              {selToken.role ?? (selToken.kind === 'detective' ? 'Detective' : selToken.kind === 'ghost' ? 'Last revealed position' : 'Mr. X')}, station {selToken.station}
+              {selToken.status ? `, ${selToken.status}` : ''}
             </div>
           </div>
           <button className="btn-icon !h-8 !w-8" onClick={() => setTokenSel(null)} aria-label="Close"><Icon name="cancel" size={14} /></button>
@@ -944,7 +944,7 @@ export function Legend({ dark }: { dark?: boolean }) {
 export function StationLegend({ dark }: { dark?: boolean }) {
   const Ring = ({ kind }: { kind: 'plain' | 'bus' | 'underground' | 'interchange' }) => (
     <svg width="26" height="26" viewBox="-13 -13 26 26" aria-hidden>
-      <circle r={11} fill="#f3eedc" stroke="#060d0a" strokeWidth={2} />
+      <circle r={11} fill="#eee6d4" stroke="#0c1220" strokeWidth={2} />
       {kind === 'underground' && <circle r={7.5} fill="none" stroke={TRANSPORT_COLOR.underground} strokeWidth={2.2} />}
       {kind === 'bus' && <circle r={7.5} fill="none" stroke={TRANSPORT_COLOR.bus} strokeWidth={1.6} strokeDasharray="3 2" />}
       {kind === 'interchange' && (

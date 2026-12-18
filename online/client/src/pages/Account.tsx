@@ -96,7 +96,7 @@ function SignedOut({ onCode }: { onCode: (code: string) => void }) {
               key={id}
               role="tab"
               aria-selected={tab === id}
-              className={`flex-1 border-[3px] border-black px-2 py-2 text-xs font-extrabold uppercase tracking-wide transition ${tab === id ? 'bg-ivory text-black ' : 'bg-white/90 text-black/70'}`}
+              className={`flex-1 border border-line-dark rounded-lg px-2 py-2 text-xs font-semibold transition ${tab === id ? 'bg-ivory text-black ' : 'bg-white/90 text-black/70'}`}
               onClick={() => {
                 setTab(id);
                 setErr('');
@@ -296,7 +296,7 @@ function Profile() {
             <h1 className="display truncate text-3xl leading-none">{account.display}</h1>
             <TitleLine id={account.loadout.title} />
             <div className="mt-2 flex items-center gap-2">
-              <span className="shrink-0 border-[3px] border-black bg-night px-2 py-[2px] text-xs font-black uppercase text-ivory">Level {p.level}</span>
+              <span className="shrink-0 border border-line-dark rounded-lg bg-night px-2 py-[2px] text-xs font-black uppercase text-ivory">Level {p.level}</span>
               <div className="h-[10px] flex-1 border-2 border-black bg-white">
                 <motion.div initial={{ width: 0 }} animate={{ width: `${Math.round((p.into / p.need) * 100)}%` }} transition={{ type: 'spring', stiffness: 120, damping: 20 }} className="h-full bg-alarm" />
               </div>
@@ -318,7 +318,7 @@ function Profile() {
           ).map(([id, label]) => (
             <button
               key={id}
-              className={`flex-1 border-[3px] border-black px-2 py-2 text-xs font-extrabold uppercase transition ${tab === id ? 'bg-ivory text-black ' : 'bg-white/90 text-black/70'}`}
+              className={`flex-1 border border-line-dark rounded-lg px-2 py-2 text-xs font-extrabold uppercase transition ${tab === id ? 'bg-ivory text-black ' : 'bg-white/90 text-black/70'}`}
               onClick={() => setTab(id)}
             >
               {label}
@@ -347,7 +347,7 @@ function Profile() {
 function TitleLine({ id }: { id: string }) {
   const u = UNLOCKS.find((x) => x.id === id);
   if (!u || id === 'title_none') return null;
-  return <p className="text-sm font-black uppercase tracking-wide text-alarm">{u.name}</p>;
+  return <p className="text-sm font-semibold text-alarm">{u.name}</p>;
 }
 
 const KINDS: Array<{ kind: UnlockKind; label: string; slot: keyof typeof slotKey }> = [
@@ -404,7 +404,7 @@ function UnlockCard({ u, locked, worn, onWear }: { u: Unlock; locked: boolean; w
       whileTap={locked ? undefined : { scale: 0.95 }}
       disabled={locked}
       onClick={onWear}
-      className={`relative flex flex-col items-center gap-1 border-[3px] border-black p-2 text-center transition ${worn ? 'bg-ivory ' : locked ? 'bg-black/5' : 'bg-white hover:'}`}
+      className={`relative flex flex-col items-center gap-1 border border-line-dark rounded-lg p-2 text-center transition ${worn ? 'bg-ivory ' : locked ? 'bg-black/5' : 'bg-white hover:'}`}
     >
       <span className={locked ? 'opacity-30 grayscale' : ''}>
         <UnlockArt u={u} />
@@ -413,7 +413,7 @@ function UnlockCard({ u, locked, worn, onWear }: { u: Unlock; locked: boolean; w
       {locked ? (
         <span className="text-[10px] font-bold leading-tight text-slate">
           {u.how}
-          {prog ? ` · ${Math.min(prog.have, prog.need)}/${prog.need}` : ''}
+          {prog ? `, ${Math.min(prog.have, prog.need)}/${prog.need}` : ''}
         </span>
       ) : worn ? (
         <span className="text-[10px] font-black uppercase text-ok">Worn</span>
@@ -520,7 +520,7 @@ function Friends() {
     }
   };
   const row = (f: FriendCard, actions: React.ReactNode) => (
-    <li key={f.id} className="flex items-center gap-3 border-[3px] border-black bg-white px-3 py-2 text-black">
+    <li key={f.id} className="flex items-center gap-3 border border-line-dark rounded-lg bg-white px-3 py-2 text-black">
       <span className="grid h-9 w-9 shrink-0 place-items-center border-2 border-black bg-ivory font-black">{f.display.slice(0, 1).toUpperCase()}</span>
       <span className="min-w-0 flex-1">
         <b className="block truncate">{f.display}</b>
@@ -660,7 +660,7 @@ function Settings() {
                 <p className="mt-2 text-xs font-semibold text-slate">{note}</p>
                 <input className="input mt-2 w-full" type="password" autoComplete="current-password" placeholder={id === 'password' ? 'Current password' : 'Your password'} value={a} onChange={(e) => setA(e.target.value)} />
                 {id === 'password' && <input className="input mt-2 w-full" type="password" autoComplete="new-password" placeholder="New password" value={b} onChange={(e) => setB(e.target.value)} />}
-                {code && <div className="mt-2 select-all border-[3px] border-black bg-ivory px-2 py-3 text-center font-mono font-black tracking-widest">{code}</div>}
+                {code && <div className="mt-2 select-all border border-line-dark rounded-lg bg-ivory px-2 py-3 text-center font-mono font-black tracking-widest">{code}</div>}
                 {msg && <p className="mt-2 text-xs font-bold">{msg}</p>}
                 <button className={`mt-3 w-full justify-center ${id === 'delete' ? 'btn border-[3px] border-alarm bg-alarm/15 font-black uppercase text-alarm' : 'btn btn-outline'}`} disabled={busy || !a} onClick={() => void run(id)}>
                   {busy ? <Spinner /> : id === 'delete' ? 'Yes, delete everything' : 'Confirm'}

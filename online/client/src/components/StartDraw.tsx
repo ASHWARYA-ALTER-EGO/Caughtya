@@ -91,7 +91,7 @@ export function StartDraw({ items, title, subtitle, privateNote, onDone }: { ite
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       className="role-overlay fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto p-5"
-      style={{ backgroundColor: '#07160f', backgroundImage: 'radial-gradient(circle at 50% 30%, #19432f, #07160f 70%)' }}
+      style={{ backgroundColor: '#0c1220', backgroundImage: 'radial-gradient(circle at 50% 30%, #1b2740, #0c1220 72%)' }}
     >
       {/* A slow pool of light behind the reels; it flares when the last one lands. */}
       <motion.div
@@ -128,7 +128,7 @@ export function StartDraw({ items, title, subtitle, privateNote, onDone }: { ite
           ))}
         </div>
         {privateNote && done && (
-          <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="mt-4 flex items-center justify-center gap-2 text-sm text-ferry">
+          <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="mt-4 flex items-center justify-center gap-2 text-sm text-ok">
             <Icon name="eye" size={16} /> {privateNote}
           </motion.p>
         )}

@@ -72,7 +72,7 @@ export default function Join() {
         <img src="/pop/logo.png" alt="Caughtya" className="h-20 w-auto self-start" draggable={false} />
         {roomInfo ? (
           <p className="mt-3 inline-block self-start border-[3px] border-line-dark bg-ivory px-3 py-1 text-sm font-extrabold uppercase ">
-            {roomInfo.name} · {roomInfo.players} player{roomInfo.players === 1 ? '' : 's'}
+            {roomInfo.name}, {roomInfo.players} player{roomInfo.players === 1 ? '' : 's'}
           </p>
         ) : (
           <p className="mt-3 text-sm font-semibold text-white/85">Enter the room code from your invite.</p>
@@ -102,7 +102,7 @@ export default function Join() {
             </div>
             <div className="mb-4 flex gap-1.5" aria-hidden>
               {[1, 2, 3].map((n) => (
-                <span key={n} className="h-2 flex-1 border-2 border-line-dark" style={{ background: n <= step ? '#ffe500' : '#fffaf0' }} />
+                <span key={n} className={`h-1.5 flex-1 rounded-full ${n <= step ? 'bg-ivory' : 'bg-line-dark'}`} />
               ))}
             </div>
 

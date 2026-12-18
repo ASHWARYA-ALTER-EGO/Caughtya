@@ -46,17 +46,17 @@ function shotFor(e: GameEvent, game: PublicGameState, players: PlayerPublic[]): 
       id: `d${e.at}${e.playerId}`,
       kind: 'detective',
       station: e.to,
-      title: `DETECTIVE ${String(idx).padStart(2, '0')} · MOVED TO STATION ${e.to}`,
+      title: `Detective ${idx} to station ${e.to}`,
       sub: `${playerName(players, e.playerId)} by ${TICKET_LABEL[e.ticket].toLowerCase()}`,
       ticket: e.ticket,
       color: detectiveColor(game.detectiveOrder, e.playerId),
     };
   }
   if (e.type === 'mrx_moved' && !e.revealed) {
-    return { id: `x${e.at}`, kind: 'hidden', station: null, title: 'MR. X MOVES IN THE SHADOWS', sub: e.ticket === 'black' ? 'He used a hidden ticket' : `He took the ${TICKET_LABEL[e.ticket].toLowerCase()}`, ticket: e.ticket, color: '#11100f' };
+    return { id: `x${e.at}`, kind: 'hidden', station: null, title: 'Mr. X moves unseen', sub: e.ticket === 'black' ? 'He used a hidden ticket' : `He took the ${TICKET_LABEL[e.ticket].toLowerCase()}`, ticket: e.ticket, color: '#0c1220' };
   }
   if (e.type === 'mrx_revealed') {
-    return { id: `r${e.at}`, kind: 'reveal', station: e.station, title: 'MR. X REVEALED', sub: `He was at station ${e.station}`, ticket: 'black', color: '#ffd600' };
+    return { id: `r${e.at}`, kind: 'reveal', station: e.station, title: 'Mr. X surfaces', sub: `He was at station ${e.station}`, ticket: 'black', color: '#e0483e' };
   }
   return null;
 }
@@ -180,7 +180,7 @@ export function ChaseOverlay({ shot, cine, wipe, onSkip }: { shot: Shot | null; 
               <div className="flex min-w-0 items-center gap-2.5 px-3 py-1.5">
                 <Stamp kind={shot.ticket} size={26} />
                 <div className="min-w-0 leading-tight text-ivory">
-                  <div className="truncate font-mono text-[9px] font-bold uppercase tracking-[0.22em] text-ivory">{shot.kind === 'reveal' ? 'Live · reveal' : 'Live · chase'}</div>
+                  <div className="truncate text-[11px] font-semibold text-slate">{shot.kind === 'reveal' ? 'Mr. X surfaces' : 'On the move'}</div>
                   <div className="truncate text-[13px] font-bold">{shot.title}<span className="ml-2 font-semibold normal-case opacity-75">{shot.sub}</span></div>
                 </div>
               </div>

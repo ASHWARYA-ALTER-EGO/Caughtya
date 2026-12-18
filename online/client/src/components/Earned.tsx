@@ -64,7 +64,7 @@ export function Earned() {
           >
             +{earn.xp}
           </motion.span>
-          <span className="text-sm font-extrabold uppercase tracking-wider text-slate">experience</span>
+          <span className="text-sm font-semibold text-slate">experience</span>
         </div>
 
         {earn.lines?.length > 0 && (
@@ -90,7 +90,7 @@ export function Earned() {
         )}
 
         <div className="mt-3">
-          <div className="flex justify-between text-[11px] font-extrabold uppercase tracking-wider text-slate">
+          <div className="flex justify-between text-[11px] font-semibold text-slate">
             <span>Level {bar.level}</span>
             <span>
               {bar.into} / {bar.need}
@@ -138,7 +138,7 @@ export function Earned() {
                 >
                   <Icon name="badge" size={16} className="text-brass-2" />
                   <span className="text-sm font-bold">{u.name}</span>
-                  <span className="ml-auto text-[10px] font-extrabold uppercase tracking-wider text-slate">{u.kind}</span>
+                  <span className="ml-auto text-[10px] font-semibold text-slate">{u.kind}</span>
                 </motion.li>
               ))}
             </ul>

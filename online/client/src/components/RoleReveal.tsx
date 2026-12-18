@@ -54,7 +54,7 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, onDone }: { is
   const [holding, setHolding] = useState(false);
   const [seen, setSeen] = useState(false);
   const beat = useRef<number | null>(null);
-  const tint = isX ? '#d4b36f' : color;
+  const tint = isX ? '#eee6d4' : color;
 
   useEffect(
     () => () => {
@@ -93,7 +93,7 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, onDone }: { is
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, scale: 1.04 }}
       className="role-overlay fixed inset-0 z-[62] flex flex-col items-center justify-center overflow-hidden p-6 text-center"
-      style={{ backgroundColor: '#07160f', backgroundImage: 'radial-gradient(circle at 50% 30%, #19432f, #07160f 75%)' }}
+      style={{ backgroundColor: '#0c1220', backgroundImage: 'radial-gradient(circle at 50% 30%, #1b2740, #0c1220 72%)' }}
     >
       <Spotlight tint={tint} />
       <Haze tint={tint} />
@@ -137,7 +137,7 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, onDone }: { is
               <span className="absolute inset-3 rounded-xl border border-dashed border-ivory/25" />
               <Icon name="eye" size={46} className="text-ivory/70" />
               <span className="display text-2xl text-ivory">{seen ? 'Hold again' : 'Hold to turn'}</span>
-              <span className="text-xs font-bold uppercase tracking-[0.3em] text-slate">Caughtya</span>
+              <span className="text-sm font-semibold text-slate">Caughtya</span>
             </span>
             {/* Face up */}
             <span

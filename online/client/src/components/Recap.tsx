@@ -265,8 +265,8 @@ function StatsTab({ recap, game, players }: { recap: RecapData; game: PublicGame
                 <span className="eyebrow">{s.role === 'mrx' ? 'Mr. X' : 'Detective'}</span>
               </div>
               <div className="mt-1 text-xs text-slate">
-                {s.moves} moves · {s.stationsVisited} stations
-                {s.avgDistance !== null && ` · ${s.avgDistance.toFixed(1)} steps from Mr. X on average`}
+                {s.moves} moves, {s.stationsVisited} stations
+                {s.avgDistance !== null && `, ${s.avgDistance.toFixed(1)} steps from Mr. X on average`}
               </div>
               <div className="mt-2">
                 <TicketCounts tickets={s.tickets} />
@@ -306,7 +306,7 @@ function AwardsTab({ recap, players, game }: { recap: RecapData; players: Player
   );
 }
 
-function ShareTab({ recap, game, roomName, code }: { recap: RecapData; game: PublicGameState; roomName: string; code: string }) {
+function ShareTab({ recap, game, roomName, code, small = false }: { recap: RecapData; game: PublicGameState; roomName: string; code: string; small?: boolean }) {
   const [url, setUrl] = useState<string | null>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [msg, setMsg] = useState('');
@@ -335,16 +335,16 @@ function ShareTab({ recap, game, roomName, code }: { recap: RecapData; game: Pub
   };
   return (
     <div className="flex flex-col gap-3">
-      <div className="overflow-hidden rounded-xl border border-brass/40 bg-night-2">{url ? <img src={url} alt="Shareable result card" className="w-full" /> : <div className="flex aspect-[4/5] items-center justify-center text-sm text-slate">Drawing the card...</div>}</div>
+      <div className={`overflow-hidden rounded-xl border border-line-dark bg-night-2 ${small ? 'end-card-img' : ''}`}>{url ? <img src={url} alt="Shareable result card" className="w-full" /> : <div className="flex aspect-[4/5] items-center justify-center text-sm text-slate">Drawing the card...</div>}</div>
       <div className="flex flex-wrap gap-2">
-        <a className={`btn btn-primary ${blob ? '' : 'pointer-events-none opacity-50'}`} href={url ?? undefined} download={`caughtya-${code}.png`} onClick={(e) => burst(e.clientX, e.clientY, 24)}>
-          <Icon name="camera" /> Save image
-        </a>
         {canShare && (
-          <button className="btn btn-outline" onClick={() => void navigator.share({ files: [file!], text: recap.headline }).catch(() => {})}>
-            <Icon name="phone" /> Share
+          <button className="btn btn-brass" onClick={() => void navigator.share({ files: [file!], text: recap.headline }).catch(() => {})}>
+            <Icon name="share" /> Share result
           </button>
         )}
+        <a className={`btn ${canShare ? 'btn-outline' : 'btn-brass'} ${blob ? '' : 'pointer-events-none opacity-50'}`} href={url ?? undefined} download={`caughtya-${code}.png`} onClick={(e) => burst(e.clientX, e.clientY, 24)}>
+          <Icon name="camera" /> Save image
+        </a>
         <button
           className="btn btn-outline"
           onClick={() => {
@@ -355,7 +355,7 @@ function ShareTab({ recap, game, roomName, code }: { recap: RecapData; game: Pub
           <Icon name="edit" /> Copy summary
         </button>
       </div>
-      {msg && <p className="text-sm text-ferry">{msg}</p>}
+      {msg && <p className="text-sm text-ok">{msg}</p>}
     </div>
   );
 }
@@ -374,11 +374,17 @@ function HistoryTab({ records, currentId }: { records: GameRecord[]; currentId: 
               <span className="chip shrink-0 text-xs">{r.winner === 'mrx' ? 'Mr. X won' : 'Detectives won'}</span>
             </div>
             <div className="mt-1 text-xs text-slate">
-              {new Date(r.finishedAt).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · {r.rounds} rounds · {Math.max(1, Math.round(r.durationMs / 60000))} min · Mr. X {r.mrx}
+              {new Date(r.finishedAt).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}, {r.rounds} rounds, {Math.max(1, Math.round(r.durationMs / 60000))} min, Mr. X {r.mrx}
             </div>
           </li>
         ))}
       </ol>
     </div>
   );
+}
+
+/** The result card shown in the room once a game ends, so there is always something to share. */
+export function EndCard({ game, players, roomName, code }: { game: PublicGameState; players: PlayerPublic[]; roomName: string; code: string }) {
+  const recap = useMemo(() => buildRecap(game, (id: string) => playerName(players, id)), [game, players]);
+  return <ShareTab recap={recap} game={game} roomName={roomName} code={code} small />;
 }

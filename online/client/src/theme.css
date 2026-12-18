@@ -23,9 +23,9 @@
   --color-brass-2: #f6c16f;
   --color-alarm: #e0483e;
   --color-ok: #6cc59a;
-  --color-bus: #d9644f;
+  --color-bus: #3f9a63;
   --color-tube: #5b8fe6;
-  --color-ferry: #4cbfb4;
+  --color-ferry: #eee6d4;
   --color-taxi: #e6c55a;
   --color-black-ticket: #a7aebb;
   --color-line: #1f2a40;
@@ -397,14 +397,14 @@ select.input option {
 @keyframes turn-pulse {
   0%,
   100% {
-    box-shadow: inset 0 0 0 0 rgb(238 230 212 / 0);
+    box-shadow: inset 0 0 0 0 rgb(242 169 59 / 0);
   }
   50% {
-    box-shadow: inset 0 0 0 8px rgb(238 230 212 / 0.7);
+    box-shadow: inset 0 0 0 4px rgb(242 169 59 / 0.75);
   }
 }
 .turn-pulse {
-  animation: turn-pulse 1.4s ease-in-out infinite;
+  animation: turn-pulse 1.6s ease-in-out 3;
 }
 
 .magic-text {
@@ -800,41 +800,6 @@ html[data-contrast='on'] :where(.panel, .panel-dark, .btn, .input) {
   color: var(--paper);
 }
 
-/* Player card header on the profile page. */
-.wr-id {
-  position: relative;
-  padding: 8px 0 4px;
-}
-.wr-avatar {
-  position: relative;
-  padding: 4px;
-  border-radius: 50%;
-  background: var(--paper);
-}
-.wr-ticket {
-  position: relative;
-  padding: 16px;
-  border-radius: var(--radius);
-  background: var(--paper);
-  color: var(--ink);
-}
-.wr-ticket .display {
-  color: var(--ink);
-  letter-spacing: 0.08em;
-}
-.wr-ticket .btn-primary {
-  background: var(--ink);
-  color: var(--paper);
-}
-.wr-ticket .btn-outline {
-  color: var(--ink);
-  border-color: var(--ink);
-}
-.wr-eyebrow {
-  font-size: 0.875rem;
-  font-weight: 650;
-  color: #4a5468;
-}
 .wr-tear,
 .wr-tape,
 .wr-crown,
@@ -953,6 +918,6 @@ html[data-contrast='on'] :where(.panel, .panel-dark, .btn, .input) {
     scroll-behavior: auto !important;
   }
   .turn-pulse {
-    box-shadow: inset 0 0 0 6px rgb(238 230 212 / 0.7);
+    box-shadow: inset 0 0 0 3px rgb(242 169 59 / 0.75);
   }
 }

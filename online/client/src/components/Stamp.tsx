@@ -4,12 +4,12 @@ import { Icon, type IconName } from './icons';
 type Look = { icon: IconName; from: string; to: string; ink: string; ring: string };
 
 const LOOK: Record<string, Look> = {
-  taxi: { icon: 'taxi', from: '#ffe066', to: '#f2b705', ink: '#2a1d00', ring: '#fff3b0' },
-  bus: { icon: 'bus', from: '#3ccf7e', to: '#0f8a4c', ink: '#04210f', ring: '#b8f5d3' },
-  underground: { icon: 'underground', from: '#5b9bff', to: '#1d56d6', ink: '#ffffff', ring: '#c6dbff' },
-  ferry: { icon: 'ferry', from: '#bff6f0', to: '#4fcfc3', ink: '#04302b', ring: '#e6fffb' },
+  taxi: { icon: 'taxi', from: '#efd27a', to: '#d9b443', ink: '#2a2005', ring: '#f6e7b8' },
+  bus: { icon: 'bus', from: '#5bb37e', to: '#2f7d4f', ink: '#06170d', ring: '#bfe3cc' },
+  underground: { icon: 'underground', from: '#7aa5ee', to: '#3f6fc9', ink: '#ffffff', ring: '#cddcf6' },
+  ferry: { icon: 'ferry', from: '#f4eee0', to: '#d8cdb3', ink: '#0c1220', ring: '#ffffff' },
   black: { icon: 'black', from: '#3b3f44', to: '#0d0f11', ink: '#f2f2f2', ring: '#8b9096' },
-  double: { icon: 'double', from: '#ffe9a3', to: '#c9a24a', ink: '#2a1d00', ring: '#fff6d6' },
+  double: { icon: 'double', from: '#f4eee0', to: '#c9bfa6', ink: '#0c1220', ring: '#ffffff' },
 };
 
 /**

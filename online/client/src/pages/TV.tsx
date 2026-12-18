@@ -128,7 +128,7 @@ function Lobby({ view, isHost, act }: { view: ClientView; isHost: boolean; act: 
       <div className="flex flex-col gap-5">
         <div className="flex items-center justify-between">
           <img src="/pop/logo.png" alt="Caughtya" className="h-24 w-auto" draggable={false} />
-          <div className="flex items-center gap-2 border-[3px] border-line-dark bg-night-3 px-3 py-1.5 text-sm font-extrabold uppercase tracking-wide ">
+          <div className="flex items-center gap-2 border border-line-dark bg-night-3 rounded-lg px-3 py-1.5 text-sm font-semibold ">
             <ConnectionDot on={room.hostConnected} /> {isHost ? 'Hosting' : 'Watching'} : {room.name}
           </div>
         </div>
@@ -327,7 +327,7 @@ function PlayerRow({ p, isHost, act, order }: { p: PlayerPublic; isHost: boolean
               <option value="mrx">Mr. X</option>
             </select>
           )}
-          <button className="btn-icon !h-9 !w-9 !border-bus text-bus" onClick={() => act({ type: 'kick', playerId: p.id })} aria-label="Remove player">
+          <button className="btn-icon !h-9 !w-9 !border-alarm text-alarm" onClick={() => act({ type: 'kick', playerId: p.id })} aria-label="Remove player">
             <Icon name="cancel" size={16} />
           </button>
         </div>
@@ -668,7 +668,7 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
       {!focusMode && (
         <header className="relative z-20 flex h-[68px] items-center gap-4 border-b-[3px] border-brass bg-gradient-to-b from-forest to-forest-2 px-5 shadow-[0_6px_18px_rgba(0,0,0,0.35)]">
           <Logo size="sm" tone="dark" />
-          <div className="hidden whitespace-nowrap rounded-full border-2 border-ivory/40 px-3 py-1 text-xs font-bold uppercase tracking-widest md:block">{room.name}</div>
+          <div className="hidden whitespace-nowrap rounded-full border-2 border-ivory/40 px-3 py-1 text-xs font-semibold md:block">{room.name}</div>
           <RoundStrip game={game} />
           <div className="ml-auto flex items-center gap-2">
             <ComfortButton />
@@ -727,7 +727,7 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
                 </div>
               ) : (
                 <div>
-                  <div className="eyebrow !text-base">Round {game.round} of {game.rounds} · detectives</div>
+                  <div className="eyebrow !text-base">Round {game.round} of {game.rounds}, detectives' turn</div>
                   <div className="display flex items-center gap-3 text-4xl">
                     <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border-2 border-ivory text-lg font-black text-white" style={{ background: active ? detectiveColor(game.detectiveOrder, active.id) : '#888', textShadow: '0 0 3px #000' }}>{active ? game.detectiveOrder.indexOf(active.id) + 1 : ''}</span>
                     {active?.name ?? ''} to move
@@ -828,7 +828,7 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
                             <div className="flex items-center gap-2 text-sm font-semibold">
                               <span className="truncate">{p?.name ?? '?'}</span>
                               <ConnectionDot on={!!p?.connected} />
-                              {d.stuck && <span className="chip !bg-bus/30 !text-ivory text-xs">stuck</span>}
+                              {d.stuck && <span className="chip !bg-alarm/30 !text-ivory text-xs">stuck</span>}
                             </div>
                             <div className="text-xs text-ivory/60">Station {d.station}</div>
                             {d.tickets && (
@@ -965,7 +965,7 @@ function RoundStrip({ game }: { game: NonNullable<ClientView['room']['game']> })
   return (
     <div className="mx-4 hidden min-w-0 flex-1 items-center gap-5 lg:flex" aria-label="Round progress">
       <div className="display flex items-baseline gap-1 whitespace-nowrap leading-none">
-        <span className="text-sm font-bold uppercase tracking-widest opacity-70">Round</span>
+        <span className="text-sm font-semibold opacity-70">Round</span>
         <span className="text-4xl text-brass">{game.round}</span>
         <span className="text-lg opacity-60">/ {total}</span>
       </div>
@@ -975,7 +975,7 @@ function RoundStrip({ game }: { game: NonNullable<ClientView['room']['game']> })
           <span key={r} title={`Mr. X is shown on round ${r}`} className={`absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rotate-45 border-2 ${r < game.round ? 'border-ivory bg-ivory' : 'border-ivory bg-night'}`} style={{ left: `${((r - 0.5) / total) * 100}%` }} />
         ))}
       </div>
-      <div className="whitespace-nowrap text-xs font-bold uppercase tracking-widest opacity-80">{next ? `Mr. X shown on round ${next}` : 'No more reveals'}</div>
+      <div className="whitespace-nowrap text-xs font-semibold opacity-80">{next ? `Mr. X shown on round ${next}` : 'No more reveals'}</div>
     </div>
   );
 }
@@ -989,7 +989,7 @@ function TravelLog({ game }: { game: NonNullable<ClientView['room']['game']> }) 
         const isReveal = game.revealRounds.includes(r);
         const shown = e ? (typeof e.station === 'number' ? e.station : typeof e.from === 'number' ? e.from : null) : null;
         return (
-          <div key={r} className={`flex aspect-square flex-col items-center justify-center rounded-sm border text-xs ${e ? 'border-transparent bg-night-4 text-ivory' : isReveal ? 'border-dashed border-bus text-bus' : 'border-forest-3 text-ivory/50'} ${r === game.round && game.phase !== 'finished' ? 'outline outline-2 outline-brass' : ''}`} title={e ? `Round ${r}: ${TICKET_LABEL[e.ticket]}${shown ? ` (was at ${shown})` : ''}` : `Round ${r}`}>
+          <div key={r} className={`flex aspect-square flex-col items-center justify-center rounded-sm border text-xs ${e ? 'border-transparent bg-night-4 text-ivory' : isReveal ? 'border-dashed border-alarm text-alarm' : 'border-forest-3 text-ivory/50'} ${r === game.round && game.phase !== 'finished' ? 'outline outline-2 outline-brass' : ''}`} title={e ? `Round ${r}: ${TICKET_LABEL[e.ticket]}${shown ? ` (was at ${shown})` : ''}` : `Round ${r}`}>
             {e ? (
               <>
                 <Icon name={TICKET_ICON[e.ticket]} size={16} />

@@ -181,7 +181,7 @@ export default function Practice() {
         <div className="min-w-0">
           <div className="eyebrow">Practice game</div>
           <div className="truncate text-sm font-semibold">
-            Round {g.round} of {rules.rounds} · {nextReveal ? `Mr. X shows himself on round ${nextReveal}` : 'No more reveals'}
+            Round {g.round} of {rules.rounds}. {nextReveal ? `Mr. X shows himself on round ${nextReveal}` : 'No more reveals'}
           </div>
         </div>
         <div className="flex gap-2">
@@ -230,7 +230,7 @@ export default function Practice() {
         />
         <div className="pointer-events-none absolute left-2 top-2 flex flex-col gap-1.5">
           <div className="panel-dark px-2.5 py-1.5 text-xs">
-            Tickets: taxi <b>{tickets.taxi}</b> · bus <b>{tickets.bus}</b> · tube <b>{tickets.underground}</b>
+            Tickets: taxi <b>{tickets.taxi}</b>, bus <b>{tickets.bus}</b>, tube <b>{tickets.underground}</b>
           </div>
           {pub.mrx.lastRevealed && (
             <div className="panel-dark px-2.5 py-1.5 text-xs">
@@ -288,7 +288,7 @@ export default function Practice() {
         {intro && (
           <motion.div key="intro" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[60] flex flex-col bg-night">
             <div className="flex items-center justify-between px-4 pt-4">
-              <span className="eyebrow">How to play · {slide + 1} of {SLIDES.length}</span>
+              <span className="eyebrow">How to play, {slide + 1} of {SLIDES.length}</span>
               <button className="btn btn-outline !min-h-[44px] !px-3 text-sm" onClick={() => nav('/')}>
                 <Icon name="cancel" size={16} /> Exit
               </button>

@@ -725,3 +725,275 @@
   color: var(--fog);
   font-size: 0.8125rem;
 }
+
+/* ---------- lobby ---------- */
+.lobby {
+  width: 100%;
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: 16px 20px 28px;
+}
+.lobby-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+.lobby-brand {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--paper);
+  text-decoration: none;
+}
+.lobby-cols {
+  display: grid;
+  gap: 24px;
+  margin-top: 20px;
+}
+.lobby-side {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+.lobby-me {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.lobby-avatar {
+  flex: none;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--paper);
+}
+.lobby-name {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.lobby-name h1 {
+  font-size: clamp(1.6rem, 6vw, 2.1rem);
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+.lobby-change {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--fog);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-height: 32px;
+}
+.lobby-change:hover {
+  color: var(--paper);
+}
+.lobby-rename {
+  display: flex;
+  gap: 8px;
+}
+.lobby-rename .input {
+  min-width: 0;
+  flex: 1;
+}
+.lobby-status {
+  margin-top: 4px;
+  color: var(--fog);
+  font-size: 0.9375rem;
+}
+.lobby-side > [role='radiogroup'] {
+  margin-top: 0;
+}
+.lobby-side > [role='radiogroup'] .eyebrow {
+  text-align: left;
+}
+.lobby-side > [role='radiogroup'] > div:last-child {
+  justify-content: flex-start;
+}
+.lobby .cp-dot {
+  width: 34px;
+  height: 34px;
+  font-size: 14px;
+}
+
+/* invite: one flat block, the code is the thing people read out */
+.invite {
+  display: grid;
+  gap: 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--color-line);
+}
+.invite-head {
+  display: grid;
+  gap: 2px;
+}
+.invite-head span {
+  color: var(--fog);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.invite-code {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 2.25rem;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  color: var(--paper);
+}
+.invite-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.invite-actions > :first-child {
+  grid-column: 1 / -1;
+  min-height: 50px;
+}
+.invite-quiet .invite-code {
+  font-size: 1.5rem;
+}
+.invite-quiet .invite-actions {
+  grid-template-columns: repeat(3, 1fr);
+}
+.invite-quiet .invite-actions > :first-child {
+  grid-column: auto;
+  min-height: 44px;
+}
+.invite-quiet .btn {
+  padding-inline: 8px;
+  font-size: 0.875rem;
+}
+
+/* tabs */
+.lobby-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--color-line);
+}
+.lobby-tabs button {
+  position: relative;
+  min-height: 44px;
+  padding: 0 14px;
+  font-weight: 600;
+  color: var(--fog);
+}
+.lobby-tabs button[aria-selected='true'] {
+  color: var(--paper);
+}
+.lobby-tabs button[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -1px;
+  height: 2px;
+  background: var(--paper);
+}
+.lobby-count {
+  margin-left: 6px;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
+  opacity: 0.7;
+}
+.lobby-main .panel {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+/* people in the room: rows, not cards */
+.pl-list {
+  display: grid;
+  border-top: 1px solid var(--color-line);
+}
+.pl-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--color-line);
+  text-align: left;
+}
+.lobby-main .rs-card {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+  border-radius: 0;
+  padding: 16px 0 0;
+}
+.lobby-more {
+  margin-top: 20px;
+  border-top: 1px solid var(--color-line);
+  padding-top: 12px;
+}
+.lobby-more summary {
+  cursor: pointer;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  color: var(--fog);
+}
+.lobby .narr-hint {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+  border-radius: 0;
+  padding: 14px 0 0;
+}
+.lobby .narr-hint[aria-pressed='true'] b {
+  color: var(--paper);
+}
+.lobby-leave {
+  margin-top: 20px;
+  color: var(--fog);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (min-width: 900px) {
+  .lobby {
+    max-width: 1080px;
+    padding: 24px 40px 48px;
+  }
+  .lobby-cols {
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+    gap: 56px;
+    margin-top: 32px;
+  }
+  .lobby-side {
+    position: sticky;
+    top: 24px;
+  }
+}
+.lobby-leave {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+/* end of a game */
+.end {
+  display: grid;
+  gap: 12px;
+}
+.end-card-img {
+  max-width: 320px;
+}
+.end-card-offer {
+  display: grid;
+  gap: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-line);
+}
+.end-card-offer p {
+  color: var(--fog);
+  font-size: 0.9375rem;
+}
+.end-card-offer .btn {
+  justify-self: start;
+  margin-top: 4px;
+}

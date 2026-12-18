@@ -65,7 +65,7 @@ export function ReadyBar({ view, meId }: { view: ClientView; meId: string }) {
           initial={{ scale: 1.25 }}
           animate={{ scale: 1 }}
           transition={{ type: 'spring', stiffness: 500, damping: 20 }}
-          className={`text-sm font-extrabold uppercase tracking-wider ${all ? 'text-ok' : 'text-slate'}`}
+          className={`text-sm font-semibold ${all ? 'text-ok' : 'text-slate'}`}
         >
           {readyCount} of {people.length} ready
         </motion.div>
@@ -183,7 +183,7 @@ export function SettingsBoard({ view }: { view: ClientView }) {
             animate={flash.has(i.key) ? { scale: [1, 1.05, 1] } : { scale: 1 }}
             transition={{ duration: 0.45 }}
           >
-            <dt className="text-[10px] font-extrabold uppercase tracking-wider text-slate">{i.label}</dt>
+            <dt className="text-[10px] font-semibold text-slate">{i.label}</dt>
             <dd className="truncate text-sm font-bold">{i.value}</dd>
           </motion.div>
         ))}
@@ -228,7 +228,7 @@ export function KickVotes({ view, meId }: { view: ClientView; meId: string }) {
                   transition={{ type: 'spring', stiffness: 260, damping: 30 }}
                 />
               </div>
-              <span className="text-xs font-extrabold uppercase tracking-wider text-slate">
+              <span className="text-xs font-semibold text-slate">
                 {v.by.length} of {v.needed}
               </span>
             </div>
@@ -286,20 +286,20 @@ export function AfkBar({ view }: { view: ClientView }) {
   return (
     <motion.div
       {...cardIn}
-      className={`panel p-2.5 text-left ${grace !== null || away ? 'border-taxi' : urgent ? 'border-bus' : ''}`}
+      className={`panel p-2.5 text-left ${grace !== null || away ? 'border-taxi' : urgent ? 'border-alarm' : ''}`}
       aria-live="polite"
     >
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-sm font-bold">
           {who?.name ?? 'Somebody'}
-          {away && <span className="ml-1.5 text-xs font-extrabold uppercase text-taxi">away</span>}
-          {grace !== null && <span className="ml-1.5 text-xs font-extrabold uppercase text-taxi">extra time</span>}
+          {away && <span className="ml-1.5 text-xs font-semibold text-taxi">away</span>}
+          {grace !== null && <span className="ml-1.5 text-xs font-semibold text-taxi">extra time</span>}
         </span>
-        <span className={`font-mono text-sm font-bold tabular-nums ${urgent ? 'text-bus' : 'text-slate'}`}>{left}s</span>
+        <span className={`font-mono text-sm font-bold tabular-nums ${urgent ? 'text-alarm' : 'text-slate'}`}>{left}s</span>
       </div>
       <div className="mt-1.5 h-2 overflow-hidden rounded-full border-2 border-line-dark bg-night-3">
         <motion.div
-          className={`h-full ${grace !== null ? 'bg-taxi' : urgent ? 'bg-bus' : 'bg-brass'}`}
+          className={`h-full ${grace !== null ? 'bg-taxi' : urgent ? 'bg-alarm' : 'bg-brass'}`}
           animate={{ width: `${pct}%` }}
           transition={{ ease: 'linear', duration: 0.3 }}
         />
@@ -395,7 +395,7 @@ export function LogPeek({ view, onOpen }: { view: ClientView; onOpen: () => void
             </motion.div>
           ))}
         </AnimatePresence>
-        <span className="text-[10px] uppercase tracking-widest opacity-60">Tap for the full log</span>
+        <span className="text-[10px] opacity-60">Tap for the full log</span>
       </button>
       <button type="button" onClick={() => flip(true)} className="grid w-9 shrink-0 place-items-center border-l border-white/15" aria-label="Minimise the log" title="Minimise">
         <Icon name="cancel" size={14} />

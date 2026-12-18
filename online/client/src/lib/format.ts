@@ -16,17 +16,17 @@ export const TICKET_ICON: Record<Ticket, IconName> = {
   double: 'double',
 };
 export const TRANSPORT_COLOR: Record<Transport, string> = {
-  taxi: '#ffd600',
-  bus: '#0f6b3e',
-  underground: '#2f7ff0',
-  ferry: '#f3e9d6',
+  taxi: '#e6c55a',
+  bus: '#3f9a63',
+  underground: '#5b8fe6',
+  ferry: '#eee6d4',
 };
 export const TICKET_COLOR: Record<Ticket, string> = {
-  taxi: '#ffd600',
-  bus: '#0f6b3e',
-  underground: '#2f7ff0',
-  black: '#cfc6b2',
-  double: '#ffd600',
+  taxi: '#e6c55a',
+  bus: '#3f9a63',
+  underground: '#5b8fe6',
+  black: '#a7aebb',
+  double: '#e6c55a',
 };
 
 /** Distinct, print-like token colours that read against the painted board. */

@@ -44,30 +44,30 @@ export async function renderShareCard(recap: Recap, game: PublicGameState, opts:
   cv.width = W;
   cv.height = H;
   const ctx = cv.getContext('2d')!;
-  const serif = '"DM Serif Display", Georgia, serif';
-  const sans = 'Inter, system-ui, sans-serif';
+  const serif = '"Archivo Black", system-ui, sans-serif';
+  const sans = '"Archivo Variable", system-ui, sans-serif';
+  try {
+    await Promise.all([document.fonts.load(`64px ${serif}`), document.fonts.load(`600 26px ${sans}`)]);
+  } catch {
+    /* fall back to system fonts */
+  }
 
   const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#0f1a16');
-  bg.addColorStop(1, '#070d0b');
+  bg.addColorStop(0, '#121a2b');
+  bg.addColorStop(1, '#0c1220');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
-  const glow = ctx.createRadialGradient(200, 0, 0, 200, 0, 700);
-  glow.addColorStop(0, 'rgba(27,231,214,.18)');
-  glow.addColorStop(1, 'rgba(27,231,214,0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, W, H);
 
-  ctx.fillStyle = '#ecd299';
-  ctx.font = `600 26px ${sans}`;
-  ctx.fillText('CAUGHTYA', 60, 84);
-  ctx.fillStyle = '#8ea296';
+  ctx.fillStyle = '#eee6d4';
+  ctx.font = `30px ${serif}`;
+  ctx.fillText('Caughtya', 60, 86);
+  ctx.fillStyle = '#8e9bb0';
   ctx.font = `500 24px ${sans}`;
   ctx.textAlign = 'right';
-  ctx.fillText(`${opts.roomName}  ·  Room ${opts.code}`, W - 60, 84);
+  ctx.fillText(opts.roomName, W - 60, 84);
   ctx.textAlign = 'left';
 
-  ctx.fillStyle = '#f4efe0';
+  ctx.fillStyle = '#eee6d4';
   ctx.font = `64px ${serif}`;
   const lines = wrap(ctx, recap.headline, W - 120).slice(0, 3);
   lines.forEach((l, i) => ctx.fillText(l, 60, 170 + i * 74));
@@ -80,9 +80,9 @@ export async function renderShareCard(recap: Recap, game: PublicGameState, opts:
   ctx.beginPath();
   ctx.roundRect(60, mapY, mapW, mapH, 28);
   ctx.clip();
-  ctx.fillStyle = '#0a110f';
+  ctx.fillStyle = '#0c1220';
   ctx.fillRect(60, mapY, mapW, mapH);
-  const img = await loadImage(board.data.nightImage ?? (board.data.printed ? board.data.image ?? '/board.webp' : '/board-night.webp'));
+  const img = (await loadImage('/v2/night-map.webp')) ?? (await loadImage(board.data.nightImage ?? (board.data.printed ? board.data.image ?? '/board.webp' : '/board-night.webp')));
   const bw = board.data.width;
   const bh = board.data.height;
   const sc = Math.max(mapW / bw, mapH / bh);
@@ -97,9 +97,9 @@ export async function renderShareCard(recap: Recap, game: PublicGameState, opts:
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   for (const [w, a, c] of [
-    [18, 0.12, '#ffcc33'],
-    [10, 0.3, '#ffcc33'],
-    [4, 1, '#fff3c4'],
+    [18, 0.14, '#e0483e'],
+    [10, 0.35, '#e0483e'],
+    [4, 1, '#f08a80'],
   ] as const) {
     ctx.strokeStyle = c;
     ctx.globalAlpha = a;
@@ -115,7 +115,7 @@ export async function renderShareCard(recap: Recap, game: PublicGameState, opts:
   ctx.globalAlpha = 1;
   route.forEach((id, i) => {
     const p = pt(id);
-    ctx.fillStyle = '#ffcc33';
+    ctx.fillStyle = '#e0483e';
     ctx.beginPath();
     ctx.arc(p.x, p.y, i === 0 || i === route.length - 1 ? 11 : 5, 0, 7);
     ctx.fill();
@@ -132,21 +132,21 @@ export async function renderShareCard(recap: Recap, game: PublicGameState, opts:
   });
   const fx = route.length ? pt(route[route.length - 1]) : null;
   if (fx) {
-    ctx.fillStyle = '#0a110f';
-    ctx.strokeStyle = '#ecd299';
+    ctx.fillStyle = '#e0483e';
+    ctx.strokeStyle = '#eee6d4';
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.arc(fx.x, fx.y, 20, 0, 7);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#ecd299';
+    ctx.fillStyle = '#eee6d4';
     ctx.font = `700 22px ${sans}`;
     ctx.textAlign = 'center';
     ctx.fillText('X', fx.x, fx.y + 8);
     ctx.textAlign = 'left';
   }
   ctx.restore();
-  ctx.strokeStyle = 'rgba(236,210,153,.35)';
+  ctx.strokeStyle = 'rgba(238,230,212,.2)';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.roundRect(60, mapY, mapW, mapH, 28);
@@ -164,39 +164,39 @@ export async function renderShareCard(recap: Recap, game: PublicGameState, opts:
   const tw = (mapW - 3 * 18) / 4;
   tiles.forEach(([label, v], i) => {
     const x = 60 + i * (tw + 18);
-    ctx.fillStyle = 'rgba(21,35,29,.9)';
+    ctx.fillStyle = '#18223a';
     ctx.beginPath();
     ctx.roundRect(x, ty, tw, 118, 18);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(236,210,153,.18)';
+    ctx.strokeStyle = 'rgba(238,230,212,.12)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
-    ctx.fillStyle = '#ecd299';
+    ctx.fillStyle = '#eee6d4';
     ctx.font = `52px ${serif}`;
     ctx.fillText(v, x + 22, ty + 62);
-    ctx.fillStyle = '#8ea296';
-    ctx.font = `500 20px ${sans}`;
-    ctx.fillText(label.toUpperCase(), x + 22, ty + 98);
+    ctx.fillStyle = '#8e9bb0';
+    ctx.font = `500 22px ${sans}`;
+    ctx.fillText(label, x + 22, ty + 98);
   });
 
   // Awards.
   let ay = ty + 118 + 56;
   ctx.font = `600 22px ${sans}`;
   recap.awards.slice(0, 3).forEach((a) => {
-    ctx.fillStyle = '#ecd299';
+    ctx.fillStyle = '#8e9bb0';
     ctx.font = `600 26px ${sans}`;
     ctx.fillText(`${a.title}`, 60, ay);
-    ctx.fillStyle = '#f4efe0';
+    ctx.fillStyle = '#eee6d4';
     ctx.font = `500 26px ${sans}`;
     ctx.fillText(a.who || 'Mr. X', 60 + ctx.measureText(`${a.title}  `).width + 12, ay);
     ay += 44;
   });
 
-  ctx.fillStyle = '#8ea296';
+  ctx.fillStyle = '#8e9bb0';
   ctx.font = `500 22px ${sans}`;
   ctx.fillText(new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }), 60, H - 50);
   ctx.textAlign = 'right';
-  ctx.fillText(game.winner === 'mrx' ? 'Mr. X got away' : 'The detectives win', W - 60, H - 50);
+  ctx.fillText(`Play free at ${location.host}`, W - 60, H - 50);
 
   return new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('Could not render image'))), 'image/png'));
 }

@@ -50,7 +50,7 @@ export function Countdown({ deadline, serverTime, pausedAt, warning, size = 'md'
   const left = useCountdown(deadline, serverTime, pausedAt);
   useTimerSounds(left, sound, warning, pausedAt !== null);
   if (left === null) return null;
-  const tone = left <= 5 ? 'text-bus' : left <= warning ? 'text-taxi' : dark ? 'text-ivory' : 'text-charcoal';
+  const tone = left <= 5 ? 'text-alarm' : left <= warning ? 'text-taxi' : dark ? 'text-ivory' : 'text-charcoal';
   const cls = size === 'lg' ? 'text-4xl' : size === 'sm' ? 'text-base' : 'text-2xl';
   return (
     <span className={`inline-flex items-center gap-1.5 font-mono font-semibold tabular-nums ${cls} ${tone}`} aria-live="polite">

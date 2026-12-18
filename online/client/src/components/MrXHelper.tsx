@@ -46,7 +46,7 @@ export function MrXHelper({ view }: { view: ClientView }) {
 
   return (
     <div className="h-full overflow-y-auto p-4 scrollbar-thin">
-      <div className={`rounded-xl border-2 p-3 ${danger.length ? 'border-bus bg-bus/15' : 'border-line-dark bg-night-3'}`}>
+      <div className={`rounded-xl border-2 p-3 ${danger.length ? 'border-alarm bg-alarm/15' : 'border-line-dark bg-night-3'}`}>
         <div className="flex items-center gap-2 font-bold">
           <Icon name={danger.length ? 'eye' : 'mrx'} size={20} />
           {danger.length ? 'Danger' : 'You are safe for now'}
@@ -64,7 +64,7 @@ export function MrXHelper({ view }: { view: ClientView }) {
       <h3 className="eyebrow mt-5">Who is close (steps away)</h3>
       <ul className="mt-2 grid gap-1.5">
         {close.map((c) => (
-          <li key={c.id} className={`flex items-center justify-between rounded-lg border px-3 py-2 text-sm ${c.threat ? 'border-bus bg-bus/10' : 'border-line-dark bg-night-3'}`}>
+          <li key={c.id} className={`flex items-center justify-between rounded-lg border px-3 py-2 text-sm ${c.threat ? 'border-alarm bg-alarm/10' : 'border-line-dark bg-night-3'}`}>
             <span className="font-semibold">{c.name}</span>
             <span className="text-slate">{c.threat ? 'can reach you next move' : c.steps >= 99 ? 'far away' : `${c.steps} step${c.steps === 1 ? '' : 's'}`}</span>
           </li>

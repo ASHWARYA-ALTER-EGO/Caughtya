@@ -32,7 +32,7 @@ export function SelfieButton({ has }: { has: boolean }) {
     setBusy(false);
   };
   return (
-    <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+    <div className="mt-2 flex flex-wrap items-center justify-start gap-2">
       <input ref={input} type="file" accept="image/*" capture="user" className="hidden" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
       <button className="btn btn-outline !min-h-[40px] text-sm" disabled={busy} onClick={() => input.current?.click()}>
         <Icon name="camera" size={16} /> {has ? 'Retake selfie' : 'Add a selfie'}
@@ -42,7 +42,7 @@ export function SelfieButton({ has }: { has: boolean }) {
           Remove
         </button>
       )}
-      <p className="w-full text-center text-xs opacity-70">Only the people in this private room can see it.</p>
+      <p className="w-full text-left text-xs opacity-70">Only the people in this private room can see it.</p>
     </div>
   );
 }

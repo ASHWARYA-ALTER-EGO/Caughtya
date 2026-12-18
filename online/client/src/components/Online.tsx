@@ -27,7 +27,7 @@ export function inviteUrl(code: string, roomName?: string): string {
 }
 
 /** The invite link with Copy and Share buttons: the online replacement for the TV's QR code. */
-export function InviteBar({ code, roomName }: { code: string; roomName: string }) {
+export function InviteBar({ code, roomName, quiet = false }: { code: string; roomName: string; quiet?: boolean }) {
   const { toast } = useGame();
   const url = inviteUrl(code, roomName);
   const [copied, setCopied] = useState(false);
@@ -58,24 +58,23 @@ export function InviteBar({ code, roomName }: { code: string; roomName: string }
     void copy();
   };
   return (
-    <div className="wr-ticket w-full text-left">
-      <img className="wr-tape" src="/art/tape.webp" alt="" draggable={false} />
-      <div className="wr-eyebrow">Room code · share it with your group</div>
-      <div className="display mt-1 whitespace-nowrap text-3xl" aria-label={`Room code ${code.split('').join(' ')}`}>
-        {code}
+    <section className={`invite ${quiet ? 'invite-quiet' : ''}`} aria-label="Invite people">
+      <div className="invite-head">
+        <span>{quiet ? 'Room code' : 'Invite your group'}</span>
+        <b className="invite-code" aria-label={`Room code ${code.split('').join(' ')}`}>{code}</b>
       </div>
-      <button className="btn btn-primary mt-3 w-full !min-h-[52px] text-base" onClick={share}>
-        <Icon name="share" size={20} /> Share invite
-      </button>
-      <div className="mt-2 grid grid-cols-2 gap-2">
+      <div className="invite-actions">
+        <button className={`btn ${quiet ? 'btn-outline' : 'btn-brass'}`} onClick={share}>
+          <Icon name="share" size={18} /> {quiet ? 'Share' : 'Share invite'}
+        </button>
         <a className="btn btn-outline" target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`${message} ${url}`)}`}>
           <Icon name="chat" size={18} /> WhatsApp
         </a>
         <motion.button className="btn btn-outline" whileTap={{ scale: 0.95 }} onClick={copy} aria-live="polite">
-          {copied ? <><Icon name="check" size={18} /> Copied</> : 'Copy invite'}
+          {copied ? <><Icon name="check" size={18} /> Copied</> : 'Copy link'}
         </motion.button>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -183,7 +182,7 @@ export function HostControls({ view, meId, part = 'all' }: { view: ClientView; m
         <div className="eyebrow mb-1">Computer difficulty</div>
         <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Computer difficulty">
           {BOT_LEVELS.map((l) => (
-            <button key={l.id} role="radio" aria-checked={room.botLevel === l.id} className={`btn !px-1 text-sm ${room.botLevel === l.id ? 'btn-primary' : 'btn-outline'}`} onClick={() => act({ type: 'setBotLevel', level: l.id })}>
+            <button key={l.id} role="radio" aria-checked={room.botLevel === l.id} className="btn btn-outline !px-1 text-sm" onClick={() => act({ type: 'setBotLevel', level: l.id })}>
               {l.label}
             </button>
           ))}
@@ -194,7 +193,7 @@ export function HostControls({ view, meId, part = 'all' }: { view: ClientView; m
         <div className="eyebrow mb-1">Time for each move</div>
         <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Seconds per move">
           {TURN_PRESETS.map((s) => (
-            <button key={s} role="radio" aria-checked={timerSecs === s} className={`btn !px-1 text-sm ${timerSecs === s ? 'btn-primary' : 'btn-outline'}`} onClick={() => act({ type: 'updateTimer', timer: { detectiveSeconds: s, mrxSeconds: s, doubleMoveSeconds: s } })}>
+            <button key={s} role="radio" aria-checked={timerSecs === s} className="btn btn-outline !px-1 text-sm" onClick={() => act({ type: 'updateTimer', timer: { detectiveSeconds: s, mrxSeconds: s, doubleMoveSeconds: s } })}>
               {s}s
             </button>
           ))}
@@ -202,10 +201,10 @@ export function HostControls({ view, meId, part = 'all' }: { view: ClientView; m
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <button className={`btn !px-2 text-sm ${room.chatEnabled ? 'btn-primary' : 'btn-outline'}`} aria-pressed={room.chatEnabled} onClick={() => act({ type: 'setChat', enabled: !room.chatEnabled })}>
+        <button className="btn btn-outline !px-2 text-sm" aria-pressed={room.chatEnabled} onClick={() => act({ type: 'setChat', enabled: !room.chatEnabled })}>
           Chat: {room.chatEnabled ? 'on' : 'off'}
         </button>
-        <button className={`btn !px-2 text-sm ${room.isPublic ? 'btn-primary' : 'btn-outline'}`} aria-pressed={room.isPublic} onClick={() => act({ type: 'setPublic', enabled: !room.isPublic })}>
+        <button className="btn btn-outline !px-2 text-sm" aria-pressed={room.isPublic} onClick={() => act({ type: 'setPublic', enabled: !room.isPublic })}>
           {room.isPublic ? 'Public room' : 'Private room'}
         </button>
       </div>
@@ -214,7 +213,7 @@ export function HostControls({ view, meId, part = 'all' }: { view: ClientView; m
         <div className="eyebrow mb-1">Map</div>
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Map">
           {MAP_OPTIONS.map((m) => (
-            <button key={m.id} role="radio" aria-checked={room.mapId === m.id} className={`btn !px-2 text-sm ${room.mapId === m.id ? 'btn-primary' : 'btn-outline'}`} onClick={() => act({ type: 'setMap', mapId: m.id })}>
+            <button key={m.id} role="radio" aria-checked={room.mapId === m.id} className="btn btn-outline !px-2 text-sm" onClick={() => act({ type: 'setMap', mapId: m.id })}>
               {m.label}
             </button>
           ))}
@@ -258,24 +257,24 @@ export function PlayerList({ view, meId, isHost }: { view: ClientView; meId: str
     } else toast('error', r.error);
   };
   return (
-    <ul className="grid gap-1.5" aria-label="Players in this room">
+    <ul className="pl-list" aria-label="Players in this room">
       {view.room.players.map((p) => (
-        <li key={p.id} className="flex items-center gap-2 border-2 border-line-dark bg-night-3 px-3 py-2 text-left">
+        <li key={p.id} className="pl-row">
           {p.photo ? <Avatar id={p.avatar} photo={p.photo} size={28} /> : <span className={`h-2.5 w-2.5 rounded-full ${p.connected ? 'bg-ok' : 'bg-slate'}`} aria-label={p.connected ? 'online' : 'away'} />}
           <span className="min-w-0 flex-1 truncate font-bold">
             {p.name}
             {p.id === meId && <span className="font-medium text-slate"> (you)</span>}
-            {p.isHostPlayer && <span className="ml-1.5 text-xs font-extrabold uppercase text-brass-2">host</span>}
-            {p.bot && <span className="ml-1.5 text-xs font-extrabold uppercase text-slate">computer</span>}
+            {p.isHostPlayer && <span className="ml-1.5 text-xs font-semibold text-slate">host</span>}
+            {p.bot && <span className="ml-1.5 text-xs font-semibold text-slate">computer</span>}
           </span>
           {p.ready && !p.bot && <Icon name="check" size={15} className="text-ok" label="ready" />}
           {canCallVote && p.id !== meId && !p.bot && !p.isHostPlayer && !voting.has(p.id) && (
-            <button className="text-xs font-bold uppercase text-taxi underline" onClick={() => void callVote(p.id)} aria-label={`Start a vote to remove ${p.name}`}>
+            <button className="text-xs font-semibold text-slate underline" onClick={() => void callVote(p.id)} aria-label={`Start a vote to remove ${p.name}`}>
               Vote out
             </button>
           )}
           {p.id !== meId && !p.bot && p.acct && iAmCarded && (
-            <button className="text-xs font-extrabold uppercase text-brass-2 underline" disabled={asked.has(p.id)} onClick={() => void addFriend(p.id)} aria-label={`Add ${p.name} as a friend`}>
+            <button className="text-xs font-semibold text-brass-2 underline" disabled={asked.has(p.id)} onClick={() => void addFriend(p.id)} aria-label={`Add ${p.name} as a friend`}>
               {asked.has(p.id) ? 'Asked' : 'Add friend'}
             </button>
           )}
@@ -285,7 +284,7 @@ export function PlayerList({ view, meId, isHost }: { view: ClientView; meId: str
             </button>
           )}
           {isHost && p.id !== meId && (
-            <button className="text-xs font-extrabold uppercase text-bus underline" onClick={() => void hostAction({ type: 'kick', playerId: p.id }).then((r) => { if (!r.ok) toast('error', r.error); })} aria-label={`Remove ${p.name}`}>
+            <button className="text-xs font-semibold text-slate underline" onClick={() => void hostAction({ type: 'kick', playerId: p.id }).then((r) => { if (!r.ok) toast('error', r.error); })} aria-label={`Remove ${p.name}`}>
               Remove
             </button>
           )}
@@ -303,12 +302,12 @@ export function RoundRail({ game }: { game: NonNullable<ClientView['room']['game
   return (
     <div className="mt-2" aria-label="Round progress">
       <div className="relative h-3 rounded-full border-2 border-ivory/40 bg-black/35">
-        <div className="absolute inset-y-0 left-0 rounded-full bg-brass transition-[width] duration-700" style={{ width: `${pct}%` }} />
+        <div className="absolute inset-y-0 left-0 rounded-full bg-ivory transition-[width] duration-700" style={{ width: `${pct}%` }} />
         {game.revealRounds.map((r) => (
           <span key={r} title={`Mr. X is shown on round ${r}`} className={`absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rotate-45 border-2 ${r < game.round ? 'border-ivory bg-ivory' : 'border-ivory bg-night'}`} style={{ left: `${((r - 0.5) / total) * 100}%` }} />
         ))}
       </div>
-      <div className="mt-1 text-right text-[11px] font-bold uppercase tracking-wider text-slate">{next ? `Mr. X shown on round ${next}` : 'No more reveals'}</div>
+      <div className="mt-1 text-right text-[11px] font-bold text-slate">{next ? `Mr. X shown on round ${next}` : 'No more reveals'}</div>
     </div>
   );
 }
@@ -363,7 +362,7 @@ export function RoomChat({ view, meId }: { view: ClientView; meId: string }) {
           <div key={m.id} className="group py-0.5 text-sm">
             <b className={m.playerId === meId ? 'text-brass-2' : ''}>{m.name}</b>: {m.text}
             {m.playerId !== meId && (
-              <button className="ml-2 text-[11px] font-bold uppercase text-slate underline" onClick={() => block(m.playerId)} aria-label={`Hide messages from ${m.name}`}>
+              <button className="ml-2 text-[11px] font-bold text-slate underline" onClick={() => block(m.playerId)} aria-label={`Hide messages from ${m.name}`}>
                 Hide
               </button>
             )}
@@ -379,7 +378,7 @@ export function RoomChat({ view, meId }: { view: ClientView; meId: string }) {
         }}
       >
         <input className="input min-w-0 flex-1" value={text} maxLength={200} placeholder="Type a message" onChange={(e) => setText(e.target.value)} aria-label="Chat message" />
-        <button className="btn btn-primary !px-4" type="submit" disabled={!text.trim()}>
+        <button className="btn btn-brass !px-4" type="submit" disabled={!text.trim()}>
           Send
         </button>
       </form>
@@ -418,7 +417,7 @@ export function RolesCard({ view }: { view: ClientView }) {
         <span>{mrx ? `${mrx.name} (chosen)` : 'Drawn at random'}</span>
       </header>
       <div className="grid gap-2">
-        <button className="btn btn-primary !min-h-[50px]" onClick={() => setWheel(true)}>
+        <button className="btn btn-outline" onClick={() => setWheel(true)}>
           <Icon name="wheel" /> Spin the wheel
         </button>
         <button className="btn btn-outline" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
@@ -427,7 +426,7 @@ export function RolesCard({ view }: { view: ClientView }) {
         {picking && (
           <div className="grid grid-cols-2 gap-2">
             {humans.map((p) => (
-              <button key={p.id} className={`btn !px-2 text-sm ${p.role === 'mrx' ? 'btn-primary' : 'btn-outline'}`} onClick={() => void choose(p.id)}>
+              <button key={p.id} className="btn btn-outline !px-2 text-sm" onClick={() => void choose(p.id)}>
                 {p.name}
               </button>
             ))}
