@@ -521,10 +521,16 @@ export function createApp(dataDir = dataDirDefault()) {
         const clean = cleanChat(String(p?.text ?? ''));
         if (!clean.ok) return fail(clean.reason);
         // Friends only: a message reaches the people in this room who are mutual friends of the sender.
-        const me = player.accountId ? accounts.get(player.accountId) : undefined;
-        if (!me) return fail('Make a player card and add friends to chat.');
-        const aud = [player.id, ...[...room.players.values()].filter((o) => o.id !== player.id && o.accountId && accounts.areFriends(me, accounts.get(o.accountId))).map((o) => o.id)];
-        if (aud.length < 2) return fail('You can only chat with friends. Add them from the player list first.');
+        // Public rooms: everyone in the room hears it, guests included, and the language filter has already run.
+        let aud: string[];
+        if (room.isPublic) {
+          aud = [...room.players.values()].filter((o) => !o.bot).map((o) => o.id);
+        } else {
+          const me = player.accountId ? accounts.get(player.accountId) : undefined;
+          if (!me) return fail('Make a player card and add friends to chat.');
+          aud = [player.id, ...[...room.players.values()].filter((o) => o.id !== player.id && o.accountId && accounts.areFriends(me, accounts.get(o.accountId))).map((o) => o.id)];
+          if (aud.length < 2) return fail('You can only chat with friends. Add them from the player list first.');
+        }
         lastFx.set('chat', now);
         win.push(now);
         chatWindow.set(room.code, win);

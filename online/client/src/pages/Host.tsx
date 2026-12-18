@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { haptic } from '../lib/haptics';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { activeMap, AVATARS, MAP_OPTIONS, PLAYER_COLORS, defaultRules, setActiveMap, type MapId } from '@sy/shared';
 import { pickerAvatars } from '../lib/secret';
@@ -26,6 +26,10 @@ export default function Host() {
   const { token: accountToken, account } = useAccount();
   const saved = useMemo(loadProfile, []);
   const [name, setName] = useState(saved?.name ?? '');
+  // A signed-in player never types their details again.
+  useEffect(() => {
+    if (account && !name.trim()) setName(account.display);
+  }, [account, name]);
   const [avatar, setAvatar] = useState<string>(saved?.avatar ?? AVATARS[Math.floor(Math.random() * AVATARS.length)]);
   const [color, setColor] = useState<string>(saved?.color ?? PLAYER_COLORS[Math.floor(Math.random() * PLAYER_COLORS.length)]);
   const [mapId, setMapId] = useState<MapId>(activeMap);
@@ -140,12 +144,11 @@ export default function Host() {
               </motion.button>
             ))}
           </div>
-          {isPublic && <p className="mt-2 text-xs font-semibold text-slate">Strangers can join and chat starts switched off. You can turn it on later.</p>}
+          {isPublic && <p className="mt-2 text-xs font-semibold text-slate">Strangers can join. Chat is on, with rude words blocked.</p>}
           {isPublic && !account && (
-            <div className="mt-2 rounded-xl border-2 border-dashed border-line p-3 text-sm">
-              Public rooms need a free player card, so strangers can be told apart. It takes a moment and needs no email.
-              <a href="/account" className="btn btn-primary mt-2 w-full">Make my player card</a>
-            </div>
+            <p className="mt-2 text-xs font-semibold text-slate">
+              Guests can play, but wins, levels and unlocks are not saved. <a href="/account" className="underline">Make a player card</a> to keep them.
+            </p>
           )}
           {isPublic && <Turnstile onToken={setCaptcha} />}
         </div>
@@ -154,7 +157,7 @@ export default function Host() {
           <button className="btn btn-outline" onClick={() => nav('/')}>
             Back
           </button>
-          <button className="pop-cta yellow flex-1" disabled={!connected || busy || name.trim().length < 1 || (isPublic && !account) || (isPublic && captchaRequired && !captcha)} onClick={create}>
+          <button className="pop-cta yellow flex-1" disabled={!connected || busy || name.trim().length < 1 || (isPublic && captchaRequired && !captcha)} onClick={create}>
             {busy ? <Spinner /> : 'Create the room'}
           </button>
         </div>

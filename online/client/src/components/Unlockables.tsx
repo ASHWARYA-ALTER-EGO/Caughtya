@@ -99,3 +99,26 @@ export function trailDash(trail: string): string | undefined {
   if (trail === 'trail_royal') return '16 6 3 6';
   return undefined;
 }
+
+const CARD_STICKER: Record<string, string> = {
+  card_blueprint: 'map',
+  card_fog: 'skyline',
+  card_wanted: 'fingerprint',
+  card_noir: 'magnifier',
+  card_neon: 'taxi',
+  card_gold: 'crown',
+  card_holo: 'roundel',
+  card_crown: 'crown',
+};
+
+/** The CSS class that dresses a whole player card. */
+export function cardClass(id: string | undefined): string {
+  return id && id !== 'card_plain' ? id.replace('card_', 'pcard-') : '';
+}
+
+/** A cut-out pinned to the corner of a styled player card. */
+export function CardSticker({ id }: { id: string | undefined }) {
+  const f = id ? CARD_STICKER[id] : undefined;
+  if (!f) return null;
+  return <img className="pcard-sticker" src={`/art/s/${f}.webp`} alt="" draggable={false} />;
+}

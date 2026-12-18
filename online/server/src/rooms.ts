@@ -389,7 +389,7 @@ export class RoomManager {
     }
     made.room.hostPlayerId = j.player.id;
     made.room.isPublic = isPublic;
-    made.room.chatEnabled = !isPublic; // chat in public rooms is opt-in, because strangers and children may be playing
+    made.room.chatEnabled = true; // public chat is on too: every message goes through the language filter and links and contact details are refused
     this.scheduleSave(made.room);
     return { ok: true, room: made.room, player: j.player };
   }
@@ -720,7 +720,6 @@ export class RoomManager {
         if (room.game && room.game.phase !== 'finished') return { ok: false, error: 'Change this between games' };
         room.isPublic = !!a.enabled;
         if (room.isPublic) {
-          room.chatEnabled = false;
           for (const pl of room.players.values()) delete pl.photo;
         }
         return { ok: true };

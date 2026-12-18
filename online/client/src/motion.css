@@ -141,7 +141,7 @@ button:not(:disabled):active, .btn:active, .pop-cta:active { transform: scale(.9
 button:disabled { cursor: default; }
 :focus-visible { outline: 3px solid #f2c230; outline-offset: 2px; border-radius: inherit; }
 input, select, textarea { font-size: max(16px, 1em); } /* iOS Safari zooms any smaller field on focus */
-.input, input, textarea { -webkit-appearance: none; appearance: none; }
+.input, input:not([type="checkbox"]):not([type="radio"]), textarea { -webkit-appearance: none; appearance: none; }
 body { -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 img { -webkit-user-drag: none; user-select: none; }
 .sheet, [data-sheet], .modal { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
@@ -190,3 +190,27 @@ html[data-theme='brutal'] .chat-msg { background:#fff; border:2.5px solid #0a110
 html[data-theme='brutal'] .chat-msg.me { background:#ffd600; }
 html[data-theme='brutal'] .chat-form { background:#fff; border:3px solid #0a110f; border-radius:0; color:#0a110f; }
 html[data-theme='brutal'] .chat-form button { background:#ffd600; border-radius:0; border:2px solid #0a110f; }
+.pl-guest { display:grid; gap:8px; padding:14px; border-radius:18px; background:#0f2f21; border:1px solid #245a40; }
+.pl-guest label { font-weight:800; font-size:13px; opacity:.8; }
+.pl-guest input { min-height:48px; padding:0 14px; border-radius:14px; background:#0a2418; border:1px solid #2a6a4a; color:inherit; font-size:16px; outline:0; }
+.pl-guest input:focus { border-color:#f2c230; }
+.pl-guest p { margin:0; font-size:13px; font-weight:600; opacity:.8; line-height:1.4; }
+.pl-guest a { color:#f2c230; font-weight:800; text-decoration:underline; }
+html[data-theme='brutal'] .pl-guest { background:#fff; border:3px solid #0a110f; border-radius:0; box-shadow:5px 5px 0 #0a110f; color:#0a110f; }
+html[data-theme='brutal'] .pl-guest input { background:#fffaf0; border:3px solid #0a110f; border-radius:0; } html[data-theme='brutal'] .pl-guest a { color:#0a110f; }
+
+/* ---------- Player card styles ---------- */
+.pcard { position:relative; overflow:hidden; isolation:isolate; }
+.pcard-sticker { position:absolute; right:-6px; top:-8px; height:64px; width:auto; transform:rotate(10deg); filter:drop-shadow(0 4px 6px #0008); pointer-events:none; z-index:0; opacity:.95; }
+.pcard > *:not(.pcard-sticker) { position:relative; z-index:1; }
+.pcard-swatch { display:block; width:100%; height:44px; border-radius:10px; border:1px solid #ffffff33; }
+.pcard-blueprint { background: linear-gradient(#ffffff14 1px, transparent 1px) 0 0/22px 22px, linear-gradient(90deg,#ffffff14 1px, transparent 1px) 0 0/22px 22px, linear-gradient(150deg,#164a8f,#0b2a57) !important; color:#eaf3ff; }
+.pcard-fog { background: radial-gradient(120% 90% at 20% 10%, #ffffff30, transparent 60%), radial-gradient(90% 70% at 90% 90%, #ffffff22, transparent 60%), linear-gradient(160deg,#5b6f68,#2c3a36) !important; }
+.pcard-wanted { background: repeating-linear-gradient(0deg, #00000008 0 2px, transparent 2px 4px), linear-gradient(160deg,#e7d3a1,#c9ad72) !important; color:#2b1d08 !important; border:3px double #5a3c12 !important; }
+.pcard-noir { background: linear-gradient(135deg,#050505,#2a2a2a 55%,#050505) !important; color:#f2ede0 !important; border:1px solid #888 !important; box-shadow: inset 0 0 40px #000; }
+.pcard-neon { background: linear-gradient(150deg,#120a2e,#2b0f4f) !important; border:2px solid #ff3d9a !important; box-shadow: 0 0 22px -4px #ff3d9a, inset 0 0 22px -10px #19e6ff; color:#fff; }
+.pcard-gold { background: linear-gradient(120deg,#8a6410,#f7d56a 30%,#a67c14 52%,#ffe69a 75%,#8a6410) !important; color:#2a1c00 !important; }
+.pcard-holo { background: linear-gradient(115deg,#ff9ad5,#9ad0ff,#b8ffb0,#fff09a,#ff9ad5) !important; background-size:300% 300% !important; animation: pcard-holo 6s ease infinite; color:#10140f !important; }
+@keyframes pcard-holo { 0%,100% { background-position:0% 50%; } 50% { background-position:100% 50%; } }
+.pcard-crown { background: radial-gradient(100% 120% at 0% 0%, #ffd24a55, transparent 55%), linear-gradient(150deg,#3a1170,#1a0a3a) !important; border:2px solid #ffd24a !important; box-shadow: 0 0 26px -6px #ffd24a; color:#fff3c4; }
+@media (prefers-reduced-motion: reduce) { .pcard-holo { animation:none; } }

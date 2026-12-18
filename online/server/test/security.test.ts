@@ -74,7 +74,7 @@ describe('room codes and lookups', () => {
 });
 
 describe('chat', () => {
-  it('is friends-only, filtered and rate limited, and off in public rooms', async () => {
+  it('is friends-only, filtered and rate limited, and open to the room in public games', async () => {
     const ta = await cardToken('chat_amy');
     const tb = await cardToken('chat_ben');
     const a = client();
@@ -100,8 +100,12 @@ describe('chat', () => {
     const p = client();
     const pub = await call<Made>(p, 'online:create', { name: 'Pub', isPublic: true, accountToken: await cardToken('chatpublic') });
     expect(pub.ok).toBe(true);
+    // Public rooms: everyone can talk, the language filter still applies and links are refused.
     const res = await call(p, 'chat:send', { text: 'hi' });
-    expect(res.ok).toBe(false);
+    expect(res.ok).toBe(true);
+    await new Promise((r) => setTimeout(r, 1300));
+    const link = await call(p, 'chat:send', { text: 'visit www.example.com now' });
+    expect(link.ok).toBe(false);
     p.close();
   });
 });

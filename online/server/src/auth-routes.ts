@@ -212,6 +212,7 @@ export function mountAuth(app: Express, accounts: Accounts, apiLimit: IpLimiter)
       frame: typeof want.frame === 'string' ? want.frame : undefined,
       trail: typeof want.trail === 'string' ? want.trail : undefined,
       title: typeof want.title === 'string' ? want.title : undefined,
+      card: typeof want.card === 'string' ? want.card : undefined,
     });
     res.json({ ok: true, loadout });
   });

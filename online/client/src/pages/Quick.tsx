@@ -9,7 +9,7 @@ import { Avatar, Icon } from '../components/icons';
 import { emitAck, useGame } from '../socket';
 import { loadProfile, saveProfile } from '../lib/profile';
 import { useAccount } from '../lib/account';
-import { FrameRing, HatMark } from '../components/Unlockables';
+import { CardSticker, cardClass, FrameRing, HatMark } from '../components/Unlockables';
 import { haptic } from '../lib/haptics';
 import { sfx } from '../lib/sound';
 
@@ -91,8 +91,6 @@ export default function Quick() {
       </div>
     );
 
-  if (!account) return <NeedsCard />;
-
   const waiting = rooms?.reduce((n, r) => n + r.players, 0) ?? 0;
 
   return (
@@ -115,16 +113,27 @@ export default function Quick() {
           </div>
         </header>
 
-        <section className="pl-me" aria-label="You">
-          <FrameRing frame={account.loadout.frame} size={52}>
-            <HatMark hat={account.loadout.hat} size={30} />
-          </FrameRing>
-          <div className="min-w-0 flex-1">
-            <b className="block truncate">{account.display}</b>
-            <small>Level {account.level}</small>
-          </div>
-          <Link to="/account">Change</Link>
-        </section>
+        {account ? (
+          <section className={`pl-me pcard ${cardClass(account.loadout.card)}`} aria-label="You">
+            <CardSticker id={account.loadout.card} />
+            <FrameRing frame={account.loadout.frame} size={52}>
+              <HatMark hat={account.loadout.hat} size={30} />
+            </FrameRing>
+            <div className="min-w-0 flex-1">
+              <b className="block truncate">{account.display}</b>
+              <small>Level {account.level}</small>
+            </div>
+            <Link to="/account">Change</Link>
+          </section>
+        ) : (
+          <section className="pl-guest" aria-label="Playing as a guest">
+            <label htmlFor="q-name">Your name</label>
+            <input id="q-name" value={name} maxLength={20} placeholder="Inspector" autoComplete="nickname" onChange={(e) => setName(e.target.value)} />
+            <p>
+              You are playing as a guest, so wins, levels and unlocks are not saved. <Link to="/account">Make a player card</Link> to keep them.
+            </p>
+          </section>
+        )}
 
         <button className="pl-quick" disabled={!connected || !!busy || !name.trim() || (captchaRequired && !captcha)} onClick={() => void go()}>
           {busy === 'any' ? <span className="busy-ring" /> : <Icon name="play" size={22} />}
@@ -188,31 +197,8 @@ export default function Quick() {
           </AnimatePresence>
         </div>
 
-        <p className="pl-note">Chat is off in public rooms unless the host turns it on. Be kind: there are children playing.</p>
+        <p className="pl-note">Chat is open to the room and rude words are blocked. Be kind: there are children playing.</p>
         <Link to="/host" className="pl-alt">Rather play with friends only? Make a private room</Link>
-      </div>
-    </div>
-  );
-}
-
-/** Public rooms need an account, so this explains why rather than just refusing. */
-function NeedsCard() {
-  const nav = useNavigate();
-  return (
-    <div className="pl">
-      <FogBackdrop />
-      <div className="pl-in" style={{ justifyContent: 'center', minHeight: '100dvh' }}>
-        <button type="button" className="back-chip" onClick={() => nav('/')} aria-label="Back to home">
-          <span aria-hidden>&#8249;</span> Home
-        </button>
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 24 }} className="pl-need">
-          <img src="/art/s/sign.webp" alt="" draggable={false} />
-          <h1 className="display">Public rooms need a player card</h1>
-          <p>It takes about twenty seconds: a username and a password, no email address and nothing to confirm. It keeps public games friendly, because somebody being unpleasant cannot simply come back under a new nickname.</p>
-          <p>You also get a level, a record of your games, friends and things to unlock as you play.</p>
-          <Link to="/account" className="btn btn-primary mt-2 w-full">Make my player card</Link>
-          <Link to="/host" className="btn btn-outline mt-2 w-full">Play with friends instead, no card needed</Link>
-        </motion.div>
       </div>
     </div>
   );

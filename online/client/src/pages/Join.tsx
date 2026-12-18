@@ -16,7 +16,7 @@ export default function Join() {
   const nav = useNavigate();
   const { setSession, connected, toast, session } = useGame();
   // Sent so a signed-in player's level and outfit follow them into the room.
-  const { token: accountToken } = useAccount();
+  const { token: accountToken, account } = useAccount();
   const [code, setCode] = useState((codeParam ?? '').toUpperCase());
   const saved = useMemo(loadProfile, []);
   const [name, setName] = useState(saved?.name ?? '');
@@ -26,6 +26,13 @@ export default function Join() {
   // A returning friend sees a single "Join as ..." button; "Not you?" opens the full form.
   const [editing, setEditing] = useState(!saved);
   const [busy, setBusy] = useState(false);
+  // A signed-in player never types their details again: the card supplies the name and the single "Join as" button shows.
+  useEffect(() => {
+    if (account && !name.trim()) {
+      setName(account.display);
+      setEditing(false);
+    }
+  }, [account, name]);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [roomInfo, setRoomInfo] = useState<{ name: string; players: number; phase: string; mapId?: MapId } | null>(null);
 
@@ -59,7 +66,7 @@ export default function Join() {
     nav('/play', { replace: true });
   };
 
-  const returning = !!saved && !editing;
+  const returning = (!!saved || !!account) && !editing;
   const canNext1 = code.length === ROOM_CODE_LENGTH && name.trim().length > 0;
   const titles = ['Who are you?', 'Pick your look', 'Last thing'];
   return (
@@ -83,11 +90,11 @@ export default function Join() {
             <span className="pop-tag">Welcome back</span>
             <div className="mt-3 flex items-center gap-3">
               <span className="relative">
-                <Avatar id={saved!.avatar} size={56} tone="brass" />
-                <span className="absolute -bottom-2 -right-2"><HatIcon color={saved!.color} size={30} /></span>
+                <Avatar id={avatar} size={56} tone="brass" />
+                <span className="absolute -bottom-2 -right-2"><HatIcon color={color} size={30} /></span>
               </span>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-2xl font-black">{saved!.name}</div>
+                <div className="truncate text-2xl font-black">{name}</div>
                 <button type="button" className="text-sm font-bold underline" onClick={() => { forgetProfile(); setEditing(true); }}>Not you?</button>
               </div>
             </div>

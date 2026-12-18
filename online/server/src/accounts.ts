@@ -438,7 +438,7 @@ export class Accounts {
 
   // ---------------------------------------------------------------- progress
   setLoadout(a: Account, want: Partial<Loadout>): Loadout {
-    a.loadout = cleanLoadout(want, this.unlockedOf(a));
+    a.loadout = cleanLoadout({ ...a.loadout, ...want }, this.unlockedOf(a)); // changing one thing keeps the rest of the outfit
     this.touch();
     return a.loadout;
   }

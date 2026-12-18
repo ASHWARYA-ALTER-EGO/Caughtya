@@ -134,7 +134,7 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
             Close
           </button>
         </div>
-        <Recap game={game} players={view.room.players} records={view.room.records} roomName={view.room.name} code={view.room.code} compact />
+        <Recap game={game} players={view.room.players} records={view.room.records} roomName={view.room.name} code={view.room.code} meId={meId} compact />
       </div>
     );
   }

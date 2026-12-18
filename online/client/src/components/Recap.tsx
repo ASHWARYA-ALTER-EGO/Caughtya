@@ -5,7 +5,7 @@ import { Avatar, Icon, type IconName } from './icons';
 import { burst, burstCentre } from './Magic';
 import { detectiveColor, playerName, TICKET_COLOR, TICKET_ICON, TICKET_LABEL } from '../lib/format';
 import { fun } from '../lib/fun';
-import { recapText, renderShareCard } from '../lib/shareCard';
+import { recapText, renderShareCard, type Viewer } from '../lib/shareCard';
 import { SeasonBoard } from './Season';
 
 type TabId = 'replay' | 'stats' | 'awards' | 'share' | 'history';
@@ -38,7 +38,7 @@ function buildFrames(r: RecapData): Frame[] {
   return out;
 }
 
-export function Recap({ game, players, records, roomName, code, compact = false, onClose, actions }: { game: PublicGameState; players: PlayerPublic[]; records: GameRecord[]; roomName: string; code: string; compact?: boolean; onClose?: () => void; actions?: React.ReactNode }) {
+export function Recap({ game, players, records, roomName, code, meId, compact = false, onClose, actions }: { meId?: string; game: PublicGameState; players: PlayerPublic[]; records: GameRecord[]; roomName: string; code: string; compact?: boolean; onClose?: () => void; actions?: React.ReactNode }) {
   const nameOf = (id: string) => playerName(players, id);
   const recap = useMemo(() => buildRecap(game, nameOf), [game, players]); // eslint-disable-line react-hooks/exhaustive-deps
   const frames = useMemo(() => buildFrames(recap), [recap]);
@@ -152,7 +152,7 @@ export function Recap({ game, players, records, roomName, code, compact = false,
           {tab === 'replay' && <ReplayList recap={recap} i={i} onJump={(n) => { setPlaying(false); setI(n); }} nameOf={nameOf} mrxName={mrxName} />}
           {tab === 'stats' && <StatsTab recap={recap} game={game} players={players} />}
           {tab === 'awards' && <AwardsTab recap={recap} players={players} game={game} />}
-          {tab === 'share' && <ShareTab recap={recap} game={game} roomName={roomName} code={code} />}
+          {tab === 'share' && <ShareTab recap={recap} game={game} roomName={roomName} code={code} viewer={meId ? { name: playerName(players, meId), role: game.mrxPlayerId === meId ? 'mrx' : game.detectives[meId] ? 'detective' : null, won: game.winner === 'mrx' ? game.mrxPlayerId === meId : !!game.detectives[meId] } : undefined} />}
           {tab === 'history' && <HistoryTab records={records} currentId={String(game.startedAt)} />}
         </div>
         {(actions || onClose) && (
@@ -306,14 +306,14 @@ function AwardsTab({ recap, players, game }: { recap: RecapData; players: Player
   );
 }
 
-function ShareTab({ recap, game, roomName, code }: { recap: RecapData; game: PublicGameState; roomName: string; code: string }) {
+function ShareTab({ recap, game, roomName, code, viewer }: { recap: RecapData; game: PublicGameState; roomName: string; code: string; viewer?: Viewer }) {
   const [url, setUrl] = useState<string | null>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [msg, setMsg] = useState('');
   useEffect(() => {
     let alive = true;
     let u: string | null = null;
-    renderShareCard(recap, game, { roomName, code })
+    renderShareCard(recap, game, { roomName, code, viewer })
       .then((b) => {
         if (!alive) return;
         u = URL.createObjectURL(b);

@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
+import { CardSticker, cardClass } from '../components/Unlockables';
 import { ACHIEVEMENTS, rarityOf, DEEDS, UNLOCKS, levelProgress, unlockProgress, type Unlock, type UnlockKind } from '@sy/shared';
 import { call, useAccount, useNameFree } from '../lib/account';
 import { PopBackdrop } from '../components/Pop';
@@ -288,7 +289,8 @@ function Profile() {
           </button>
         </div>
 
-        <motion.div {...rise} className="panel mt-4 flex items-center gap-4 p-5">
+        <motion.div {...rise} className={`panel pcard mt-4 flex items-center gap-4 p-5 ${cardClass(account.loadout.card)}`}>
+          <CardSticker id={account.loadout.card} />
           <FrameRing frame={account.loadout.frame} size={74}>
             <HatMark hat={account.loadout.hat} size={44} />
           </FrameRing>
@@ -355,9 +357,10 @@ const KINDS: Array<{ kind: UnlockKind; label: string; slot: keyof typeof slotKey
   { kind: 'frame', label: 'Frames', slot: 'frame' },
   { kind: 'trail', label: 'Trails', slot: 'trail' },
   { kind: 'title', label: 'Titles', slot: 'title' },
+  { kind: 'card', label: 'Card styles', slot: 'card' },
   { kind: 'badge', label: 'Badges', slot: 'badge' },
 ];
-const slotKey = { hat: 1, frame: 1, trail: 1, title: 1, badge: 0 };
+const slotKey = { hat: 1, frame: 1, trail: 1, title: 1, card: 1, badge: 0 };
 
 function Wardrobe({ onWear }: { onWear: (w: Record<string, string>) => void }) {
   const { account } = useAccount();
@@ -438,6 +441,7 @@ function UnlockArt({ u }: { u: Unlock }) {
       </FrameRing>
     );
   if (u.kind === 'trail') return <TrailMark trail={u.id} />;
+  if (u.kind === 'card') return <span className={`pcard pcard-swatch ${cardClass(u.id)}`} aria-hidden />;
   if (u.kind === 'badge') return <span className="text-2xl">{({ badge_coffee: '☕', badge_party: '🎉', badge_week: '📅', badge_century: '💯', badge_arrow: '🎯' } as Record<string, string>)[u.id] ?? '⭐'}</span>;
   return <span className="text-lg font-black">“ ”</span>;
 }

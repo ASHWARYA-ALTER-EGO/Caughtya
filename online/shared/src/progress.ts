@@ -6,7 +6,7 @@
  * and stored by the server; the client only draws them.
  */
 
-export type UnlockKind = 'hat' | 'frame' | 'trail' | 'title' | 'badge';
+export type UnlockKind = 'hat' | 'frame' | 'trail' | 'title' | 'badge' | 'card';
 
 export interface Unlock {
   id: string;
@@ -237,6 +237,17 @@ export const UNLOCKS: Unlock[] = [
   { id: 'title_untouchable', kind: 'title', name: 'The Untouchable', how: 'Win 100 games', deed: 'wins', need: 100 },
   { id: 'title_legend', kind: 'title', name: 'Living legend', how: 'Reach level 45', level: 45 },
 
+  // Card styles: how your whole player card is dressed, with a sticker pinned to the corner.
+  { id: 'card_plain', kind: 'card', name: 'Plain', how: 'You start with this one' },
+  { id: 'card_blueprint', kind: 'card', name: 'Blueprint', how: 'Reach level 4', level: 4 },
+  { id: 'card_fog', kind: 'card', name: 'London fog', how: 'Finish 25 games', deed: 'games', need: 25 },
+  { id: 'card_wanted', kind: 'card', name: 'Wanted poster', how: 'Make 10 arrests', deed: 'captures', need: 10 },
+  { id: 'card_noir', kind: 'card', name: 'Film noir', how: 'Win 5 games as Mr. X', deed: 'mrxWins', need: 5 },
+  { id: 'card_neon', kind: 'card', name: 'Neon night', how: 'Reach level 12', level: 12 },
+  { id: 'card_gold', kind: 'card', name: 'Gold foil', how: 'Reach level 18', level: 18 },
+  { id: 'card_holo', kind: 'card', name: 'Hologram', how: 'Reach level 26', level: 26 },
+  { id: 'card_crown', kind: 'card', name: 'Royal warrant', how: 'Reach level 40', level: 40 },
+
   // Frames: the ring drawn around your photo or badge.
   { id: 'frame_none', kind: 'frame', name: 'No frame', how: 'You start with this one' },
   { id: 'frame_rope', kind: 'frame', name: 'Rope', how: 'Reach level 3', level: 3 },
@@ -295,7 +306,7 @@ export const UNLOCKS: Unlock[] = [
 export const UNLOCK_BY_ID = new Map(UNLOCKS.map((u) => [u.id, u]));
 
 /** What every account has from the start. */
-export const STARTER_UNLOCKS = ['hat_classic', 'frame_none', 'trail_plain', 'title_none'];
+export const STARTER_UNLOCKS = ['hat_classic', 'frame_none', 'trail_plain', 'title_none', 'card_plain'];
 
 /** Unlocks that are only ever given by hand, never earned by playing. */
 export const GRANTED_ONLY = new Set(['badge_founder', 'badge_coffee', 'frame_booth', 'title_booth']);
@@ -327,9 +338,10 @@ export interface Loadout {
   frame: string;
   trail: string;
   title: string;
+  card: string;
 }
 
-export const DEFAULT_LOADOUT: Loadout = { hat: 'hat_classic', frame: 'frame_none', trail: 'trail_plain', title: 'title_none' };
+export const DEFAULT_LOADOUT: Loadout = { hat: 'hat_classic', frame: 'frame_none', trail: 'trail_plain', title: 'title_none', card: 'card_plain' };
 
 /** Drops anything the account has not unlocked, so a forged loadout cannot show locked items. */
 export function cleanLoadout(want: Partial<Loadout> | undefined, unlocked: readonly string[]): Loadout {
@@ -343,5 +355,6 @@ export function cleanLoadout(want: Partial<Loadout> | undefined, unlocked: reado
     frame: pick(want?.frame, DEFAULT_LOADOUT.frame, 'frame'),
     trail: pick(want?.trail, DEFAULT_LOADOUT.trail, 'trail'),
     title: pick(want?.title, DEFAULT_LOADOUT.title, 'title'),
+    card: pick(want?.card, DEFAULT_LOADOUT.card, 'card'),
   };
 }
