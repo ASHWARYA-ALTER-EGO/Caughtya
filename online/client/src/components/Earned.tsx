@@ -80,7 +80,7 @@ export function Earned() {
 
         {earn.levelUp && (
           <motion.p
-            className="mt-1 text-lg font-black text-[#2ecc71]"
+            className="mt-1 text-lg font-black text-ok"
             initial={{ opacity: 0, x: -12 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.3 }}

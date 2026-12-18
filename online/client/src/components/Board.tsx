@@ -357,10 +357,9 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
   ref,
 ) {
   const disp: DisplaySettings = { ...DEFAULT_DISPLAY, ...display, transports: { ...DEFAULT_DISPLAY.transports, ...(display?.transports ?? {}) } };
-  const [theme] = usePref('sy.theme');
   const [easyPref] = usePref('sy.easy');
   const easy = easyPref === 'on';
-  const night = disp.nightMap && theme !== 'brutal';
+  const night = disp.nightMap;
   const stageRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
   const zoomLabel = useRef<HTMLDivElement>(null);

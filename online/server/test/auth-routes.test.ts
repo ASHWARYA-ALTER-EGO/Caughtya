@@ -121,6 +121,6 @@ describe('what the game tells the browser about itself', () => {
   it('serves the support link at runtime, so it needs no rebuild', async () => {
     const j = (await (await get('/api/info')).json()) as { supportUrl: string; accountsRequiredForPublic: boolean };
     expect(typeof j.supportUrl).toBe('string');
-    expect(j.accountsRequiredForPublic).toBe(true);
+    expect(j.accountsRequiredForPublic).toBe(false);
   });
 });

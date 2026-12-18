@@ -203,12 +203,12 @@ export default function Practice() {
             ['Catch Mr. X', g.phase === 'finished' && g.winner === 'detectives'],
           ] as Array<[string, boolean]>
         ).map(([l, done]) => (
-          <span key={l} className={`flex flex-1 items-center justify-center gap-1 border-2 border-ivory/70 px-1 py-1 text-xs font-black uppercase ${done ? 'bg-brass text-[#1a1407]' : 'text-ivory/80'}`}>
+          <span key={l} className={`flex flex-1 items-center justify-center gap-1 border-2 border-ivory/70 px-1 py-1 text-xs font-black uppercase ${done ? 'bg-brass text-night' : 'text-ivory/80'}`}>
             {done && <Icon name="check" size={12} strokeWidth={3} />} {l}
           </span>
         ))}
       </div>
-      <div className={`flex items-center gap-3 px-3 py-3 text-lg font-extrabold leading-snug ${myTurn ? 'bg-brass text-[#1a1407]' : 'border-b border-line bg-night-3'}`}>
+      <div className={`flex items-center gap-3 px-3 py-3 text-lg font-extrabold leading-snug ${myTurn ? 'bg-brass text-night' : 'border-b border-line bg-night-3'}`}>
         <Icon name={myTurn ? 'detective' : 'history'} size={28} />
         <span>{g.phase === 'finished' ? 'Game over' : tip}</span>
       </div>
@@ -296,7 +296,7 @@ export default function Practice() {
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 text-center">
               <AnimatePresence mode="wait">
                 <motion.div key={slide} initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }} transition={{ duration: 0.25 }} className="flex max-w-sm flex-col items-center">
-                  <div className="flex h-36 w-36 items-center justify-center rounded-full border-[4px] border-ivory bg-brass text-[#1a1407] shadow-[6px_6px_0_rgba(0,0,0,0.5)]">
+                  <div className="flex h-36 w-36 items-center justify-center rounded-full border-[4px] border-ivory bg-brass text-night shadow-[6px_6px_0_rgba(0,0,0,0.5)]">
                     {SLIDES[slide].art === 'stamps' ? (
                       <div className="flex flex-col items-center gap-1">
                         <Stamp kind="taxi" size={34} />

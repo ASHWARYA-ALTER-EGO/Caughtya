@@ -261,14 +261,14 @@ export function PlayerList({ view, meId, isHost }: { view: ClientView; meId: str
     <ul className="grid gap-1.5" aria-label="Players in this room">
       {view.room.players.map((p) => (
         <li key={p.id} className="flex items-center gap-2 border-2 border-line-dark bg-night-3 px-3 py-2 text-left">
-          {p.photo ? <Avatar id={p.avatar} photo={p.photo} size={28} /> : <span className={`h-2.5 w-2.5 rounded-full ${p.connected ? 'bg-[#2ecc71]' : 'bg-slate'}`} aria-label={p.connected ? 'online' : 'away'} />}
+          {p.photo ? <Avatar id={p.avatar} photo={p.photo} size={28} /> : <span className={`h-2.5 w-2.5 rounded-full ${p.connected ? 'bg-ok' : 'bg-slate'}`} aria-label={p.connected ? 'online' : 'away'} />}
           <span className="min-w-0 flex-1 truncate font-bold">
             {p.name}
             {p.id === meId && <span className="font-medium text-slate"> (you)</span>}
             {p.isHostPlayer && <span className="ml-1.5 text-xs font-extrabold uppercase text-brass-2">host</span>}
             {p.bot && <span className="ml-1.5 text-xs font-extrabold uppercase text-slate">computer</span>}
           </span>
-          {p.ready && !p.bot && <Icon name="check" size={15} className="text-[#2ecc71]" label="ready" />}
+          {p.ready && !p.bot && <Icon name="check" size={15} className="text-ok" label="ready" />}
           {canCallVote && p.id !== meId && !p.bot && !p.isHostPlayer && !voting.has(p.id) && (
             <button className="text-xs font-bold uppercase text-taxi underline" onClick={() => void callVote(p.id)} aria-label={`Start a vote to remove ${p.name}`}>
               Vote out

@@ -7,7 +7,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ACHIEVEMENTS, DEEDS, UNLOCKS, levelProgress, unlockProgress, type Unlock, type UnlockKind } from '@sy/shared';
 import { call, useAccount, useNameFree } from '../lib/account';
-import { PopBackdrop } from '../components/Pop';
+import { FogBackdrop } from '../components/FogBackdrop';
 import { Spinner } from '../components/ui';
 import { haptic } from '../lib/haptics';
 import { sfx } from '../lib/sound';
@@ -68,12 +68,12 @@ function SignedOut({ onCode }: { onCode: (code: string) => void }) {
 
   return (
     <div className="pop pop-page min-h-dvh">
-      <PopBackdrop />
+      <FogBackdrop />
       <div className="pop-content mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 py-6">
         <Link to="/" className="text-sm font-extrabold uppercase text-white/90 underline">
           Back
         </Link>
-        <motion.h1 {...rise} className="display mt-4 text-4xl text-white" style={{ textShadow: '4px 4px 0 var(--pop-pink)' }}>
+        <motion.h1 {...rise} className="display mt-4 text-4xl text-white">
           {tab === 'up' ? 'Make a player card' : tab === 'in' ? 'Welcome back' : 'Get back in'}
         </motion.h1>
         <motion.p {...rise} transition={{ ...rise.transition, delay: 0.05 }} className="mt-2 text-sm font-semibold text-white/90">
@@ -96,7 +96,7 @@ function SignedOut({ onCode }: { onCode: (code: string) => void }) {
               key={id}
               role="tab"
               aria-selected={tab === id}
-              className={`flex-1 border-[3px] border-black px-2 py-2 text-xs font-extrabold uppercase tracking-wide transition ${tab === id ? 'bg-[#ffd600] text-black shadow-[4px_4px_0_#11100f]' : 'bg-white/90 text-black/70'}`}
+              className={`flex-1 border-[3px] border-black px-2 py-2 text-xs font-extrabold uppercase tracking-wide transition ${tab === id ? 'bg-ivory text-black ' : 'bg-white/90 text-black/70'}`}
               onClick={() => {
                 setTab(id);
                 setErr('');
@@ -124,7 +124,7 @@ function SignedOut({ onCode }: { onCode: (code: string) => void }) {
             onChange={(e) => setUsername(e.target.value.replace(/[^A-Za-z0-9_]/g, ''))}
           />
           {tab === 'up' && (
-            <p className={`mt-1 text-xs font-bold ${free === 'taken' ? 'text-[#c01f2f]' : free === 'free' ? 'text-[#1a7a4a]' : 'text-slate'}`}>
+            <p className={`mt-1 text-xs font-bold ${free === 'taken' ? 'text-alarm' : free === 'free' ? 'text-ok' : 'text-slate'}`}>
               {free === 'checking' ? 'Checking…' : free === 'free' ? 'That one is free.' : free === 'taken' ? 'Somebody has that one.' : '3 to 16 letters, numbers or underscores.'}
             </p>
           )}
@@ -170,7 +170,7 @@ function SignedOut({ onCode }: { onCode: (code: string) => void }) {
 
           <AnimatePresence>
             {err && (
-              <motion.p initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="mt-3 border-[3px] border-[#c01f2f] bg-[#ffe9e9] px-3 py-2 text-sm font-bold text-[#8a1220]">
+              <motion.p initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="mt-3 border-[3px] border-alarm bg-alarm/15 px-3 py-2 text-sm font-bold text-alarm">
                 {err}
               </motion.p>
             )}
@@ -231,7 +231,7 @@ function RecoveryCodeShown({ code, onDone }: { code: string; onDone: () => void 
   };
   return (
     <div className="pop pop-page min-h-dvh">
-      <PopBackdrop />
+      <FogBackdrop />
       <div className="pop-content mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-4 py-6">
         <motion.div initial={{ scale: 0.86, opacity: 0, rotate: -2 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 18 }} className="panel p-6">
           <div className="text-4xl" aria-hidden>
@@ -241,12 +241,12 @@ function RecoveryCodeShown({ code, onDone }: { code: string; onDone: () => void 
           <p className="mt-2 text-sm font-semibold leading-relaxed">
             This is the only way back into your account if you forget your password. We did not take an email address, so nobody can send you a reset link. Write it down, or put it in your notes app.
           </p>
-          <div className="mt-4 select-all border-[4px] border-black bg-[#ffd600] px-3 py-4 text-center font-mono text-xl font-black tracking-[0.2em] shadow-[6px_6px_0_#11100f]">{code}</div>
+          <div className="mt-4 select-all border-[4px] border-black bg-ivory px-3 py-4 text-center font-mono text-xl font-black tracking-[0.2em] ">{code}</div>
           <button className="btn btn-outline mt-3 w-full justify-center" onClick={() => void copy()}>
             {copied ? 'Copied' : 'Copy the code'}
           </button>
           <label className="mt-5 flex items-start gap-3 text-sm font-bold">
-            <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[#11100f]" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
+            <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-ivory" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
             <span>I have saved it somewhere I can find again.</span>
           </label>
           <button className="pop-cta yellow mt-4 w-full justify-center" disabled={!saved} onClick={onDone}>
@@ -271,7 +271,7 @@ function Profile() {
 
   return (
     <div className="pop pop-page min-h-dvh">
-      <PopBackdrop />
+      <FogBackdrop />
       <div className="pop-content mx-auto flex min-h-dvh w-full max-w-lg flex-col px-4 py-6">
         <div className="flex items-center justify-between">
           <Link to="/" className="text-sm font-extrabold uppercase text-white/90 underline">
@@ -296,9 +296,9 @@ function Profile() {
             <h1 className="display truncate text-3xl leading-none">{account.display}</h1>
             <TitleLine id={account.loadout.title} />
             <div className="mt-2 flex items-center gap-2">
-              <span className="shrink-0 border-[3px] border-black bg-[#11100f] px-2 py-[2px] text-xs font-black uppercase text-[#ffd600]">Level {p.level}</span>
+              <span className="shrink-0 border-[3px] border-black bg-night px-2 py-[2px] text-xs font-black uppercase text-ivory">Level {p.level}</span>
               <div className="h-[10px] flex-1 border-2 border-black bg-white">
-                <motion.div initial={{ width: 0 }} animate={{ width: `${Math.round((p.into / p.need) * 100)}%` }} transition={{ type: 'spring', stiffness: 120, damping: 20 }} className="h-full bg-[#ff3d7f]" />
+                <motion.div initial={{ width: 0 }} animate={{ width: `${Math.round((p.into / p.need) * 100)}%` }} transition={{ type: 'spring', stiffness: 120, damping: 20 }} className="h-full bg-alarm" />
               </div>
             </div>
             <p className="mt-1 text-xs font-bold text-slate">
@@ -318,7 +318,7 @@ function Profile() {
           ).map(([id, label]) => (
             <button
               key={id}
-              className={`flex-1 border-[3px] border-black px-2 py-2 text-xs font-extrabold uppercase transition ${tab === id ? 'bg-[#ffd600] text-black shadow-[4px_4px_0_#11100f]' : 'bg-white/90 text-black/70'}`}
+              className={`flex-1 border-[3px] border-black px-2 py-2 text-xs font-extrabold uppercase transition ${tab === id ? 'bg-ivory text-black ' : 'bg-white/90 text-black/70'}`}
               onClick={() => setTab(id)}
             >
               {label}
@@ -347,7 +347,7 @@ function Profile() {
 function TitleLine({ id }: { id: string }) {
   const u = UNLOCKS.find((x) => x.id === id);
   if (!u || id === 'title_none') return null;
-  return <p className="text-sm font-black uppercase tracking-wide text-[#ff3d7f]">{u.name}</p>;
+  return <p className="text-sm font-black uppercase tracking-wide text-alarm">{u.name}</p>;
 }
 
 const KINDS: Array<{ kind: UnlockKind; label: string; slot: keyof typeof slotKey }> = [
@@ -404,7 +404,7 @@ function UnlockCard({ u, locked, worn, onWear }: { u: Unlock; locked: boolean; w
       whileTap={locked ? undefined : { scale: 0.95 }}
       disabled={locked}
       onClick={onWear}
-      className={`relative flex flex-col items-center gap-1 border-[3px] border-black p-2 text-center transition ${worn ? 'bg-[#ffd600] shadow-[4px_4px_0_#11100f]' : locked ? 'bg-black/5' : 'bg-white hover:shadow-[3px_3px_0_#11100f]'}`}
+      className={`relative flex flex-col items-center gap-1 border-[3px] border-black p-2 text-center transition ${worn ? 'bg-ivory ' : locked ? 'bg-black/5' : 'bg-white hover:'}`}
     >
       <span className={locked ? 'opacity-30 grayscale' : ''}>
         <UnlockArt u={u} />
@@ -416,7 +416,7 @@ function UnlockCard({ u, locked, worn, onWear }: { u: Unlock; locked: boolean; w
           {prog ? ` · ${Math.min(prog.have, prog.need)}/${prog.need}` : ''}
         </span>
       ) : worn ? (
-        <span className="text-[10px] font-black uppercase text-[#1a7a4a]">Worn</span>
+        <span className="text-[10px] font-black uppercase text-ok">Worn</span>
       ) : (
         <span className="text-[10px] font-bold text-slate">Tap to wear</span>
       )}
@@ -521,7 +521,7 @@ function Friends() {
   };
   const row = (f: FriendCard, actions: React.ReactNode) => (
     <li key={f.id} className="flex items-center gap-3 border-[3px] border-black bg-white px-3 py-2 text-black">
-      <span className="grid h-9 w-9 shrink-0 place-items-center border-2 border-black bg-[#ffd600] font-black">{f.display.slice(0, 1).toUpperCase()}</span>
+      <span className="grid h-9 w-9 shrink-0 place-items-center border-2 border-black bg-ivory font-black">{f.display.slice(0, 1).toUpperCase()}</span>
       <span className="min-w-0 flex-1">
         <b className="block truncate">{f.display}</b>
         <small className="font-bold opacity-70">Level {f.level}</small>
@@ -651,7 +651,7 @@ function Settings() {
               setCode('');
             }}
           >
-            <span className={`text-sm font-black uppercase ${id === 'delete' ? 'text-[#c01f2f]' : ''}`}>{label}</span>
+            <span className={`text-sm font-black uppercase ${id === 'delete' ? 'text-alarm' : ''}`}>{label}</span>
             <span aria-hidden>{open === id ? '▴' : '▾'}</span>
           </button>
           <AnimatePresence>
@@ -660,9 +660,9 @@ function Settings() {
                 <p className="mt-2 text-xs font-semibold text-slate">{note}</p>
                 <input className="input mt-2 w-full" type="password" autoComplete="current-password" placeholder={id === 'password' ? 'Current password' : 'Your password'} value={a} onChange={(e) => setA(e.target.value)} />
                 {id === 'password' && <input className="input mt-2 w-full" type="password" autoComplete="new-password" placeholder="New password" value={b} onChange={(e) => setB(e.target.value)} />}
-                {code && <div className="mt-2 select-all border-[3px] border-black bg-[#ffd600] px-2 py-3 text-center font-mono font-black tracking-widest">{code}</div>}
+                {code && <div className="mt-2 select-all border-[3px] border-black bg-ivory px-2 py-3 text-center font-mono font-black tracking-widest">{code}</div>}
                 {msg && <p className="mt-2 text-xs font-bold">{msg}</p>}
-                <button className={`mt-3 w-full justify-center ${id === 'delete' ? 'btn border-[3px] border-[#c01f2f] bg-[#ffe9e9] font-black uppercase text-[#8a1220]' : 'btn btn-outline'}`} disabled={busy || !a} onClick={() => void run(id)}>
+                <button className={`mt-3 w-full justify-center ${id === 'delete' ? 'btn border-[3px] border-alarm bg-alarm/15 font-black uppercase text-alarm' : 'btn btn-outline'}`} disabled={busy || !a} onClick={() => void run(id)}>
                   {busy ? <Spinner /> : id === 'delete' ? 'Yes, delete everything' : 'Confirm'}
                 </button>
               </motion.div>

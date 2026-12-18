@@ -997,6 +997,20 @@ export class RoomManager {
   }
 
   /** Swatches are first come, first served: a taken colour cannot be picked, a free one is yours at once. */
+  /** A guest changes the name they were given (one tap play hands out a random one). Lobby only. */
+  renamePlayer(room: Room, playerId: string, name: unknown): { ok: true } | { ok: false; error: string } {
+    const p = room.players.get(playerId);
+    if (!p || p.bot) return { ok: false, error: 'Join the room first' };
+    if (p.accountId) return { ok: false, error: 'Your player card name is the one shown here. Change it on your profile.' };
+    if (room.game && room.game.phase !== 'finished') return { ok: false, error: 'Names are locked once the game starts' };
+    const clean = sanitizeName(name, p.name);
+    if (isRudeName(clean)) return { ok: false, error: 'Please pick a friendlier name.' };
+    if ([...room.players.values()].some((o) => o.id !== playerId && o.name.toLowerCase() === clean.toLowerCase())) return { ok: false, error: 'Somebody here already has that name' };
+    p.name = clean;
+    this.scheduleSave(room);
+    return { ok: true };
+  }
+
   setColor(room: Room, playerId: string, color: unknown): { ok: true } | { ok: false; error: string } {
     const p = room.players.get(playerId);
     if (!p || p.bot) return { ok: false, error: 'Join the room first' };

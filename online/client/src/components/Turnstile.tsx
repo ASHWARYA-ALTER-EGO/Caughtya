@@ -8,7 +8,8 @@ declare global {
 }
 
 /** The "are you a person?" check for public rooms. Shows nothing when no site key is configured (local play). */
-export function Turnstile({ onToken }: { onToken: (t: string) => void }) {
+/** quiet: the check runs out of sight and only shows itself if Cloudflare needs the person to tap. */
+export function Turnstile({ onToken, quiet = false }: { onToken: (t: string) => void; quiet?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!TURNSTILE_SITEKEY || !box.current) return;
@@ -16,7 +17,7 @@ export function Turnstile({ onToken }: { onToken: (t: string) => void }) {
     let cancelled = false;
     const mount = () => {
       if (cancelled || !box.current || !window.turnstile) return;
-      id = window.turnstile.render(box.current, { sitekey: TURNSTILE_SITEKEY, callback: (t: string) => onToken(t), 'expired-callback': () => onToken(''), theme: 'light' });
+      id = window.turnstile.render(box.current, { sitekey: TURNSTILE_SITEKEY, callback: (t: string) => onToken(t), 'expired-callback': () => onToken(''), theme: 'dark', ...(quiet ? { appearance: 'interaction-only' } : {}) });
     };
     if (window.turnstile) mount();
     else {
@@ -38,6 +39,6 @@ export function Turnstile({ onToken }: { onToken: (t: string) => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   if (!TURNSTILE_SITEKEY) return null;
-  return <div ref={box} className="mt-3" />;
+  return <div ref={box} className={quiet ? 'turnstile-quiet' : 'mt-3'} />;
 }
 export const captchaRequired = !!TURNSTILE_SITEKEY;

@@ -75,7 +75,7 @@ export function MrXHelper({ view }: { view: ClientView }) {
       <div className="mt-2 flex flex-wrap gap-1.5">
         {priv.log.length === 0 && <span className="text-sm text-slate">No moves yet.</span>}
         {priv.log.map((e) => (
-          <span key={e.round} className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-bold text-[#111] ${e.revealed ? 'outline outline-2 outline-brass' : ''}`} style={{ background: TICKET_COLOR[e.ticket] }} title={e.revealed ? 'Seen by the detectives' : 'Hidden'}>
+          <span key={e.round} className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-bold text-night ${e.revealed ? 'outline outline-2 outline-brass' : ''}`} style={{ background: TICKET_COLOR[e.ticket] }} title={e.revealed ? 'Seen by the detectives' : 'Hidden'}>
             {e.round}: <Icon name={TICKET_ICON[e.ticket]} size={13} /> {e.from} to {e.station}
           </span>
         ))}

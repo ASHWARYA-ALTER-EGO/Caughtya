@@ -5,7 +5,7 @@ import { activeMap, AVATARS, PLAYER_COLORS, ROOM_CODE_LENGTH, setActiveMap, type
 import { Avatar, Icon } from '../components/icons';
 import { HatIcon } from '../components/Hat';
 import { Spinner } from '../components/ui';
-import { PopBackdrop } from '../components/Pop';
+import { FogBackdrop } from '../components/FogBackdrop';
 import { emitAck, useGame } from '../socket';
 import { useAccount } from '../lib/account';
 import { SoundAndVibration } from '../components/Comfort';
@@ -64,14 +64,14 @@ export default function Join() {
   const titles = ['Who are you?', 'Pick your look', 'Last thing'];
   return (
     <div className="pop pop-page">
-      <PopBackdrop />
+      <FogBackdrop />
       <div className="pop-content mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 py-6">
         <button type="button" className="back-chip" onClick={() => nav('/')} aria-label="Back to home">
           <span aria-hidden>&#8249;</span> Home
         </button>
         <img src="/pop/logo.png" alt="Caughtya" className="h-20 w-auto self-start" draggable={false} />
         {roomInfo ? (
-          <p className="mt-3 inline-block self-start border-[3px] border-[#11100f] bg-[#ffe500] px-3 py-1 text-sm font-extrabold uppercase shadow-[4px_4px_0_#11100f]">
+          <p className="mt-3 inline-block self-start border-[3px] border-line-dark bg-ivory px-3 py-1 text-sm font-extrabold uppercase ">
             {roomInfo.name} · {roomInfo.players} player{roomInfo.players === 1 ? '' : 's'}
           </p>
         ) : (
@@ -102,7 +102,7 @@ export default function Join() {
             </div>
             <div className="mb-4 flex gap-1.5" aria-hidden>
               {[1, 2, 3].map((n) => (
-                <span key={n} className="h-2 flex-1 border-2 border-[#11100f]" style={{ background: n <= step ? '#ffe500' : '#fffaf0' }} />
+                <span key={n} className="h-2 flex-1 border-2 border-line-dark" style={{ background: n <= step ? '#ffe500' : '#fffaf0' }} />
               ))}
             </div>
 
@@ -120,7 +120,7 @@ export default function Join() {
                 <label className="eyebrow block">Badge</label>
                 <div className="mt-1 grid grid-cols-6 gap-1.5">
                   {pickerAvatars().map((a) => (
-                    <button key={a} type="button" onClick={() => setAvatar(a)} aria-pressed={avatar === a} aria-label={a} className={`flex h-11 items-center justify-center border-[3px] border-[#11100f] ${avatar === a ? 'bg-[#ffe500] shadow-[3px_3px_0_#11100f]' : 'bg-[#fffaf0]'}`}>
+                    <button key={a} type="button" onClick={() => setAvatar(a)} aria-pressed={avatar === a} aria-label={a} className={`flex h-11 items-center justify-center border-[3px] border-line-dark ${avatar === a ? 'bg-ivory ' : 'bg-night-3'}`}>
                       <Icon name={a} size={22} />
                     </button>
                   ))}
@@ -128,7 +128,7 @@ export default function Join() {
                 <label className="eyebrow mt-4 block">Your hat colour</label>
                 <div className="mt-1 flex flex-wrap gap-2" role="radiogroup" aria-label="Your colour">
                   {PLAYER_COLORS.map((c) => (
-                    <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={`Colour ${c}`} onClick={() => setColor(c)} className={`flex h-12 w-12 items-center justify-center border-[3px] border-[#11100f] ${color === c ? 'bg-[#ffe500] shadow-[3px_3px_0_#11100f]' : 'bg-[#fffaf0]'}`}>
+                    <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={`Colour ${c}`} onClick={() => setColor(c)} className={`flex h-12 w-12 items-center justify-center border-[3px] border-line-dark ${color === c ? 'bg-ivory ' : 'bg-night-3'}`}>
                       <HatIcon color={c} size={36} />
                     </button>
                   ))}

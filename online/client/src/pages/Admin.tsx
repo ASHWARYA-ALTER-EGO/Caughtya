@@ -97,7 +97,7 @@ export default function Admin() {
           <div className="eyebrow">Owner only</div>
           <h1 className="display mt-1 text-3xl">Caughtya numbers</h1>
           <input className="input mt-4" type="password" autoComplete="off" placeholder="Admin token" value={typed} onChange={(e) => setTyped(e.target.value)} />
-          {err && <p className="mt-2 text-sm text-[#ff8f84]">{err}</p>}
+          {err && <p className="mt-2 text-sm text-alarm">{err}</p>}
           <button className="btn btn-primary mt-4 w-full" disabled={typed.trim().length < 12}>Open</button>
         </form>
       </div>
@@ -115,7 +115,7 @@ export default function Admin() {
         </div>
         <button className="btn btn-outline" onClick={() => { sessionStorage.removeItem(KEY); setToken(''); setStats(null); }}>Lock</button>
       </div>
-      {err && <p className="mt-2 text-sm text-[#ff8f84]">{err}</p>}
+      {err && <p className="mt-2 text-sm text-alarm">{err}</p>}
 
       <h2 className="eyebrow mt-6">Switches</h2>
       <div className="panel mt-2 flex items-center justify-between gap-3 p-4">

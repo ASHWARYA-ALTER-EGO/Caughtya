@@ -22,13 +22,13 @@ export function SoundAndVibration() {
   const [sound, setSound] = useState(soundEnabled());
   const [vib, setVib] = useState(hapticsEnabled());
   const card = (on: boolean, label: string, hint: string, icon: IconName, set: () => void) => (
-    <button type="button" role="switch" aria-checked={on} onClick={set} className={`flex items-center gap-3 border-[3px] border-[#11100f] px-3 py-3 text-left text-[#11100f] ${on ? 'bg-[#ffe500] shadow-[4px_4px_0_#11100f]' : 'bg-[#fffaf0]'}`}>
+    <button type="button" role="switch" aria-checked={on} onClick={set} className={`flex items-center gap-3 border-[3px] border-line-dark px-3 py-3 text-left text-night ${on ? 'bg-ivory ' : 'bg-night-3'}`}>
       <Icon name={icon} size={28} />
       <span className="flex-1">
         <span className="block text-lg font-black uppercase leading-tight">{label}</span>
         <span className="block text-xs font-semibold">{hint}</span>
       </span>
-      <span className="border-2 border-[#11100f] bg-[#fffaf0] px-2 py-0.5 text-sm font-black text-[#11100f]">{on ? 'ON' : 'OFF'}</span>
+      <span className="border-2 border-line-dark bg-night-3 px-2 py-0.5 text-sm font-black text-night">{on ? 'ON' : 'OFF'}</span>
     </button>
   );
   return (
@@ -47,25 +47,12 @@ export function SoundAndVibration() {
   );
 }
 
-/** The few settings a phone needs: look, text size, sound and vibration. */
+/** The few settings a phone needs: text size, contrast, sound and vibration. */
 export function ComfortSettings() {
-  const [theme, setTheme] = usePref('sy.theme');
   const [size, setSize] = usePref('sy.size');
   const [contrast, setContrast] = usePref('sy.contrast');
   return (
     <div className="space-y-4">
-      <div>
-        <div className="eyebrow mb-1.5">Look</div>
-        <Seg
-          label="Look"
-          value={theme}
-          onChange={setTheme}
-          options={[
-            ['brutal', 'Light'],
-            ['london', 'London'],
-          ]}
-        />
-      </div>
       <div>
         <div className="eyebrow mb-1.5">Text size</div>
         <Seg
@@ -96,7 +83,7 @@ export function ComfortSettings() {
   );
 }
 
-/** Look and comfort: theme, text size and the newcomer-friendly map, in one small popover. */
+/** Comfort: text size and the newcomer-friendly map, in one small popover. */
 export function ComfortButton({ className = '', align = 'right', onHelp }: { className?: string; align?: 'left' | 'right'; onHelp?: () => void }) {
   const [open, setOpen] = useState(false);
   return (

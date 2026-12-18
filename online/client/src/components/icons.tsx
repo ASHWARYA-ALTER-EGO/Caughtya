@@ -118,7 +118,7 @@ export function Glyph({ name, x, y, size, color = 'currentColor', strokeWidth = 
 
 export function Avatar({ id, size = 40, className = '', tone = 'light', photo }: { id: string; size?: number; className?: string; photo?: string; tone?: 'light' | 'dark' | 'brass' }) {
   const name = (id in ICON_PATHS ? id : 'detective') as IconName;
-  const cls = tone === 'dark' ? 'bg-[#0a0a0a] text-brass border border-brass/60' : tone === 'brass' ? 'bg-brass text-[#1a1407]' : 'bg-night-3 text-ivory border border-line-dark';
+  const cls = tone === 'dark' ? 'bg-night text-brass border border-brass/60' : tone === 'brass' ? 'bg-brass text-night' : 'bg-night-3 text-ivory border border-line-dark';
   if (photo) return <img src={photo} alt="" width={size} height={size} draggable={false} className={`inline-block shrink-0 rounded-full object-cover ${className}`} style={{ width: size, height: size }} />;
   return (
     <span className={`inline-flex shrink-0 items-center justify-center rounded-full ${cls} ${className}`} style={{ width: size, height: size }}>

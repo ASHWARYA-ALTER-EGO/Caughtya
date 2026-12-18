@@ -65,7 +65,7 @@ export function ReadyBar({ view, meId }: { view: ClientView; meId: string }) {
           initial={{ scale: 1.25 }}
           animate={{ scale: 1 }}
           transition={{ type: 'spring', stiffness: 500, damping: 20 }}
-          className={`text-sm font-extrabold uppercase tracking-wider ${all ? 'text-[#2ecc71]' : 'text-slate'}`}
+          className={`text-sm font-extrabold uppercase tracking-wider ${all ? 'text-ok' : 'text-slate'}`}
         >
           {readyCount} of {people.length} ready
         </motion.div>
@@ -75,7 +75,7 @@ export function ReadyBar({ view, meId }: { view: ClientView; meId: string }) {
         {people.map((p) => (
           <motion.span
             key={p.id}
-            className={`h-2 flex-1 rounded-full ${p.ready ? 'bg-[#2ecc71]' : 'bg-line-dark'}`}
+            className={`h-2 flex-1 rounded-full ${p.ready ? 'bg-ok' : 'bg-line-dark'}`}
             animate={{ opacity: p.ready ? 1 : 0.5 }}
             transition={{ type: 'spring', stiffness: 400, damping: 30 }}
           />
@@ -381,12 +381,12 @@ export function LogPeek({ view, onOpen }: { view: ClientView; onOpen: () => void
   if (!last.length) return null;
   if (mini)
     return (
-      <button type="button" onClick={() => flip(false)} className="pointer-events-auto grid h-9 w-9 place-items-center rounded-full border border-white/20 bg-[#07160fcc] text-[#f6efdc]" aria-label="Show the latest moves" title="Show the latest moves">
+      <button type="button" onClick={() => flip(false)} className="pointer-events-auto grid h-9 w-9 place-items-center rounded-full border border-white/20 bg-night/80 text-ivory" aria-label="Show the latest moves" title="Show the latest moves">
         <Icon name="history" size={18} />
       </button>
     );
   return (
-    <div className="pointer-events-auto flex max-w-full items-stretch overflow-hidden rounded-xl border border-white/15 bg-[#07160fcc] text-[#f6efdc]">
+    <div className="pointer-events-auto flex max-w-full items-stretch overflow-hidden rounded-xl border border-white/15 bg-night/80 text-ivory">
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 px-2.5 py-1.5 text-left text-xs" aria-label="Open the game log">
         <AnimatePresence mode="popLayout" initial={false}>
           {last.map((l) => (

@@ -140,7 +140,7 @@ export function createApp(dataDir = dataDirDefault()) {
       rooms: rooms.rooms.size,
       supportUrl: process.env.SUPPORT_URL ?? '',
       contactEmail: process.env.CONTACT_EMAIL ?? '',
-      accountsRequiredForPublic: true,
+      accountsRequiredForPublic: false,
     });
   });
   mountAuth(app, accounts, apiLimit);
@@ -754,6 +754,21 @@ export function createApp(dataDir = dataDirDefault()) {
         if (!room || id?.kind !== 'player') return fail('Join the room first');
         if (!photoLimit.take(`${id.playerId}`)) return fail('Slow down a little');
         const res = rooms.setColor(room, id.playerId, p?.color);
+        if (!res.ok) return fail(res.error);
+        await broadcast(room);
+        return { ok: true as const };
+      }),
+    );
+
+    socket.on(
+      'player:rename',
+      guarded(async (p: { name: string }) => {
+        const code = socket.data.code;
+        const room = code ? rooms.get(code) : undefined;
+        const id = socket.data.identity;
+        if (!room || id?.kind !== 'player') return fail('Join the room first');
+        if (!photoLimit.take(`${id.playerId}`)) return fail('Slow down a little');
+        const res = rooms.renamePlayer(room, id.playerId, p?.name);
         if (!res.ok) return fail(res.error);
         await broadcast(room);
         return { ok: true as const };

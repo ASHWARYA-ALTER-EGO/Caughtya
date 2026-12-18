@@ -105,7 +105,7 @@ export function Welcome() {
         <div className="relative mt-4 h-52">
           <AnimatePresence mode="wait">
             <motion.div key={i} className="absolute inset-0 flex flex-col items-center" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.22 }}>
-              <span className="flex h-20 w-20 items-center justify-center rounded-full bg-[var(--lc-gold,#f2c230)] text-[#1a1407]"><Icon name={slide.icon} size={38} /></span>
+              <span className="flex h-20 w-20 items-center justify-center rounded-full bg-ivory text-night"><Icon name={slide.icon} size={38} /></span>
               <h2 className="display mt-4 text-3xl leading-tight">{slide.title}</h2>
               <p className="mt-2 text-sm leading-relaxed text-slate">{slide.body}</p>
             </motion.div>
@@ -113,7 +113,7 @@ export function Welcome() {
         </div>
         <div className="flex justify-center gap-1.5" aria-hidden>
           {SLIDES.map((_, n) => (
-            <span key={n} className={`h-1.5 rounded-full transition-all ${n === i ? 'w-6 bg-[var(--lc-gold,#f2c230)]' : 'w-1.5 bg-white/25'}`} />
+            <span key={n} className={`h-1.5 rounded-full transition-all ${n === i ? 'w-6 bg-ivory' : 'w-1.5 bg-white/25'}`} />
           ))}
         </div>
         {last ? (

@@ -18,7 +18,7 @@ export interface SiteInfo {
 let cached: SiteInfo | null = null;
 let inFlight: Promise<SiteInfo> | null = null;
 
-const fallback: SiteInfo = { supportUrl: SUPPORT_URL, contactEmail: CONTACT_EMAIL, accountsRequiredForPublic: true };
+const fallback: SiteInfo = { supportUrl: SUPPORT_URL, contactEmail: CONTACT_EMAIL, accountsRequiredForPublic: false };
 
 export function fetchSiteInfo(): Promise<SiteInfo> {
   if (cached) return Promise.resolve(cached);
@@ -29,7 +29,7 @@ export function fetchSiteInfo(): Promise<SiteInfo> {
         // An empty value from the server means "not set", so fall back rather than showing a blank link.
         supportUrl: j.supportUrl || fallback.supportUrl,
         contactEmail: j.contactEmail || fallback.contactEmail,
-        accountsRequiredForPublic: j.accountsRequiredForPublic !== false,
+        accountsRequiredForPublic: j.accountsRequiredForPublic === true,
       };
       return cached;
     })

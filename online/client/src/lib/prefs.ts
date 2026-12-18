@@ -40,8 +40,8 @@ function get(key: PrefKey): string {
 /** Puts the theme and text size on <html> so CSS can react. Called at startup and on every change. */
 export function applyPrefs() {
   const root = document.documentElement;
-  const t = get('sy.theme');
-  root.dataset.theme = t === 'london' ? 'london' : 'brutal';
+  // One look for everyone: the night map. Older saved choices are simply ignored.
+  root.dataset.theme = 'midnight';
   root.dataset.size = get('sy.size');
   root.dataset.contrast = get('sy.contrast');
 }

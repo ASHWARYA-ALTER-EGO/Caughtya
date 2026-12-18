@@ -175,12 +175,12 @@ export function ChaseOverlay({ shot, cine, wipe, onSkip }: { shot: Shot | null; 
       <AnimatePresence mode="wait">
         {shot && (
           <motion.div key={shot.id} className="pointer-events-none absolute bottom-[6vh] left-0 z-[40] max-w-[92%]" initial={{ x: '-105%' }} animate={{ x: 0 }} exit={{ x: '-105%' }} transition={{ type: 'spring', stiffness: 220, damping: 26, delay: 0.5 }}>
-            <div className="cine-ribbon flex max-w-full items-stretch overflow-hidden rounded-r-2xl border border-l-0 border-white/20 bg-[#07160fd9] shadow-[0_10px_30px_-8px_rgba(0,0,0,.7)]">
+            <div className="cine-ribbon flex max-w-full items-stretch overflow-hidden rounded-r-2xl border border-l-0 border-white/20 bg-night/85 shadow-[0_10px_30px_-8px_rgba(0,0,0,.7)]">
               <div className="w-1.5 shrink-0" style={{ background: shot.kind === 'reveal' ? '#f7c61c' : shot.color }} />
               <div className="flex min-w-0 items-center gap-2.5 px-3 py-1.5">
                 <Stamp kind={shot.ticket} size={26} />
-                <div className="min-w-0 leading-tight text-[#f6efdc]">
-                  <div className="truncate font-mono text-[9px] font-bold uppercase tracking-[0.22em] text-[#f7c61c]">{shot.kind === 'reveal' ? 'Live · reveal' : 'Live · chase'}</div>
+                <div className="min-w-0 leading-tight text-ivory">
+                  <div className="truncate font-mono text-[9px] font-bold uppercase tracking-[0.22em] text-ivory">{shot.kind === 'reveal' ? 'Live · reveal' : 'Live · chase'}</div>
                   <div className="truncate text-[13px] font-bold">{shot.title}<span className="ml-2 font-semibold normal-case opacity-75">{shot.sub}</span></div>
                 </div>
               </div>

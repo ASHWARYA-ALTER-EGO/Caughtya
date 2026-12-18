@@ -194,7 +194,7 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
 
       <div className="mt-5 grid grid-cols-3 rounded-xl border border-line bg-black/20 p-1" role="tablist" aria-label="Room">
         {tabs.map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`!min-h-[40px] rounded-lg text-sm font-semibold transition ${tab === id ? 'bg-[var(--lc-gold,#f2c230)] text-[#1a1407]' : 'text-slate'}`}>
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`!min-h-[40px] rounded-lg text-sm font-semibold transition ${tab === id ? 'bg-ivory text-night' : 'text-slate'}`}>
             {label}
             {id === 'lobby' && seated.length > 0 && <span className="ml-1.5 font-mono text-xs opacity-70">{readyCount}/{seated.length}</span>}
           </button>
@@ -573,7 +573,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
     <div className="fixed inset-0 z-0 flex w-full min-w-0 max-w-full flex-col overflow-hidden bg-night">
       <AnimatePresence>
         {starting && (
-          <motion.div key="starting" initial={{ opacity: 0, scale: 1.1 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[90] flex flex-col items-center justify-center bg-[#ffd600] text-center text-[#11100f]">
+          <motion.div key="starting" initial={{ opacity: 0, scale: 1.1 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[90] flex flex-col items-center justify-center bg-ivory text-center text-night">
             <div className="text-sm font-black uppercase tracking-[0.3em]">Get ready</div>
             <div className="display mt-2 text-6xl">The chase begins!</div>
             <div className="mt-3 px-8 text-lg font-semibold">Hold your phone. Your secret role is next.</div>
@@ -633,7 +633,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
             </div>
           </div>
         </div>
-        <div className={`mt-2 flex items-center gap-2 rounded-lg px-3 py-2.5 text-lg font-black leading-tight ${myTurn ? 'bg-brass text-[#1a1407]' : 'border border-line-dark bg-night-3 text-ivory'}`}>
+        <div className={`mt-2 flex items-center gap-2 rounded-lg px-3 py-2.5 text-lg font-black leading-tight ${myTurn ? 'bg-brass text-night' : 'border border-line-dark bg-night-3 text-ivory'}`}>
           <Icon name={status[0]} size={26} /> <span className="flex-1">{status[1]}</span>
           <TicketTrail log={game.mrx.log} max={4} className="max-w-[6rem] flex-wrap" />
           {game.turnDeadline !== null && <ClockRing deadline={game.turnDeadline} serverTime={view.serverTime} pausedAt={game.pausedAt} warning={room.rules.timer.warningSeconds} total={turnTotal(room.rules.timer, game.turn, game.mrx.doubleMoveInProgress, false)} label={myTurn ? 'your clock' : 'turn clock'} size={myTurn ? 60 : 46} sound={myTurn} />}
@@ -690,7 +690,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                 {!isX && game.mrx.lastRevealed && <div className="panel-dark px-2.5 py-1.5 text-xs">Mr. X last seen at <b>{game.mrx.lastRevealed.station}</b> (round {game.mrx.lastRevealed.round})</div>}
                 {nextReveal && <div className="panel-dark px-2.5 py-1.5 text-xs">{isX ? 'You surface' : 'Reveal'} on round <b>{nextReveal}</b></div>}
                 {isX && threats.length > 0 && <div className="rounded-md border-2 border-bus bg-bus px-2.5 py-1.5 text-xs font-extrabold text-white">Danger: {threats.map((t) => playerName(room.players, t)).join(' and ')} can reach you next move</div>}
-                {!isX && showClues && possibleSet && <div className="panel-dark border-2 !border-[#ffb81c] px-2.5 py-1.5 text-xs">Amber rings: Mr. X could be on any of these <b>{possibleSet.size}</b> stations</div>}
+                {!isX && showClues && possibleSet && <div className="panel-dark border-2 !border-ivory px-2.5 py-1.5 text-xs">Amber rings: Mr. X could be on any of these <b>{possibleSet.size}</b> stations</div>}
               </div>
             </div>
 
@@ -944,7 +944,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
               if (id === 'team') setTeamSeen(team.length);
               if (id === 'map') boardRef.current?.fit();
             }}
-            className={`relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl text-[12px] font-semibold transition-colors ${tab === id && !moreOpen ? 'text-[#1a1407]' : 'text-ivory'}`}
+            className={`relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl text-[12px] font-semibold transition-colors ${tab === id && !moreOpen ? 'text-night' : 'text-ivory'}`}
           >
             {tab === id && !moreOpen && <motion.span layoutId="navpill" className="absolute inset-0 -z-0 rounded-xl bg-brass" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
             <span className="relative z-10 flex flex-col items-center gap-0.5"><Icon name={icon} size={22} />
@@ -954,7 +954,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
             )}
           </button>
         ))}
-        <button aria-expanded={moreOpen} onClick={() => { haptic('toggle'); fun.whoosh(); setMoreOpen((o) => !o); }} className={`relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl text-[12px] font-semibold transition-colors ${moreOpen ? 'text-[#1a1407]' : 'text-ivory'}`}>
+        <button aria-expanded={moreOpen} onClick={() => { haptic('toggle'); fun.whoosh(); setMoreOpen((o) => !o); }} className={`relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl text-[12px] font-semibold transition-colors ${moreOpen ? 'text-night' : 'text-ivory'}`}>
           {moreOpen && <motion.span layoutId="navpill" className="absolute inset-0 rounded-xl bg-brass" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
           <span className="relative z-10 flex flex-col items-center gap-0.5"><Icon name="settings" size={22} />
           More</span>

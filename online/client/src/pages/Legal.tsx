@@ -10,7 +10,7 @@ import { CONTACT_EMAIL, LAST_UPDATED, OPERATOR, SITE_NAME } from '../lib/config'
 
 function Page({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="min-h-dvh bg-[#fffaf0] px-5 py-8 text-[#11100f]">
+    <div className="min-h-dvh bg-night-3 px-5 py-8 text-night">
       <div className="mx-auto max-w-2xl">
         <Link to="/" className="text-sm font-extrabold uppercase underline">
           Back to the game

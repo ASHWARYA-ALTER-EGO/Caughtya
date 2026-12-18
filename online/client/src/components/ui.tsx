@@ -33,7 +33,7 @@ export function Toasts({ toasts }: { toasts: Toast[] }) {
           >
             {t.message}
             {t.action && (
-              <button className="pointer-events-auto ml-3 rounded-full bg-[#f2c230] px-3 py-1 text-xs font-extrabold text-[#1a1405]" onClick={t.action.run}>
+              <button className="pointer-events-auto ml-3 rounded-full bg-ivory px-3 py-1 text-xs font-extrabold text-night" onClick={t.action.run}>
                 {t.action.label}
               </button>
             )}
@@ -49,7 +49,7 @@ export function TicketCard({ ticket, count, selected, disabled, onClick, compact
     <>
       <span className="relative">
         <Stamp kind={ticket} size={compact ? 34 : 44} />
-        <span className={`absolute -right-2 -top-2 flex min-w-[1.5rem] items-center justify-center rounded-full border-2 border-[var(--color-night,#07160f)] bg-[var(--lc-gold,#f2c230)] px-1 font-mono font-extrabold leading-none text-[#1a1407] ${compact ? 'h-6 text-xs' : 'h-7 text-sm'}`}>{count}</span>
+        <span className={`absolute -right-2 -top-2 flex min-w-[1.5rem] items-center justify-center rounded-full border-2 border-night bg-ivory px-1 font-mono font-extrabold leading-none text-night ${compact ? 'h-6 text-xs' : 'h-7 text-sm'}`}>{count}</span>
       </span>
       <span className="mt-2 block text-center text-xs font-semibold uppercase tracking-wide">{TICKET_SHORT[ticket] ?? TICKET_LABEL[ticket]}</span>
     </>

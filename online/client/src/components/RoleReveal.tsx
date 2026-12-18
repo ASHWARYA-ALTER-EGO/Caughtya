@@ -146,11 +146,11 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, onDone }: { is
             >
               {isX ? (
                 <>
-                  <span className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-[#d4b36f] text-[#d4b36f]">
+                  <span className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-ivory text-ivory">
                     <Icon name="mrx" size={54} strokeWidth={1.6} />
                   </span>
-                  <span className="display text-3xl text-[#f4efe0]">You are Mr. X</span>
-                  <span className="text-xs leading-snug text-[#cfc8ad]">Stay hidden for {rounds} rounds. The detectives only see where you were on reveal rounds.</span>
+                  <span className="display text-3xl text-ivory">You are Mr. X</span>
+                  <span className="text-xs leading-snug text-slate">Stay hidden for {rounds} rounds. The detectives only see where you were on reveal rounds.</span>
                 </>
               ) : (
                 <>

@@ -163,6 +163,7 @@ export interface ClientToServerEvents {
   /** A small selfie for private rooms only. null removes it. */
   'friend:request': (p: { playerId: string }, ack: Ack<{ state?: string }>) => void;
   'player:color': (p: { color: string }, ack: Ack) => void;
+  'player:rename': (p: { name: string }, ack: Ack) => void;
   'player:photo': (p: { photo: string | null }, ack: Ack) => void;
   /** Start or back a vote to remove a player who has gone quiet. One vote each.*/
   'vote:kick': (p: { playerId: string }, ack: Ack) => void;

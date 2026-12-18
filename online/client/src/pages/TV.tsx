@@ -19,7 +19,7 @@ import { setSpeakEnabled, speak, speakEnabled, speechSupported } from '../lib/sp
 import { nearMiss, RevealBanner } from '../components/CutScene';
 const Finale = lazy(() => import('../components/CutScene').then((m) => ({ default: m.Finale })));
 import { ReactionLayer } from '../components/Reactions';
-import { PopBackdrop } from '../components/Pop';
+import { FogBackdrop } from '../components/FogBackdrop';
 import { HatIcon } from '../components/Hat';
 import { ComfortButton } from '../components/Comfort';
 import { ChaseOverlay, useChaseCamera } from '../components/ChaseCamera';
@@ -123,12 +123,12 @@ function Lobby({ view, isHost, act }: { view: ClientView; isHost: boolean; act: 
 
   return (
     <div className="pop pop-page">
-      <PopBackdrop />
+      <FogBackdrop />
       <div className="pop-content mx-auto grid min-h-full max-w-[1500px] gap-6 px-6 py-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       <div className="flex flex-col gap-5">
         <div className="flex items-center justify-between">
           <img src="/pop/logo.png" alt="Caughtya" className="h-24 w-auto" draggable={false} />
-          <div className="flex items-center gap-2 border-[3px] border-[#11100f] bg-[#fffaf0] px-3 py-1.5 text-sm font-extrabold uppercase tracking-wide shadow-[4px_4px_0_#11100f]">
+          <div className="flex items-center gap-2 border-[3px] border-line-dark bg-night-3 px-3 py-1.5 text-sm font-extrabold uppercase tracking-wide ">
             <ConnectionDot on={room.hostConnected} /> {isHost ? 'Hosting' : 'Watching'} : {room.name}
           </div>
         </div>
@@ -170,7 +170,7 @@ function Lobby({ view, isHost, act }: { view: ClientView; isHost: boolean; act: 
           }
         >
           {room.players.length === 0 && (
-            <div className="flex flex-col items-center gap-2 border-2 border-dashed border-[#11100f] py-8 text-center">
+            <div className="flex flex-col items-center gap-2 border-2 border-dashed border-line-dark py-8 text-center">
               <Icon name="users" size={46} />
               <b className="text-xl font-extrabold">Waiting for phones to join</b>
             </div>
@@ -308,7 +308,7 @@ function PlayerRow({ p, isHost, act, order }: { p: PlayerPublic; isHost: boolean
         <div className="flex items-center gap-2 font-semibold">
           <span className="truncate">{p.name}</span>
           {p.bot && <span className="chip !py-0 text-xs">Bot</span>}
-          {p.ready && !p.bot && <Icon name="check" size={15} className="text-[#2ecc71]" label="ready" />}
+          {p.ready && !p.bot && <Icon name="check" size={15} className="text-ok" label="ready" />}
           <ConnectionDot on={p.connected} />
         </div>
         <div className="text-xs text-slate">{!p.approved ? 'Waiting for approval' : p.role === 'mrx' ? 'Mr. X' : p.role === 'detective' ? 'Detective' : 'No role yet'}</div>
@@ -711,7 +711,7 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
             }
           />
           {cineNote && (
-            <div className="pointer-events-none absolute left-1/2 top-4 z-[60] -translate-x-1/2 border-[3px] border-[#11100f] bg-[#ffd600] px-5 py-2 text-lg font-black uppercase text-[#11100f] shadow-[5px_5px_0_#11100f]">{cineNote}</div>
+            <div className="pointer-events-none absolute left-1/2 top-4 z-[60] -translate-x-1/2 border-[3px] border-line-dark bg-ivory px-5 py-2 text-lg font-black uppercase text-night ">{cineNote}</div>
           )}
           <ChaseOverlay shot={chase.shot} cine={chase.cine} wipe={chase.wipe} onSkip={chase.stop} />
           <div className={`pointer-events-none absolute left-14 top-2 flex max-w-[60%] flex-col items-start gap-2 ${chase.cine ? 'opacity-0' : ''}`}>

@@ -32,7 +32,7 @@ export function nearMiss(game: PublicGameState, players: PlayerPublic[], station
 }
 
 const GOLD = '#ffd600';
-const bars = 'pointer-events-none fixed inset-x-0 z-[45] bg-[#11100f]';
+const bars = 'pointer-events-none fixed inset-x-0 z-[45] bg-night';
 const HAZARD = 'repeating-linear-gradient(135deg, #ffd600 0 14px, #11100f 14px 28px)';
 
 /** A solid ink band with hazard-stripe edges and a halftone texture: the readable stage for every title. */
@@ -66,12 +66,12 @@ export function RevealBanner({ reveal, near }: { reveal: { station: number; roun
                   Mr. X was at
                 </motion.div>
                 <motion.div initial={{ scale: 3, opacity: 0, rotate: -8 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ delay: 0.85, type: 'spring', stiffness: 220, damping: 14 }} className="relative flex h-32 w-32 items-center justify-center rounded-full md:h-44 md:w-44" style={{ background: '#ffd600', border: '6px solid #11100f', boxShadow: '8px 8px 0 #fffaf0' }}>
-                  <span className="display text-6xl text-[#1a1407] md:text-8xl">{reveal.station}</span>
+                  <span className="display text-6xl text-night md:text-8xl">{reveal.station}</span>
                   <motion.span initial={{ scale: 1, opacity: 0.8 }} animate={{ scale: 1.9, opacity: 0 }} transition={{ delay: 1.1, duration: 1.4, repeat: 2 }} className="absolute inset-0 rounded-full" style={{ border: `4px solid ${GOLD}` }} />
                 </motion.div>
               </div>
               {near ? (
-                <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.2 }} className="mx-auto mt-3 inline-block px-5 py-2 text-xl font-black uppercase text-[#11100f]" style={{ background: '#ffd600', border: '3px solid #fffaf0', boxShadow: '5px 5px 0 #fffaf0' }}>
+                <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.2 }} className="mx-auto mt-3 inline-block px-5 py-2 text-xl font-black uppercase text-night" style={{ background: '#ffd600', border: '3px solid #fffaf0', boxShadow: '5px 5px 0 #fffaf0' }}>
                   Close call: {near.name} {near.steps === 0 ? 'is standing right where he was' : 'is one step away'}
                 </motion.div>
               ) : (
@@ -145,8 +145,8 @@ export function Finale({ game, players, onDone }: { game: PublicGameState; playe
       {/* spotlight: the map stays visible in the middle and falls away to black at the edges */}
       <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(ellipse at 50% 50%, rgba(0,0,0,${title ? 0.35 : 0.05}) 0%, rgba(0,0,0,${title ? 0.78 : 0.7}) 62%, rgba(0,0,0,0.95) 100%)`, transition: 'background 0.8s' }} />
       {title && caught && <PoliceLights />}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[11vh] border-b-[4px] border-[#ffd600] bg-[#11100f]" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[11vh] border-t-[4px] border-[#ffd600] bg-[#11100f]" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[11vh] border-b-[4px] border-ivory bg-night" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[11vh] border-t-[4px] border-ivory bg-night" />
 
       <AnimatePresence>
         {!title && caught && (

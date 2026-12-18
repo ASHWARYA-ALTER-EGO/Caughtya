@@ -1,46 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
-import { SupportButton } from '../components/SupportButton';
+import { ROOM_CODE_LENGTH } from '@sy/shared';
 import { hapticPulse } from '../lib/haptics';
 import { unlockBooth } from '../lib/secret';
-import { ComfortButton } from '../components/Comfort';
-import { levelFromXp } from '@sy/shared';
-import { useAccount } from '../lib/account';
-import { FrameRing, HatMark } from '../components/Unlockables';
-import { Icon } from '../components/icons';
+import { useSiteInfo } from '../lib/siteInfo';
+import { useQuickStart } from '../lib/quickstart';
+import { NightMap } from '../components/NightMap';
+import { Turnstile } from '../components/Turnstile';
 import { useGame } from '../socket';
-import { ROOM_CODE_LENGTH } from '@sy/shared';
 
-/** The home screen: the supplied "chase begins" design, wired to the real game. */
+const PHASE: Record<string, string> = { lobby: 'in the lobby', paused: 'paused', finished: 'finished' };
+
+/** The home page: the night map from the trailer, one sentence, and one tap into a game. */
 export default function Landing() {
   const nav = useNavigate();
   const { session, setSession } = useGame();
+  const { playNow, playWithFriends, busy, connected, onCaptcha } = useQuickStart();
+  const { supportUrl } = useSiteInfo();
   const [code, setCode] = useState('');
-  const [help, setHelp] = useState(false);
-  // A different handful of cut-outs from the sticker sheet each visit, scattered above the picture on wide screens.
-  const [deskStickers] = useState(() => {
-    const pool = ['magnifier', 'polaroid', 'note', 'envelope', 'fingerprint', 'sign', 'steps', 'q-yellow', 'q-cream', 'roundel', 'map', 'taxi', 'bus', 'tape'];
-    const spots = [{ x: 2, y: 4 }, { x: 22, y: 30 }, { x: 40, y: 0 }, { x: 8, y: 110 }, { x: 31, y: 120 }];
-    return pool.sort(() => Math.random() - 0.5).slice(0, spots.length).map((f, i) => ({ f, ...spots[i], w: 90 + Math.round(Math.random() * 50), r: Math.round(Math.random() * 28 - 14) }));
-  });
-  const boothTaps = useRef({ n: 0, t: 0 });
-  // Five quick taps on the red telephone box open the crew room.
-  const tapBooth = () => {
-    const b = boothTaps.current;
-    b.n += 1;
-    hapticPulse(b.n / 5);
-    window.clearTimeout(b.t);
-    b.t = window.setTimeout(() => (b.n = 0), 1800);
-    if (b.n >= 5) {
-      b.n = 0;
-      unlockBooth();
-      nav('/crew?found=1');
-    }
-  };
-  const [joinOpen, setJoinOpen] = useState(false);
   const [note, setNote] = useState('');
-  // A saved seat is only offered while its room still exists on the server (it survives restarts, sleep and crashes).
+  const [playing, setPlaying] = useState(0);
+  // A saved seat is only offered while its room still exists on the server.
   const [saved, setSaved] = useState<{ name: string; phase: string; players: number } | null>(null);
 
   useEffect(() => {
@@ -63,10 +43,34 @@ export default function Landing() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.code]);
 
-  const join = () => {
+  // Real people in public games right now. Computer players are never counted, and nothing shows at zero.
+  useEffect(() => {
+    fetch('/api/public-rooms')
+      .then((r) => r.json())
+      .then((j: { rooms?: Array<{ players: number }> }) => setPlaying((j.rooms ?? []).reduce((n, r) => n + (r.players || 0), 0)))
+      .catch(() => {});
+  }, []);
+
+  // Five quick taps on Mr. X's last known station open the crew room.
+  const taps = useRef({ n: 0, t: 0 });
+  const tapRing = () => {
+    const b = taps.current;
+    b.n += 1;
+    hapticPulse(b.n / 5);
+    window.clearTimeout(b.t);
+    b.t = window.setTimeout(() => (b.n = 0), 1800);
+    if (b.n >= 5) {
+      b.n = 0;
+      unlockBooth();
+      nav('/crew?found=1');
+    }
+  };
+
+  const join = (e: React.FormEvent) => {
+    e.preventDefault();
     const c = code.trim().toUpperCase();
     if (c.length !== ROOM_CODE_LENGTH) {
-      setNote('Enter the room code from your invite');
+      setNote(`Room codes have ${ROOM_CODE_LENGTH} letters`);
       window.setTimeout(() => setNote(''), 2300);
       return;
     }
@@ -74,182 +78,115 @@ export default function Landing() {
   };
 
   return (
-    <div className="lp">
-      <div className="lp-wrap">
-        <header className="lp-top">
-          <div className="lp-logo" aria-label="Caughtya">
-            <span>CAUGHT</span>
-            <b>YA</b>
+    <div className="home">
+      <section className="home-hero" aria-labelledby="home-title">
+        <NightMap onRingTap={tapRing} />
+        <div className="home-scrim" aria-hidden />
+        <div className="home-copy">
+          <p className="home-brand">Caughtya</p>
+          <h1 id="home-title" className="display">
+            One of you is Mr.&nbsp;X
+          </h1>
+          <p className="home-lede">Hide across London or hunt him down together, each on your own phone.</p>
+
+          <div className="home-actions">
+            <button type="button" className="home-play" disabled={!connected || !!busy} onClick={() => void playNow()}>
+              {busy === 'public' ? <span className="busy-ring" aria-hidden /> : null}
+              Play now
+            </button>
+            <button type="button" className="home-friends" disabled={!connected || !!busy} onClick={() => void playWithFriends()}>
+              {busy === 'private' ? <span className="busy-ring" aria-hidden /> : null}
+              Play with friends
+            </button>
           </div>
-          <div className="flex-1" />
-          <button className="lp-icon" aria-label="Help" onClick={() => setHelp(true)}>
-            ?
-          </button>
-          <ComfortButton />
-        </header>
+          <Turnstile quiet onToken={onCaptcha} />
 
-        <div className="lp-desk-stickers" aria-hidden>
-          {deskStickers.map((s, i) => (
-            <img key={s.f} src={`/art/s/${s.f}.webp`} alt="" draggable={false} style={{ left: `${s.x}%`, top: `${s.y}px`, width: s.w, transform: `rotate(${s.r}deg)`, animationDelay: `${-i * 1.3}s` }} />
-          ))}
-        </div>
+          <form className="home-code" onSubmit={join}>
+            <label htmlFor="roomCode">Have a code?</label>
+            <input
+              id="roomCode"
+              maxLength={ROOM_CODE_LENGTH}
+              placeholder="ABC123"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+            />
+            <button type="submit">Join</button>
+          </form>
 
-        <section className="lp-hero">
-          <motion.div className="lp-art" initial={{ opacity: 0, y: 24, rotate: -1.5 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ type: 'spring', stiffness: 120, damping: 18 }}>
-            <img src="/art/hero.webp" alt="A detective, Big Ben and the London Eye" draggable={false} />
-            <span className="lp-chip">CAUGHTYA / 024</span>
-            <span className="lp-seen">LAST SEEN: UNKNOWN</span>
-          </motion.div>
-
-          <div className="lp-copy">
-            <div className="lp-kicker">
-              <i /> Case file 024 · The chase begins
-            </div>
-            <div className="lp-titlebox">
-              <img className="lp-crown" src="/art/crown.webp" alt="" draggable={false} />
-              <h1>
-                CAUGHT
-                <span>YA.</span>
-              </h1>
-              <img className="lp-booth" src="/art/booth.webp" alt="" draggable={false} role="button" aria-label="Red telephone box" onClick={tapBooth} />
-            </div>
-            <p className="lp-lede">
-              No board? No problem. Play with friends anywhere, each on their own phone or laptop. <strong>Hunt Mr. X</strong> across London before his travel log runs out.
-            </p>
-            <div className="lp-device">
-              <span>
-                <Icon name="tv" size={22} /> <Icon name="expand" size={16} /> <Icon name="phone" size={22} />
-              </span>
-              <p>Start a room, send your friends the link, and play together from anywhere.</p>
-            </div>
-
-            <div className="lp-cta">
-              <Link to="/host" className="lp-btn lp-btn-main">
-                <Icon name="users" size={24} /> Start a Game <span aria-hidden>→</span>
-              </Link>
-              <button className="lp-btn lp-btn-alt" aria-expanded={joinOpen} onClick={() => setJoinOpen((o) => !o)}>
-                <Icon name="qr" size={24} /> Join a Game <span aria-hidden>→</span>
-              </button>
-            </div>
-
-            <AnimatePresence initial={false}>
-              {joinOpen && (
-                <motion.form
-                  key="join"
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  className="lp-join"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    join();
-                  }}
-                >
-                  <div className="lp-join-row">
-                    <input id="roomCode" autoFocus maxLength={ROOM_CODE_LENGTH} placeholder="ROOM CODE" autoComplete="off" autoCapitalize="characters" aria-label="Room code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
-                    <button type="submit">Join</button>
-                  </div>
-                  <small>Or just open your friend's invite link.</small>
-                </motion.form>
-              )}
-            </AnimatePresence>
-
-            {session && saved && (
-              <Link to={session.kind === 'player' ? '/play' : `/watch/${session.code}`} className="lp-resume">
-                <span className="lp-resume-ico">
-                  <Icon name="mask" size={30} />
-                </span>
-                <span className="lp-resume-text">
-                  <small>Continue where you left off</small>
-                  <b>{saved.name}</b>
-                  <em>
-                    {saved.phase === 'lobby' ? 'In the lobby' : saved.phase === 'paused' ? 'Paused' : saved.phase === 'finished' ? 'Finished' : 'Game in progress'} · {saved.players} player{saved.players === 1 ? '' : 's'}
-                  </em>
-                </span>
-                <span className="lp-resume-go">
-                  <Icon name="play" size={22} />
-                </span>
-              </Link>
+          <p className="home-note">
+            No sign-up. You play as a guest and can save your progress after.
+            {playing > 0 && (
+              <>
+                {' '}
+                <Link to="/quick">
+                  {playing} {playing === 1 ? 'person is' : 'people are'} in public games now.
+                </Link>
+              </>
             )}
-          </div>
-        </section>
+          </p>
 
-        <section className="lp-tiles" aria-label="Game features">
-          {[
-            ['users', '2 – 12 Players', 'One team, one fugitive'],
-            ['locate', 'London Map', 'A real city, your playground'],
-            ['eye', 'Hidden Movement', 'Outthink, outrun and catch'],
-            ['map', 'Illustrated Map', 'Hand-drawn London'],
-          ].map(([ic, t, d]) => (
-            <div key={t} className="lp-tile">
-              <Icon name={ic as 'users'} size={28} />
-              <b>{t}</b>
-              <small>{d}</small>
-            </div>
-          ))}
-        </section>
+          {session && saved && (
+            <Link to={session.kind === 'player' ? '/play' : `/watch/${session.code}`} className="home-resume">
+              Back to <b>{saved.name}</b>, {PHASE[saved.phase] ?? 'game on'} with {saved.players} {saved.players === 1 ? 'player' : 'players'}
+            </Link>
+          )}
+        </div>
+      </section>
 
-        <section className="lp-more">
-          <Link to="/quick" className="lp-row">
-            <Icon name="users" size={22} /> Quick play: join players from anywhere
+      <section className="home-trailer" aria-labelledby="trailer-title">
+        <div className="home-trailer-text">
+          <h2 id="trailer-title" className="display">
+            A chase in fifty seconds
+          </h2>
+          <p>Mr. X moves in secret by taxi, bus and Underground. Every few rounds he has to show himself, and the detectives close in.</p>
+          <Link to="/learn" className="home-link">
+            Practise against the computer first
           </Link>
-          <Link to="/learn" className="lp-row">
-            <Icon name="detective" size={22} /> Learn to play: practise against the computer
-          </Link>
-          <PlayerCardLink />
-        </section>
+        </div>
+        <video className="home-video" controls preload="none" playsInline poster="/v2/trailer-poster.webp">
+          <source src="/v2/trailer.mp4" type="video/mp4" />
+        </video>
+      </section>
 
-        <b className="lp-thanks">Thanks for playing Caughtya</b>
-        <SupportButton />
+      <section className="home-how" aria-labelledby="how-title">
+        <h2 id="how-title" className="display">
+          How a game goes
+        </h2>
+        <ol>
+          <li>
+            <b>One player is Mr. X.</b> Only Mr. X sees where he is.
+          </li>
+          <li>
+            <b>Everyone else is a detective.</b> You share tickets and plan together.
+          </li>
+          <li>
+            <b>Land on his station to catch him.</b> He wins if he stays free for 24 rounds.
+          </li>
+        </ol>
+      </section>
 
-        <footer className="lp-foot">
-          <span>
-            Caughtya · <Link to="/about">About</Link> · <a href="/privacy">Privacy &amp; cookies</a> · <a href="/terms">Terms</a> · <a href="/safety">Safety</a> · <a href="/support">Support</a>
-          </span>
-        </footer>
-      </div>
+      <footer className="home-foot">
+        <Link to="/about">About</Link>
+        <a href="/privacy">Privacy and cookies</a>
+        <a href="/terms">Terms</a>
+        <a href="/safety">Safety</a>
+        {supportUrl ? (
+          <a href={supportUrl} target="_blank" rel="noopener noreferrer">
+            Buy me a coffee
+          </a>
+        ) : (
+          <Link to="/support">Support the game</Link>
+        )}
+      </footer>
 
-
-      {help && (
-        <div className="lp-modal-bg" onClick={(e) => e.target === e.currentTarget && setHelp(false)}>
-          <div className="lp-modal" role="dialog" aria-modal aria-label="How to play">
-            <h2>How to play</h2>
-            <ol>
-              <li>One player is <b>Mr. X</b> and moves in secret across London.</li>
-              <li>Everyone else is a <b>detective</b>. Work together, share tickets and close in.</li>
-              <li>Mr. X shows himself on set rounds. Land on his station to catch him.</li>
-              <li>To play: one person starts a room and sends the link. Friends open it and join.</li>
-            </ol>
-            <div className="lp-modal-row">
-              <button className="lp-btn lp-btn-main" onClick={() => setHelp(false)}>Got it</button>
-              <button className="lp-btn lp-btn-alt" onClick={() => nav('/learn')}>Practice game</button>
-            </div>
-          </div>
+      {note && (
+        <div className="toast" role="status">
+          {note}
         </div>
       )}
-      {note && <div className="toast show">{note}</div>}
     </div>
-  );
-}
-
-/** The way in to the player's own card: their level when signed in, an invitation when not. */
-function PlayerCardLink() {
-  const { account, loading } = useAccount();
-  if (loading) return null;
-  return (
-    <Link to="/account" className="lp-row">
-      {account ? (
-        <>
-          <FrameRing frame={account.loadout.frame} size={30}>
-            <HatMark hat={account.loadout.hat} size={18} />
-          </FrameRing>
-          {account.display} · Level {levelFromXp(account.xp)}
-        </>
-      ) : (
-        <>
-          <Icon name="hat" size={24} /> Make a player card: levels, unlocks and public rooms
-        </>
-      )}
-    </Link>
   );
 }

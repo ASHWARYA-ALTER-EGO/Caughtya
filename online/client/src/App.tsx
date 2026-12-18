@@ -40,8 +40,8 @@ export default function App() {
         </div>
       )}
       {game.offline && game.session && (
-        <div role="status" className="fixed inset-x-0 top-0 z-[90] flex items-center justify-center gap-2 border-b-[3px] border-black bg-[#ffd600] px-3 py-2 text-center text-sm font-extrabold uppercase text-black">
-          Connection lost. Reconnecting, your seat is safe.
+        <div role="status" className="fixed inset-x-0 top-0 z-[90] flex items-center justify-center gap-2 border-b border-line-dark bg-night-3 px-3 py-2 text-center text-sm font-semibold text-ivory">
+          <span className="busy-ring !h-4 !w-4 !border-2" aria-hidden /> Connection lost. Reconnecting, your seat is safe.
         </div>
       )}
       <Toasts toasts={game.toasts} />
