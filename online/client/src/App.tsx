@@ -39,7 +39,7 @@ export default function App() {
           <ComfortButton />
         </div>
       )}
-      {!game.connected && game.session && (
+      {game.offline && game.session && (
         <div role="status" className="fixed inset-x-0 top-0 z-[90] flex items-center justify-center gap-2 border-b-[3px] border-black bg-[#ffd600] px-3 py-2 text-center text-sm font-extrabold uppercase text-black">
           Connection lost. Reconnecting, your seat is safe.
         </div>

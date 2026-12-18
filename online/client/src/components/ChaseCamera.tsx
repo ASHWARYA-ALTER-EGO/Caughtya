@@ -46,7 +46,7 @@ function shotFor(e: GameEvent, game: PublicGameState, players: PlayerPublic[]): 
       id: `d${e.at}${e.playerId}`,
       kind: 'detective',
       station: e.to,
-      title: `DETECTIVE ${String(idx).padStart(2, '0')} â€” MOVED TO STATION ${e.to}`,
+      title: `DETECTIVE ${String(idx).padStart(2, '0')} · MOVED TO STATION ${e.to}`,
       sub: `${playerName(players, e.playerId)} by ${TICKET_LABEL[e.ticket].toLowerCase()}`,
       ticket: e.ticket,
       color: detectiveColor(game.detectiveOrder, e.playerId),
