@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { activeMap, AVATARS, PLAYER_COLORS } from '@sy/shared';
+import { activeMap, AVATARS, MAP_OPTIONS, PLAYER_COLORS } from '@sy/shared';
 import { Spinner } from '../components/ui';
-import { PopBackdrop } from '../components/Pop';
+import { FogBackdrop } from '../components/FogBackdrop';
 import { Turnstile, captchaRequired } from '../components/Turnstile';
+import { Avatar, Icon } from '../components/icons';
 import { emitAck, useGame } from '../socket';
 import { loadProfile, saveProfile } from '../lib/profile';
 import { useAccount } from '../lib/account';
@@ -17,9 +18,15 @@ interface OpenRoom {
   name: string;
   players: number;
   max: number;
+  faces?: Array<{ avatar: string; color?: string }>;
+  map?: string;
+  age?: number;
 }
 
-/** Public rooms: see who is waiting anywhere in the world, and drop into one. */
+const mapLabel = (id?: string) => MAP_OPTIONS.find((m) => m.id === id)?.label ?? 'London';
+const since = (m?: number) => (m === undefined ? '' : m < 1 ? 'just opened' : m === 1 ? 'open for 1 min' : `open for ${m} min`);
+
+/** The public lobby: see who is waiting anywhere in the world, and drop into a game in one tap. */
 export default function Quick() {
   const nav = useNavigate();
   const { setSession, connected, toast } = useGame();
@@ -48,12 +55,15 @@ export default function Quick() {
 
   useEffect(() => {
     void refresh();
-    const t = setInterval(() => void refresh(), 5000); // the list goes stale fast when rooms fill up
+    const t = setInterval(() => {
+      if (!document.hidden) void refresh(); // the list goes stale fast, but a hidden tab need not ask
+    }, 5000);
     return () => clearInterval(t);
   }, [refresh]);
 
   const go = async (code?: string) => {
     if (busy || !name.trim()) return;
+    haptic('confirm');
     setBusy(code ?? 'any');
     const r = await emitAck('quick:play', { name, avatar, color, captcha, accountToken: token, code });
     setBusy('');
@@ -76,99 +86,110 @@ export default function Quick() {
 
   if (loading)
     return (
-      <div className="pop pop-page grid min-h-dvh place-items-center">
-        <Spinner />
+      <div className="pl grid min-h-dvh place-items-center">
+        <span className="busy-ring" style={{ width: 40, height: 40 }} aria-label="Loading" />
       </div>
     );
 
   if (!account) return <NeedsCard />;
 
-  return (
-    <div className="pop pop-page">
-      <PopBackdrop />
-      <div className="pop-content mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 py-6">
-        <Link to="/" className="text-sm font-extrabold uppercase text-white/90 underline">
-          Back
-        </Link>
-        <h1 className="display mt-3 text-4xl text-white" style={{ textShadow: '4px 4px 0 var(--pop-pink)' }}>
-          Public rooms
-        </h1>
-        <p className="mt-2 text-sm font-semibold text-white/90">Games anyone can join, anywhere in the world. Pick one that is waiting, or start your own and let others find you.</p>
+  const waiting = rooms?.reduce((n, r) => n + r.players, 0) ?? 0;
 
-        <div className="panel mt-4 flex items-center gap-3 p-3">
-          <FrameRing frame={account.loadout.frame} size={44}>
-            <HatMark hat={account.loadout.hat} size={26} />
+  return (
+    <div className="pl">
+      <FogBackdrop />
+      <div className="pl-in">
+        <button type="button" className="back-chip" onClick={() => nav('/')} aria-label="Back to home">
+          <span aria-hidden>&#8249;</span> Home
+        </button>
+
+        <header className="pl-head">
+          <h1 className="display">Public lobby</h1>
+          <p>Strangers, friendly faces, one chase. Jump into a game that is waiting, or open one and let the world find you.</p>
+          <div className="pl-stats" aria-live="polite">
+            <span className="pl-live" aria-hidden />
+            {rooms === null ? 'Looking for games…' : rooms.length ? `${rooms.length} ${rooms.length === 1 ? 'game' : 'games'} open · ${waiting} waiting` : 'No open games right now'}
+            <button type="button" onClick={() => { haptic('tick'); void refresh(); }} aria-label="Refresh the list">
+              <Icon name="restart" size={16} />
+            </button>
+          </div>
+        </header>
+
+        <section className="pl-me" aria-label="You">
+          <FrameRing frame={account.loadout.frame} size={52}>
+            <HatMark hat={account.loadout.hat} size={30} />
           </FrameRing>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-black uppercase">{account.display}</p>
-            <p className="text-xs font-bold text-slate">Level {account.level} · you join as this player</p>
+            <b className="block truncate">{account.display}</b>
+            <small>Level {account.level} · this is the name others see</small>
           </div>
-          <Link to="/account" className="shrink-0 text-xs font-extrabold uppercase underline">
-            Change
-          </Link>
-        </div>
+          <Link to="/account">Change</Link>
+        </section>
 
-        <div className="mt-4 flex items-center justify-between">
-          <h2 className="eyebrow text-white/90">{rooms === null ? 'Looking…' : rooms.length ? `${rooms.length} waiting` : 'Nobody waiting'}</h2>
-          <button className="text-xs font-extrabold uppercase text-white/90 underline" onClick={() => void refresh()}>
-            Refresh
-          </button>
-        </div>
+        <button className="pl-quick" disabled={!connected || !!busy || !name.trim() || (captchaRequired && !captcha)} onClick={() => void go()}>
+          {busy === 'any' ? <span className="busy-ring" /> : <Icon name="play" size={22} />}
+          <span>
+            <b>{rooms?.length ? 'Quick match' : 'Open a public game'}</b>
+            <small>{rooms?.length ? 'Straight into the fullest game' : 'The next person along joins you'}</small>
+          </span>
+        </button>
+        <Turnstile onToken={setCaptcha} />
 
-        <div className="mt-2 min-h-[120px] space-y-2">
-          <AnimatePresence mode="popLayout">
+        <div className="pl-list">
+          <AnimatePresence mode="popLayout" initial={false}>
             {rooms === null && (
-              <motion.div key="load" className="grid h-24 place-items-center">
-                <Spinner />
+              <motion.div key="sk" className="pl-skel" exit={{ opacity: 0 }}>
+                <i /><i /><i />
               </motion.div>
             )}
             {rooms?.length === 0 && (
-              <motion.p key="none" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="panel p-4 text-sm font-semibold">
-                No open games at the moment. Start one below and the next person along joins you. It is usually a short wait in the evening.
-              </motion.p>
+              <motion.div key="none" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="pl-empty">
+                <img src="/art/s/taxi.webp" alt="" draggable={false} />
+                <b>It is quiet in the lobby</b>
+                <span>Open a game and your room shows up here for everyone. Evenings are usually busy.</span>
+              </motion.div>
             )}
             {rooms?.map((r, i) => (
               <motion.button
                 key={r.code}
                 layout
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
+                initial={{ opacity: 0, y: 16, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.96 }}
-                transition={{ type: 'spring', stiffness: 320, damping: 26, delay: Math.min(i * 0.04, 0.25) }}
+                transition={{ type: 'spring', stiffness: 340, damping: 28, delay: Math.min(i * 0.05, 0.25) }}
                 whileTap={{ scale: 0.97 }}
                 disabled={!!busy || !connected}
                 onClick={() => void go(r.code)}
                 aria-label={`Join ${r.name}, ${r.players} of ${r.max} seats taken`}
-                className="panel flex w-full items-center gap-3 p-3 text-left disabled:opacity-60"
+                className="pl-room"
               >
-                <span className="grid h-11 w-11 shrink-0 place-items-center border-[3px] border-black bg-[#ffd600] font-mono text-sm font-black">{r.players}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-black uppercase">{r.name}</span>
-                  <span className="block text-xs font-bold text-slate">
-                    {r.players} of {r.max} seats taken · waiting to start
+                <span className="pl-faces" aria-hidden>
+                  {(r.faces ?? []).slice(0, 4).map((f, k) => (
+                    <span key={k} className="pl-face" style={{ borderColor: f.color ?? '#f2c230', zIndex: 5 - k }}>
+                      <Avatar id={f.avatar} size={30} tone="dark" />
+                    </span>
+                  ))}
+                  {r.players > 4 && <span className="pl-face more">+{r.players - 4}</span>}
+                </span>
+                <span className="pl-info">
+                  <b>{r.name}</b>
+                  <small>
+                    {mapLabel(r.map)} map{r.age !== undefined ? ` · ${since(r.age)}` : ''}
+                  </small>
+                  <span className="pl-seats" aria-hidden>
+                    {Array.from({ length: r.max }, (_, k) => (
+                      <i key={k} className={k < r.players ? 'on' : ''} />
+                    ))}
                   </span>
                 </span>
-                <span className="shrink-0 text-xs font-extrabold uppercase underline">{busy === r.code ? <Spinner /> : 'Join'}</span>
+                <span className="pl-join">{busy === r.code ? <span className="busy-ring" /> : <>Join <span aria-hidden>→</span></>}</span>
               </motion.button>
             ))}
           </AnimatePresence>
         </div>
 
-        <div className="panel mt-4 p-4">
-          <label className="eyebrow block" htmlFor="q-name">
-            The name others see
-          </label>
-          <input id="q-name" className="input mt-1 text-lg" value={name} maxLength={24} placeholder="Inspector" onChange={(e) => setName(e.target.value)} autoComplete="nickname" />
-          <p className="mt-2 text-xs font-semibold text-slate">Chat is off in public rooms unless the host turns it on. Be kind: there are children playing.</p>
-          <Turnstile onToken={setCaptcha} />
-        </div>
-
-        <button className="pop-cta yellow mt-4 w-full justify-center" disabled={!connected || !!busy || !name.trim() || (captchaRequired && !captcha)} onClick={() => void go()}>
-          {busy === 'any' ? <Spinner /> : rooms?.length ? 'Put me in the fullest game' : 'Start a public game'}
-        </button>
-        <Link to="/host" className="mt-3 text-center text-xs font-extrabold uppercase text-white/90 underline">
-          Rather play with friends only? Make a private room
-        </Link>
+        <p className="pl-note">Chat is off in public rooms unless the host turns it on. Be kind: there are children playing.</p>
+        <Link to="/host" className="pl-alt">Rather play with friends only? Make a private room</Link>
       </div>
     </div>
   );
@@ -176,25 +197,21 @@ export default function Quick() {
 
 /** Public rooms need an account, so this explains why rather than just refusing. */
 function NeedsCard() {
+  const nav = useNavigate();
   return (
-    <div className="pop pop-page">
-      <PopBackdrop />
-      <div className="pop-content mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-4 py-6">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 24 }} className="panel p-6">
-          <div className="text-4xl" aria-hidden>
-            🎩
-          </div>
-          <h1 className="display mt-2 text-3xl">Public rooms need a player card</h1>
-          <p className="mt-3 text-sm font-semibold leading-relaxed">
-            It takes about twenty seconds: a username and a password, no email address and nothing to confirm. It keeps public games friendly, because somebody being unpleasant cannot simply come back under a new nickname.
-          </p>
-          <p className="mt-3 text-sm font-semibold leading-relaxed">You also get a level, a record of your games and things to unlock as you play.</p>
-          <Link to="/account" className="pop-cta yellow mt-5 w-full justify-center">
-            Make my player card
-          </Link>
-          <Link to="/host" className="btn btn-outline mt-3 w-full justify-center">
-            Play with friends instead, no card needed
-          </Link>
+    <div className="pl">
+      <FogBackdrop />
+      <div className="pl-in" style={{ justifyContent: 'center', minHeight: '100dvh' }}>
+        <button type="button" className="back-chip" onClick={() => nav('/')} aria-label="Back to home">
+          <span aria-hidden>&#8249;</span> Home
+        </button>
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 24 }} className="pl-need">
+          <img src="/art/s/sign.webp" alt="" draggable={false} />
+          <h1 className="display">Public rooms need a player card</h1>
+          <p>It takes about twenty seconds: a username and a password, no email address and nothing to confirm. It keeps public games friendly, because somebody being unpleasant cannot simply come back under a new nickname.</p>
+          <p>You also get a level, a record of your games, friends and things to unlock as you play.</p>
+          <Link to="/account" className="btn btn-primary mt-2 w-full">Make my player card</Link>
+          <Link to="/host" className="btn btn-outline mt-2 w-full">Play with friends instead, no card needed</Link>
         </motion.div>
       </div>
     </div>

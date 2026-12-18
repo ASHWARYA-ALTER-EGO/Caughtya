@@ -395,13 +395,13 @@ export class RoomManager {
   }
 
   /** Rooms strangers can join: public, still in the lobby, with space and somebody actually connected. */
-  listPublic(): Array<{ code: string; name: string; players: number; max: number }> {
-    const out: Array<{ code: string; name: string; players: number; max: number }> = [];
+  listPublic(): Array<{ code: string; name: string; players: number; max: number; faces: Array<{ avatar: string; color?: string }>; map: string; age: number }> {
+    const out: Array<{ code: string; name: string; players: number; max: number; faces: Array<{ avatar: string; color?: string }>; map: string; age: number }> = [];
     for (const r of this.rooms.values()) {
       if (!r.isPublic || r.game) continue;
       const humans = [...r.players.values()].filter((p) => !p.bot);
       if (humans.length === 0 || humans.length >= PUBLIC_MAX || !humans.some((p) => p.sockets.size > 0)) continue;
-      out.push({ code: r.code, name: r.name, players: humans.length, max: PUBLIC_MAX });
+      out.push({ code: r.code, name: r.name, players: humans.length, max: PUBLIC_MAX, faces: humans.slice(0, 6).map((p) => ({ avatar: p.avatar, ...(p.color ? { color: p.color } : {}) })), map: String(r.mapId), age: Math.round((Date.now() - r.createdAt) / 60_000) });
     }
     return out.sort((a, b) => b.players - a.players);
   }

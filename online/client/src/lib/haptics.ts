@@ -71,7 +71,8 @@ function iosTap() {
     if (!iosSwitch) {
       const label = document.createElement('label');
       label.setAttribute('aria-hidden', 'true');
-      label.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+      // Kept inside the screen: Safari only buzzes for a switch it believes is really there.
+      label.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0.01;pointer-events:none;overflow:hidden';
       const input = document.createElement('input');
       input.type = 'checkbox';
       input.setAttribute('switch', '');
@@ -148,11 +149,10 @@ export function installTapHaptics() {
     (e) => {
       const el = (e.target as HTMLElement | null)?.closest?.('button, a, [role="tab"], [role="radio"], summary');
       if (!el || (el as HTMLButtonElement).disabled || (el as HTMLElement).dataset.haptic === 'none') return;
-      const at = Date.now();
-      window.setTimeout(() => {
-        if (lastAt < at) haptic('tap');
-      }, 40);
+      // Runs after the button's own handler (bubble phase) and inside the same tap, which is what iPhone needs
+      // before it will give a haptic. If that handler already buzzed, this one stays quiet.
+      if (Date.now() - lastAt > 60) haptic('tap');
     },
-    true,
+    false,
   );
 }
