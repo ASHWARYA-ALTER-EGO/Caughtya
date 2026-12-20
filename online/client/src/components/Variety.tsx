@@ -123,8 +123,25 @@ export function ModesPanel({ view, act }: { view: ClientView; act: Act }) {
     const d = defaultRules();
     set({ rounds: d.rounds, revealRounds: d.revealRounds, detectiveTickets: d.detectiveTickets, mrxTickets: d.mrxTickets, blackTicketsPerDetective: d.blackTicketsPerDetective, timer: { ...rules.timer, enabled: true }, variety: { ...v, junior: false } });
   };
+  const d = defaultRules();
+  const classic: Partial<Rules> = { rounds: d.rounds, revealRounds: d.revealRounds, detectiveTickets: d.detectiveTickets, mrxTickets: d.mrxTickets, blackTicketsPerDetective: d.blackTicketsPerDetective };
+  const presets: Array<{ id: string; label: string; hint: string; rules: Partial<Rules>; on: boolean }> = [
+    { id: 'quick', label: 'Quick', hint: 'About 8 minutes', on: rules.rounds === 12 && !v.junior, rules: { ...classic, rounds: 12, revealRounds: [3, 6, 9, 12], timer: { ...rules.timer, enabled: true, detectiveSeconds: 30, mrxSeconds: 30, doubleMoveSeconds: 30 }, variety: { twists: false, decoy: false, junior: false } } },
+    { id: 'family', label: 'Family', hint: 'Small map, no clock', on: v.junior, rules: juniorRules({ ...rules, ...classic, variety: { twists: false, decoy: false, junior: false } } as Rules) },
+    { id: 'classic', label: 'Classic', hint: 'The full chase', on: !v.junior && !v.twists && !v.decoy && rules.rounds === d.rounds, rules: { ...classic, timer: { ...rules.timer, enabled: true }, variety: { twists: false, decoy: false, junior: false } } },
+    { id: 'chaos', label: 'Chaos', hint: 'Twists and decoy', on: !v.junior && v.twists && v.decoy, rules: { ...classic, timer: { ...rules.timer, enabled: true }, variety: { twists: true, decoy: true, junior: false } } },
+  ];
   return (
     <div>
+      <div className="eyebrow mb-1">One-tap presets</div>
+      <div className="mb-3 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Game presets">
+        {presets.map((p) => (
+          <button key={p.id} role="radio" aria-checked={p.on} className={`btn !min-h-[56px] flex-col !gap-0 text-sm ${p.on ? 'btn-primary' : 'btn-outline'}`} onClick={() => { haptic('select'); set(p.rules); }}>
+            <b>{p.label}</b>
+            <small className="text-[12px] font-semibold opacity-80">{p.hint}</small>
+          </button>
+        ))}
+      </div>
       <div className="eyebrow mb-1">Game modes</div>
       <div className="grid gap-2">
         <Mode on={v.twists} onClick={() => set({ variety: { ...v, twists: !v.twists } })} icon="wheel" title="Twist cards" text="About one round in three brings a surprise: tube strike, rush hour, free taxis, fog or a spotlight." />

@@ -499,6 +499,8 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
   const nextReveal = isX ? view.mrxPrivate?.nextReveal : game.revealRounds.filter((r) => r >= game.round)[0];
   const revealNow = isX && game.revealRounds.includes(game.round);
 
+  const roundsLeft = game.rounds - game.round + 1;
+  const finale = game.phase === 'playing' && roundsLeft <= 3;
   const status: [IconName, string] =
     game.phase === 'paused'
       ? ['pause', 'The host paused the game']
@@ -512,7 +514,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
           : ['detective', 'Your turn to move']
         : game.turn === 'mrx'
           ? ['mrx', isX ? 'Mr. X is moving' : 'Mr. X is making a hidden move']
-          : ['history', `Waiting for ${activeName}`];
+          : ['history', `${activeName} is thinking`];
 
   // The narrator: a voice that calls out each move, for the people who play with their eyes on the table.
   useEffect(() => {
@@ -653,10 +655,15 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
           </div>
         </div>
         <div className={`mt-2 flex items-center gap-2 rounded-lg px-3 py-2.5 text-lg font-black leading-tight ${myTurn ? 'bg-brass text-[#1a1407]' : 'border border-line-dark bg-night-3 text-ivory'}`}>
-          <Icon name={status[0]} size={26} /> <span className="flex-1">{status[1]}</span>
+          <Icon name={status[0]} size={26} /> <span className="flex-1">{status[1]}{!myTurn && game.phase === 'playing' && game.turn !== 'mrx' ? <span className="think-dots" aria-hidden><i /><i /><i /></span> : null}</span>
           <TicketTrail log={game.mrx.log} max={4} className="max-w-[6rem] flex-wrap" />
           {game.turnDeadline !== null && <ClockRing deadline={game.turnDeadline} serverTime={view.serverTime} pausedAt={game.pausedAt} warning={room.rules.timer.warningSeconds} total={turnTotal(room.rules.timer, game.turn, game.mrx.doubleMoveInProgress, false)} label={myTurn ? 'your clock' : 'turn clock'} size={myTurn ? 60 : 46} sound={myTurn} />}
         </div>
+        {finale && (
+          <div className={`finale-chip ${roundsLeft === 1 ? 'is-last' : ''}`} role="status">
+            {roundsLeft === 1 ? (isX ? 'Last round. Survive it and you escape.' : 'Last round. Catch him now.') : `${roundsLeft} rounds left. ${isX ? 'Keep running.' : 'Close in.'}`}
+          </div>
+        )}
         <RoundRail game={game} />
         {/* Only worth showing for somebody else's turn: your own clock is the big ring above. */}
         {!myTurn && <div className="mt-2"><AfkBar view={view} /></div>}
