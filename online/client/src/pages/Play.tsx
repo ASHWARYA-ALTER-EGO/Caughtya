@@ -15,7 +15,7 @@ import { Stamp } from '../components/Stamp';
 import { RoleReveal } from '../components/RoleReveal';
 import { MrXHelper, threatsTo } from '../components/MrXHelper';
 import { haptic } from '../lib/haptics';
-import { board, possibleFromPublic, stationOn, TWISTS } from '@sy/shared';
+import { board, MAP_OPTIONS, possibleFromPublic, stationOn, TWISTS } from '@sy/shared';
 import { fun } from '../lib/fun';
 import type { ClientView, MoveOption, Ticket } from '@sy/shared';
 import { Board, Legend, type BoardHandle, type TokenSpec } from '../components/Board';
@@ -165,6 +165,29 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
         </span>
       </header>
 
+      {!finished && (
+        <section className="wr-me mt-5">
+          <div className="wr-me-row">
+            <Avatar id={me.avatar} photo={me.photo} size={56} tone={me.role === 'mrx' ? 'dark' : 'brass'} />
+            <div className="min-w-0 flex-1">
+              <h1 className="display truncate text-2xl leading-tight">{me.name}</h1>
+              <p className="text-sm text-slate">{status}</p>
+            </div>
+            {isHost && <span className="wr-host">Host</span>}
+          </div>
+          {me.approved && (
+            <details className="wr-look">
+              <summary>Your look</summary>
+              <div className="mt-3 grid justify-items-center gap-3">
+                {!view.room.isPublic && <SelfieButton has={!!me.photo} />}
+                {!game && <ColorPicker players={view.room.players.filter((p) => !p.bot)} meId={me.id} />}
+              </div>
+            </details>
+          )}
+          <Earned />
+        </section>
+      )}
+      {finished && (
       <section className="wr-id mt-4 flex flex-col items-center text-center">
         <img className="wr-tear" src="/art/tear-yellow.webp" alt="" draggable={false} />
         <div className="wr-avatar">
@@ -173,8 +196,6 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
         </div>
         <h1 className="display mt-2 text-3xl leading-none">{me.name}</h1>
         <p className="mt-1.5 text-sm text-slate">{status}</p>
-        {!view.room.isPublic && me.approved && !finished && <SelfieButton has={!!me.photo} />}
-        {me.approved && !finished && !game && <ColorPicker players={view.room.players.filter((p) => !p.bot)} meId={me.id} />}
         {finished && (
           <div className="mt-4 grid w-full gap-2">
             <p className="text-sm text-slate">{game!.winReason}</p>
@@ -187,6 +208,7 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
         )}
         <Earned />
       </section>
+      )}
 
       <div className="mt-5 grid gap-3">
         <InviteBar code={view.room.code} roomName={view.room.name} />
@@ -202,19 +224,27 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
         ))}
       </div>
 
-      {!finished && me.approved && <NarratorHint />}
       <motion.div key={tab} className="mt-3 grid gap-3" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
         {tab === 'lobby' && (
           <>
+            <PlayerList view={view} meId={meId} isHost={isHost} />
             {!finished && <ReadyBar view={view} meId={meId} />}
             {isHost && !finished && <div className="panel p-3 text-left"><HostControls view={view} meId={meId} part="start" /></div>}
-            {isHost && !finished && <RolesCard view={view} />}
-            <PlayerList view={view} meId={meId} isHost={isHost} />
-            <SettingsLine view={view} />
-            {!finished && me.approved && <p className="px-1 text-center text-xs text-slate">Wait for <b className="text-ivory">Your turn</b>, tap a glowing station, pick a ticket, then press Confirm.</p>}
+            {isHost && !finished && (
+              <details className="wr-fold">
+                <summary>Who is Mr. X?</summary>
+                <div className="mt-3"><RolesCard view={view} /></div>
+              </details>
+            )}
+            <p className="wr-sum">
+              {MAP_OPTIONS.find((m) => m.id === view.room.mapId)?.label ?? 'Map'} · {view.room.rules.rounds} rounds · {view.room.rules.timer.enabled ? `${view.room.rules.timer.detectiveSeconds}s a move` : 'no clock'}
+              {view.room.rules.variety?.junior ? ' · Junior' : ''}{view.room.rules.variety?.twists ? ' · Twists' : ''}{view.room.rules.variety?.decoy ? ' · Decoy' : ''}
+              {' · '}<button type="button" className="underline" onClick={() => setTab('settings')}>{isHost ? 'Change' : 'See rules'}</button>
+            </p>
             {!isHost && !finished && !view.room.hostConnected && <p className="text-center text-xs font-semibold text-slate">The host seems to be away. If they do not come back, the room passes to another player.</p>}
           </>
         )}
+        {tab === 'settings' && !finished && me.approved && <NarratorHint />}
         {tab === 'settings' && (isHost ? <div className="panel p-3 text-left"><HostControls view={view} meId={meId} part="options" /></div> : <SettingsBoard view={view} />)}
         {tab === 'chat' && <RoomChat view={view} meId={meId} />}
       </motion.div>

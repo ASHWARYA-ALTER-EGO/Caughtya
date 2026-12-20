@@ -2,18 +2,34 @@ import { motion } from 'framer-motion';
 import { haptic } from '../lib/haptics';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { activeMap, AVATARS, MAP_OPTIONS, PLAYER_COLORS, defaultRules, setActiveMap, type MapId } from '@sy/shared';
+import { activeMap, AVATARS, MAP_OPTIONS, PLAYER_COLORS, defaultRules, juniorRules, setActiveMap, type MapId, type Rules } from '@sy/shared';
 import { pickerAvatars } from '../lib/secret';
 import { Icon } from '../components/icons';
 import { Spinner } from '../components/ui';
 import { ComfortButton } from '../components/Comfort';
 import { emitAck, useGame } from '../socket';
 import { useAccount } from '../lib/account';
-import { FogBackdrop } from '../components/FogBackdrop';
 import { loadProfile, saveProfile } from '../lib/profile';
 import { Turnstile, captchaRequired } from '../components/Turnstile';
 
 const TURN_PRESETS = [30, 45, 60, 90];
+
+type PresetId = 'classic' | 'quick' | 'family' | 'chaos';
+const PRESETS: Array<{ id: PresetId; label: string; hint: string }> = [
+  { id: 'classic', label: 'Classic', hint: '24 rounds, the full chase' },
+  { id: 'quick', label: 'Quick', hint: '12 rounds, about 8 minutes' },
+  { id: 'family', label: 'Family', hint: 'Small map, no clock' },
+  { id: 'chaos', label: 'Chaos', hint: 'Twists and a decoy' },
+];
+/** The rules a preset adds on top of the defaults. */
+function presetRules(id: PresetId, seconds: number): Partial<Rules> {
+  const base = defaultRules();
+  const timer = { ...base.timer, detectiveSeconds: seconds, mrxSeconds: seconds, doubleMoveSeconds: seconds };
+  if (id === 'family') return juniorRules(base);
+  if (id === 'quick') return { rounds: 12, revealRounds: [3, 6, 9, 12], timer: { ...timer, detectiveSeconds: Math.min(seconds, 30), mrxSeconds: Math.min(seconds, 30), doubleMoveSeconds: Math.min(seconds, 30) } };
+  if (id === 'chaos') return { timer, variety: { twists: true, decoy: true, junior: false } };
+  return { timer };
+}
 
 /** Caughtya: make a room and sit down in it. Friends join by link; there is no TV to set up. */
 const ROOM_NAMES = ['Fog over Soho','The Baker Street Caper','Midnight at Paddington','Tea and Treachery','The Thames Gambit','A Brolly Too Far','Last Bus to Mayfair','The Mudlark Mystery','Sherlock Wouldn\'t','Cab for Mr. X','The Great Tube Escape','Foggy Bottom Club','Westminster Whispers','The Lamplighters','Hounds of Camden','Raven Court Rendezvous','The Marylebone Mix-up','Quiet Night in Kings Cross','The Crumpet Conspiracy','Greenwich Time Trial'];
@@ -37,6 +53,7 @@ export default function Host() {
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
   const [isPublic, setIsPublic] = useState(false);
+  const [preset, setPreset] = useState<PresetId>('classic');
   const [captcha, setCaptcha] = useState('');
   const [title, setTitle] = useState(() => pick(ROOM_NAMES));
   const surprise = () => {
@@ -59,9 +76,7 @@ export default function Host() {
       return toast('error', 'Please complete the check first.');
     }
     setBusy(true);
-    const base = defaultRules();
-    const timer = { ...base.timer, detectiveSeconds: seconds, mrxSeconds: seconds, doubleMoveSeconds: seconds };
-    const r = await emitAck('online:create', { roomName: title.trim() || `${name.trim()}'s game`, name, avatar, color, mapId, rules: { timer }, isPublic, captcha, accountToken });
+    const r = await emitAck('online:create', { roomName: title.trim() || `${name.trim()}'s game`, name, avatar, color, mapId, rules: presetRules(preset, seconds), isPublic, captcha, accountToken });
     setBusy(false);
     if (!r.ok) return toast('error', r.error);
     saveProfile({ name, avatar, color });
@@ -77,104 +92,116 @@ export default function Host() {
     nav('/play', { replace: true });
   };
 
+  const nameBad = tried && !name.trim();
   return (
-    <div className="pop pop-page">
-      <FogBackdrop />
+    <div className="pop pop-page host-page">
       <div className="fixed right-3 top-3 z-20">
         <ComfortButton />
       </div>
-      <div className="pop-content mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 py-6">
+      <div className="pop-content mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-44 pt-5">
         <button type="button" className="back-chip" onClick={() => nav('/')} aria-label="Back to home">
           <span aria-hidden>&#8249;</span> Home
         </button>
-        <img src="/pop/logo.png" alt="Caughtya" className="h-20 w-auto self-start" draggable={false} />
-        <h1 className="display mt-4 text-4xl text-white" style={{ textShadow: '4px 4px 0 var(--pop-pink)' }}>
-          Start a game
-        </h1>
-        <p className="mt-2 text-sm font-semibold text-white/90">You get a link to send your friends. Everyone plays on their own phone or laptop.</p>
+        <h1 className="display mt-6 text-4xl text-white">Start a game</h1>
+        <p className="mt-2 text-[15px] leading-snug text-white/75">Send your friends a link. Everyone plays on their own phone or laptop.</p>
 
-        <div className="panel mt-5 p-5">
-          <label className="eyebrow block">Your name</label>
-          <input className={`input mt-1 text-lg${tried && !name.trim() ? ' invalid' : ''}`} value={name} maxLength={24} placeholder="Inspector" onChange={(e) => setName(e.target.value)} autoComplete="nickname" aria-invalid={tried && !name.trim()} />
-          {tried && !name.trim() && <p className="field-err" role="alert">Enter your name to continue.</p>}
-
-          <label className="eyebrow mt-4 block" htmlFor="room-title">Room name</label>
-          <div className="mt-1 flex gap-2">
-            <input id="room-title" className="input min-w-0 flex-1" value={title} maxLength={32} onChange={(e) => setTitle(e.target.value)} />
-            <button type="button" className="btn btn-outline shrink-0 !px-4" onClick={surprise} aria-label="Surprise me with a new name, timer, badge and colour">
-              Surprise me
-            </button>
+        <section className="hp-card mt-6" aria-label="You">
+          <div className="flex items-center gap-3">
+            <div className="hp-me" style={{ background: color }}><Icon name={avatar as never} size={26} /></div>
+            <div className="min-w-0 flex-1">
+              <label className="hp-label" htmlFor="host-name">Your name</label>
+              <input id="host-name" className={`input mt-1 text-lg${nameBad ? ' invalid' : ''}`} value={name} maxLength={24} placeholder="Inspector" onChange={(e) => setName(e.target.value)} autoComplete="nickname" aria-invalid={nameBad} />
+            </div>
           </div>
+          {nameBad && <p className="field-err" role="alert">Enter your name to continue.</p>}
+        </section>
 
-          <label className="eyebrow mt-4 block">Badge</label>
-          <div className="mt-1 grid grid-cols-6 gap-1.5">
-            {pickerAvatars().map((a) => (
-              <button key={a} type="button" onClick={() => setAvatar(a)} aria-pressed={avatar === a} aria-label={a} className={`flex h-11 items-center justify-center border-[3px] border-[#11100f] ${avatar === a ? 'bg-[#ffe500] shadow-[3px_3px_0_#11100f]' : 'bg-[#fffaf0]'}`}>
-                <Icon name={a} size={22} />
+        <section className="hp-card mt-3" aria-label="Game style">
+          <div className="hp-label">Game style</div>
+          <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Game style">
+            {PRESETS.map((p) => (
+              <button key={p.id} type="button" role="radio" aria-checked={preset === p.id} className={`hp-opt ${preset === p.id ? 'is-on' : ''}`} onClick={() => { haptic('select'); setPreset(p.id); }}>
+                <b>{p.label}</b>
+                <small>{p.hint}</small>
               </button>
             ))}
           </div>
+        </section>
 
-          <label className="eyebrow mt-4 block">Your colour</label>
-          <div className="mt-1 flex flex-wrap gap-2" role="radiogroup" aria-label="Your colour">
-            {PLAYER_COLORS.map((c) => (
-              <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={`Colour ${c}`} onClick={() => setColor(c)} className={`cp-dot ${color === c ? 'on' : ''}`} style={{ background: c }}>
-                {color === c ? '✓' : ''}
-              </button>
-            ))}
-          </div>
-
-          <label className="eyebrow mt-4 block">Time for each move</label>
-          <div className="mt-1 grid grid-cols-4 gap-2" role="radiogroup" aria-label="Seconds per move">
-            {TURN_PRESETS.map((s) => (
-              <button key={s} role="radio" aria-checked={seconds === s} className={`btn !px-1 ${seconds === s ? 'btn-primary' : 'btn-outline'}`} onClick={() => setSeconds(s)}>
-                {s}s
-              </button>
-            ))}
-          </div>
-
-          <label className="eyebrow mt-4 block">Map</label>
-          <div className="mt-1 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Map">
-            {MAP_OPTIONS.map((m) => (
-              <button key={m.id} role="radio" aria-checked={mapId === m.id} className={`btn !px-2 text-sm ${mapId === m.id ? 'btn-primary' : 'btn-outline'}`} onClick={() => setMapId(m.id)}>
-                {m.label}
-              </button>
-            ))}
-          </div>
-
-          <label className="eyebrow mt-4 block">Who can join?</label>
-          <div className="mt-1 grid gap-2" role="radiogroup" aria-label="Who can join">
+        <section className="hp-card mt-3" aria-label="Who can join">
+          <div className="hp-label">Who can join</div>
+          <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Who can join">
             {([
-              [false, 'Private', 'Only people with your link or code', 'Safe for family and friends'],
-              [true, 'Public', 'Listed in Quick play for anyone', 'Meet new players, chat off at first'],
-            ] as const).map(([pub, t, d, d2]) => (
-              <motion.button key={t} role="radio" aria-checked={isPublic === pub} whileTap={{ scale: 0.98 }} onClick={() => setIsPublic(pub)} className={`rounded-2xl border-2 p-3 text-left transition ${isPublic === pub ? 'border-[var(--lc-gold,#f2c230)] bg-[#f2c23018]' : 'border-line bg-black/10'}`}>
-                <span className="flex items-center justify-between"><b className="display text-xl">{t}</b><span className={`h-4 w-4 rounded-full border-2 ${isPublic === pub ? 'border-[var(--lc-gold,#f2c230)] bg-[var(--lc-gold,#f2c230)]' : 'border-slate'}`} /></span>
-                <span className="block text-sm">{d}</span>
-                <span className="block text-xs text-slate">{d2}</span>
-              </motion.button>
+              [false, 'Private', 'Your link or code only'],
+              [true, 'Public', 'Listed for anyone'],
+            ] as const).map(([pub, t, d]) => (
+              <button key={t} type="button" role="radio" aria-checked={isPublic === pub} className={`hp-opt ${isPublic === pub ? 'is-on' : ''}`} onClick={() => { haptic('select'); setIsPublic(pub); }}>
+                <b>{t}</b>
+                <small>{d}</small>
+              </button>
             ))}
           </div>
-          {isPublic && <p className="mt-2 text-xs font-semibold text-slate">Strangers can join. Chat is on, with rude words blocked.</p>}
-          {isPublic && !account && (
-            <p className="mt-2 text-xs font-semibold text-slate">
-              Guests can play, but wins, levels and unlocks are not saved. <a href="/account" className="underline">Make a player card</a> to keep them.
-            </p>
-          )}
+          {isPublic && <p className="mt-3 text-[13px] leading-snug text-white/70">Strangers can join and chat is on, with rude words blocked.{!account && <> Guests do not keep wins or unlocks. <a href="/account" className="underline">Make a player card</a> to keep yours.</>}</p>}
           {isPublic && <Turnstile onToken={setCaptcha} />}
-        </div>
+        </section>
 
-        <div className="mt-6 flex items-center gap-3">
-          <button className="btn btn-outline" onClick={() => nav('/')}>
-            Back
-          </button>
+        <details className="hp-more mt-3">
+          <summary>More options</summary>
+          <div className="mt-3 grid gap-4">
+            <div>
+              <label className="hp-label" htmlFor="room-title">Room name</label>
+              <div className="mt-1 flex gap-2">
+                <input id="room-title" className="input min-w-0 flex-1" value={title} maxLength={32} onChange={(e) => setTitle(e.target.value)} />
+                <button type="button" className="btn btn-outline shrink-0 !px-4" onClick={surprise}>Shuffle</button>
+              </div>
+            </div>
+            <div>
+              <div className="hp-label">Badge</div>
+              <div className="mt-1 grid grid-cols-6 gap-1.5">
+                {pickerAvatars().map((a) => (
+                  <button key={a} type="button" onClick={() => setAvatar(a)} aria-pressed={avatar === a} aria-label={a} className={`hp-badge ${avatar === a ? 'is-on' : ''}`}>
+                    <Icon name={a} size={22} />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className="hp-label">Your colour</div>
+              <div className="mt-1 flex flex-wrap gap-2" role="radiogroup" aria-label="Your colour">
+                {PLAYER_COLORS.map((c) => (
+                  <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={`Colour ${c}`} onClick={() => setColor(c)} className={`cp-dot ${color === c ? 'on' : ''}`} style={{ background: c }}>
+                    {color === c ? '✓' : ''}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className="hp-label">Time for each move</div>
+              <div className="mt-1 grid grid-cols-4 gap-2" role="radiogroup" aria-label="Seconds per move">
+                {TURN_PRESETS.map((s) => (
+                  <button key={s} role="radio" aria-checked={seconds === s} className={`btn !px-1 ${seconds === s ? 'btn-primary' : 'btn-outline'}`} onClick={() => setSeconds(s)}>{s}s</button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className="hp-label">Map</div>
+              <div className="mt-1 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Map">
+                {MAP_OPTIONS.map((m) => (
+                  <button key={m.id} role="radio" aria-checked={mapId === m.id} className={`btn !px-2 text-sm ${mapId === m.id ? 'btn-primary' : 'btn-outline'}`} onClick={() => setMapId(m.id)}>{m.label}</button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <p className="mt-5 text-[13px] text-white/60">New to it? The <a className="underline" href="/learn">60-second tutorial</a> covers the rules.</p>
+      </div>
+      <div className="hp-bar">
+        <div className="mx-auto flex w-full max-w-md items-center gap-3 px-4">
           <button className="pop-cta yellow flex-1" disabled={!connected || busy} onClick={create}>
             {busy ? <Spinner /> : 'Create the room'}
           </button>
         </div>
-        <p className="mt-3 text-xs font-semibold text-white/80">
-          Not sure how it works? Try the <a className="underline" href="/learn">60-second tutorial</a> first.
-        </p>
       </div>
     </div>
   );
