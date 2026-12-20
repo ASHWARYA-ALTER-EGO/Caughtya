@@ -77,7 +77,7 @@ export const CSP = [
   "img-src 'self' data: blob:",
   "media-src 'self' data: blob:",
   "connect-src 'self' ws: wss: https://challenges.cloudflare.com",
-  'frame-src https://challenges.cloudflare.com',
+  'frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com',
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

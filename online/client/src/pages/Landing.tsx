@@ -266,45 +266,40 @@ function PlayerCardLink() {
  * else. It starts by itself, silent, once it scrolls into view (so nothing downloads for people who never get there),
  * and a big button in the corner turns the sound on.
  */
+const YT_ID = 'xnCVvc0nNdo';
+
+/** The trailer, played from YouTube so the site does not carry a 50 MB file. Starts muted when it scrolls into view. */
 function LaunchVideo() {
   const wrap = useRef<HTMLDivElement>(null);
-  const vid = useRef<HTMLVideoElement>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
   const [seen, setSeen] = useState(false);
   const [muted, setMuted] = useState(true);
-  const q = '(max-width: 700px) and (orientation: portrait)';
-  const [tall, setTall] = useState(() => typeof window !== 'undefined' && window.matchMedia(q).matches);
-  useEffect(() => {
-    const m = window.matchMedia(q);
-    const on = () => setTall(m.matches);
-    m.addEventListener('change', on);
-    return () => m.removeEventListener('change', on);
-  }, []);
+  const cmd = (func: string) => frame.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*');
   useEffect(() => {
     const el = wrap.current;
     if (!el || typeof IntersectionObserver === 'undefined') return setSeen(true);
     const io = new IntersectionObserver(([e]) => {
       if (e.isIntersecting) setSeen(true);
-      const v = vid.current;
-      if (v) {
-        if (e.isIntersecting) void v.play().catch(() => {});
-        else v.pause();
-      }
+      cmd(e.isIntersecting ? 'playVideo' : 'pauseVideo');
     }, { threshold: 0.35 });
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  const src = tall ? '/video/full-tall.mp4' : '/video/full.mp4';
-  useEffect(() => {
-    const v = vid.current;
-    if (v && seen) {
-      v.muted = muted;
-      void v.play().catch(() => {});
-    }
-  }, [seen, src, muted]);
+  const toggle = () => {
+    haptic('tap');
+    cmd(muted ? 'unMute' : 'mute');
+    if (muted) cmd('playVideo');
+    setMuted((m) => !m);
+  };
+  const src = `https://www.youtube-nocookie.com/embed/${YT_ID}?autoplay=1&mute=1&loop=1&playlist=${YT_ID}&playsinline=1&controls=1&rel=0&modestbranding=1&enablejsapi=1&origin=${encodeURIComponent(typeof location !== 'undefined' ? location.origin : '')}`;
   return (
-    <div ref={wrap} className={`lp-vid${tall ? ' tall' : ''}`}>
-      {seen ? <video ref={vid} key={src} src={src} poster={tall ? undefined : '/video/launch.jpg'} autoPlay muted={muted} loop playsInline preload="auto" /> : <img src="/video/launch.jpg" alt="" draggable={false} />}
-      <button type="button" className="lp-vid-sound" aria-label={muted ? 'Turn the sound on' : 'Turn the sound off'} onClick={() => { haptic('tap'); setMuted((m) => !m); }}>
+    <div ref={wrap} className="lp-vid">
+      {seen ? (
+        <iframe ref={frame} src={src} title="Caughtya trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" loading="lazy" />
+      ) : (
+        <img src="/video/launch.jpg" alt="Caughtya trailer" loading="lazy" />
+      )}
+      <button type="button" className="lp-vid-sound" aria-label={muted ? 'Turn the sound on' : 'Turn the sound off'} onClick={toggle}>
         <Icon name={muted ? 'soundOff' : 'sound'} size={26} />
         <span>{muted ? 'Sound on' : 'Sound off'}</span>
       </button>
