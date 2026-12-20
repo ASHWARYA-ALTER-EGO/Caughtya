@@ -400,7 +400,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
     }
     if (!myTurn && wasMyTurn.current && myStation) {
       const st = myStation;
-      setTimeout(() => boardRef.current?.centerOn(st), 350);
+      setTimeout(() => !document.hidden && boardRef.current?.centerOn(st), 900);
     }
     wasMyTurn.current = myTurn;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -458,8 +458,9 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
       touched = true;
     };
     window.addEventListener('pointerdown', onTouch, true);
-    const t1 = setTimeout(() => !touched && frameOptions(), 450);
-    const t2 = setTimeout(() => !touched && frameOptions(), 1500);
+    // One calm framing, after the previous mover's token has finished sliding. Framing twice made the map jump.
+    const t1 = setTimeout(() => !touched && !document.hidden && frameOptions(), 850);
+    const t2 = 0 as unknown as ReturnType<typeof setTimeout>;
     return () => {
       window.removeEventListener('pointerdown', onTouch, true);
       clearTimeout(t1);
@@ -987,8 +988,9 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
               <MrXHelper view={view} />
             </section>
           ) : (
-            <section className="flex min-h-[16rem] flex-1 flex-col overflow-hidden rounded-lg border border-line">
+            <section className="flex shrink-0 flex-col overflow-hidden rounded-lg border border-line">
               <TeamChat
+                compact
                 team={team}
                 meId={meId}
                 players={room.players}
@@ -999,7 +1001,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
               />
             </section>
           )}
-          <section className="flex h-[19rem] shrink-0 flex-col" aria-label="Room chat">
+          <section className="flex shrink-0 flex-col" aria-label="Room chat">
             <RoomChat view={view} meId={meId} />
           </section>
         </aside>

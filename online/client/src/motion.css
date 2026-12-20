@@ -172,9 +172,9 @@ img { -webkit-user-drag: none; user-select: none; }
 @media (prefers-reduced-motion: reduce) { .confetti { display:none; } }
 
 /* ---------- Chat ---------- */
-.chat { display:flex; flex-direction:column; gap:8px; height:100%; min-height:0; }
-.chat-log { flex:1; min-height:120px; max-height:min(50dvh,24rem); overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding:2px; }
-.chat-empty { margin:auto; font-size:13px; opacity:.55; font-weight:600; }
+.chat { display:flex; flex-direction:column; gap:8px; min-height:0; }
+.chat-log { flex:0 1 auto; min-height:0; max-height:min(45dvh,20rem); overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding:2px; }
+.chat-empty { margin:4px auto; font-size:13px; opacity:.55; font-weight:600; }
 .chat-msg { max-width:88%; padding:8px 12px; border-radius:18px 18px 18px 6px; background:#17402d; color:#f6efdc; font-size:14px; line-height:1.35; overflow-wrap:anywhere; }
 .chat-msg.me { margin-left:auto; border-radius:18px 18px 6px 18px; background:#f2c230; color:#1a1405; }
 .chat-who { display:flex; align-items:center; gap:8px; font-size:11px; font-weight:800; opacity:.7; margin-bottom:1px; }
@@ -313,3 +313,9 @@ html[data-theme='brutal'] .wr-me { background:#fff; border-color:#0a110f33; } ht
 html[data-theme='brutal'] .cp-dot.on { filter:drop-shadow(0 6px 0 #0a110f); }
 @media (prefers-reduced-motion: reduce) { .cp-dot { transition:none; } }
 .cp-dot { margin:0 2px; }
+
+.no-sb { scrollbar-width:none; } .no-sb::-webkit-scrollbar { display:none; }
+@media (min-width: 900px) {
+  .hp-bar { position:fixed; bottom:0; padding:16px 0 20px; background:linear-gradient(#0a110f00, #0a110f 35%); }
+  .host-page .pop-content { padding-bottom:120px !important; }
+}

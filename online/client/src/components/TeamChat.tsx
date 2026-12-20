@@ -23,7 +23,7 @@ export function useTeamPings(team: TeamMessage[], order: string[], players: Play
     .map((m) => ({ id: m.id, station: m.ping!, label: playerName(players, m.playerId), color: detectiveColor(order, m.playerId) }));
 }
 
-export function TeamChat({ team, meId, players, order, onSend, onLook, onPingMode }: { onPingMode?: () => void; team: TeamMessage[]; meId: string; players: PlayerPublic[]; order: string[]; onSend: (text: string) => void; onLook: (station: number) => void }) {
+export function TeamChat({ team, meId, players, order, onSend, onLook, onPingMode, compact = false }: { compact?: boolean; onPingMode?: () => void; team: TeamMessage[]; meId: string; players: PlayerPublic[]; order: string[]; onSend: (text: string) => void; onLook: (station: number) => void }) {
   const [text, setText] = useState('');
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -41,8 +41,8 @@ export function TeamChat({ team, meId, players, order, onSend, onLook, onPingMod
       <div className="border-b border-line bg-night-2 px-4 py-2 text-xs text-slate">
         <b className="text-ivory">Your team only.</b> Pings and messages here are shared just between the detectives.
       </div>
-      <div className="scrollbar-thin flex-1 space-y-2 overflow-y-auto p-3">
-        {team.length === 0 && <p className="py-3 text-center text-sm text-slate">No messages yet. Say hello to your team.</p>}
+      <div className={`scrollbar-thin min-h-0 space-y-2 overflow-y-auto p-3 ${compact ? 'max-h-[min(40dvh,18rem)] flex-none' : 'flex-1'}`}>
+        {team.length === 0 && <p className="py-1 text-center text-sm text-slate">No messages yet</p>}
         {team.map((m) => {
           const mine = m.playerId === meId;
           return (
@@ -69,7 +69,7 @@ export function TeamChat({ team, meId, players, order, onSend, onLook, onPingMod
             <Icon name="locate" size={16} /> Ping a station for your team
           </button>
         )}
-        <div className="scrollbar-thin mb-2 flex gap-1.5 overflow-x-auto pb-1">
+        <div className="no-sb mb-2 flex gap-1.5 overflow-x-auto">
           {QUICK.map((q) => (
             <button key={q} className="chip shrink-0 !py-1.5" onClick={() => send(q)}>
               {q}

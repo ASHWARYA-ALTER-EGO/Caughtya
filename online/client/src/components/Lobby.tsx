@@ -364,7 +364,9 @@ export function LogPeek({ view, onOpen }: { view: ClientView; onOpen: () => void
   const lines = useMemo(() => (game ? logLines(game.events, view.room.players).filter((l) => l.text) : []), [game?.events, view.room.players]);
   const [mini, setMini] = useState(() => {
     try {
-      return localStorage.getItem('sy.logmini') === '1';
+      const saved = localStorage.getItem('sy.logmini');
+      // On a phone the log starts as a small icon so it never covers the map; people can open it when they want it.
+      return saved === null ? window.innerWidth < 700 : saved === '1';
     } catch {
       return false;
     }
