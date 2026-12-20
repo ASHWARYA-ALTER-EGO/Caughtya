@@ -227,3 +227,6 @@ html[data-theme='brutal'] .lp-vid-sound { border:3px solid #0a110f; border-radiu
 @media (max-width: 700px) { .lp-vid.tall { width:min(100%, 78dvh * 9 / 16); } }
 .lp-vid iframe { position:absolute; inset:0; width:100%; height:100%; border:0; background:#000; }
 .lp-vid-sound { bottom:56px; }
+.lp-vid iframe { pointer-events:none; }
+.lp-vid-mute { position:absolute; right:12px; bottom:12px; z-index:3; display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:#000b; color:#fff; border:1px solid #ffffff33; }
+.lp-vid-mute:active { transform:scale(.94); }
