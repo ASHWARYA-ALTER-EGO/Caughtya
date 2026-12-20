@@ -41,10 +41,16 @@ export class WindowLimiter {
   }
 }
 
+const Kept = (x: string) => x.length > 0;
+
 /** The address of the person on the other end, honouring the host's proxy header. */
 export function clientIp(headers: Record<string, string | string[] | undefined>, fallback: string): string {
-  const fwd = String(headers['cf-connecting-ip'] ?? headers['x-forwarded-for'] ?? '').split(',')[0].trim();
-  return fwd || fallback || 'unknown';
+  // Anyone can send these headers themselves, so only believe the entry our own proxy added:
+  // the LAST address in X-Forwarded-For. Cloudflare's header is trusted only when TRUST_CLOUDFLARE=1.
+  const cf = process.env.TRUST_CLOUDFLARE === '1' ? String(headers['cf-connecting-ip'] ?? '').trim() : '';
+  if (cf) return cf;
+  const parts = String(headers['x-forwarded-for'] ?? '').split(',').map((x) => x.trim()).filter(Kept);
+  return parts[parts.length - 1] || fallback || 'unknown';
 }
 
 /** Verifies a Cloudflare Turnstile token. With no TURNSTILE_SECRET set, the check is skipped (local play). */

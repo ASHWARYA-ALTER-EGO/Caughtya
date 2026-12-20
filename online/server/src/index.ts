@@ -165,8 +165,7 @@ export function createApp(dataDir = dataDirDefault()) {
     res.json({ ok: true, rooms: rooms.listPublic().slice(0, 20) });
   });
   app.get('/api/metrics', (req, res) => {
-    const t = process.env.ADMIN_TOKEN;
-    if (!t || req.headers['x-admin-token'] !== t) return res.status(404).end();
+    if (!adminOk(req)) return res.status(404).end();
     const all = [...rooms.rooms.values()];
     res.json({ rooms: all.length, publicRooms: rooms.listPublic().length, playing: all.filter((r) => r.game?.phase === 'playing').length, players: all.reduce((n, r) => n + r.players.size, 0), sockets: io.engine.clientsCount, memoryMb: Math.round(process.memoryUsage().rss / 1048576), uptimeSec: Math.round(process.uptime()), ...stats });
   });
