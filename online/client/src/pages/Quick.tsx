@@ -37,6 +37,7 @@ export default function Quick() {
   const color = saved?.color ?? PLAYER_COLORS[Math.floor(Math.random() * PLAYER_COLORS.length)];
   const [captcha, setCaptcha] = useState('');
   const [busy, setBusy] = useState('');
+  const [tried, setTried] = useState(false);
   const [rooms, setRooms] = useState<OpenRoom[] | null>(null);
 
   // The player's card name is the one strangers see, so there is no second nickname to invent.
@@ -62,7 +63,16 @@ export default function Quick() {
   }, [refresh]);
 
   const go = async (code?: string) => {
-    if (busy || !name.trim()) return;
+    if (busy) return;
+    if (!name.trim()) {
+      setTried(true);
+      haptic('error');
+      return;
+    }
+    if (captchaRequired && !captcha) {
+      haptic('error');
+      return toast('error', 'Please complete the check first.');
+    }
     haptic('confirm');
     setBusy(code ?? 'any');
     const r = await emitAck('quick:play', { name, avatar, color, captcha, accountToken: token, code });
@@ -128,14 +138,15 @@ export default function Quick() {
         ) : (
           <section className="pl-guest" aria-label="Playing as a guest">
             <label htmlFor="q-name">Your name</label>
-            <input id="q-name" value={name} maxLength={20} placeholder="Inspector" autoComplete="nickname" onChange={(e) => setName(e.target.value)} />
+            <input id="q-name" className={tried && !name.trim() ? 'invalid' : ''} aria-invalid={tried && !name.trim()} value={name} maxLength={20} placeholder="Inspector" autoComplete="nickname" onChange={(e) => setName(e.target.value)} />
+            {tried && !name.trim() && <p className="field-err" role="alert">Enter your name to continue.</p>}
             <p>
               You are playing as a guest, so wins, levels and unlocks are not saved. <Link to="/account">Make a player card</Link> to keep them.
             </p>
           </section>
         )}
 
-        <button className="pl-quick" disabled={!connected || !!busy || !name.trim() || (captchaRequired && !captcha)} onClick={() => void go()}>
+        <button className="pl-quick" disabled={!connected || !!busy} onClick={() => void go()}>
           {busy === 'any' ? <span className="busy-ring" /> : <Icon name="play" size={22} />}
           <span>
             <b>{rooms?.length ? 'Quick match' : 'Open a public game'}</b>

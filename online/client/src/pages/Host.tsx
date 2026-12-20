@@ -35,6 +35,7 @@ export default function Host() {
   const [mapId, setMapId] = useState<MapId>(activeMap);
   const [seconds, setSeconds] = useState(45);
   const [busy, setBusy] = useState(false);
+  const [tried, setTried] = useState(false);
   const [isPublic, setIsPublic] = useState(false);
   const [captcha, setCaptcha] = useState('');
   const [title, setTitle] = useState(() => pick(ROOM_NAMES));
@@ -47,7 +48,16 @@ export default function Host() {
   };
 
   const create = async () => {
-    if (busy || !name.trim()) return;
+    if (busy) return;
+    if (!name.trim()) {
+      setTried(true);
+      haptic('error');
+      return;
+    }
+    if (isPublic && captchaRequired && !captcha) {
+      haptic('error');
+      return toast('error', 'Please complete the check first.');
+    }
     setBusy(true);
     const base = defaultRules();
     const timer = { ...base.timer, detectiveSeconds: seconds, mrxSeconds: seconds, doubleMoveSeconds: seconds };
@@ -85,7 +95,8 @@ export default function Host() {
 
         <div className="panel mt-5 p-5">
           <label className="eyebrow block">Your name</label>
-          <input className="input mt-1 text-lg" value={name} maxLength={24} placeholder="Inspector" onChange={(e) => setName(e.target.value)} autoComplete="nickname" />
+          <input className={`input mt-1 text-lg${tried && !name.trim() ? ' invalid' : ''}`} value={name} maxLength={24} placeholder="Inspector" onChange={(e) => setName(e.target.value)} autoComplete="nickname" aria-invalid={tried && !name.trim()} />
+          {tried && !name.trim() && <p className="field-err" role="alert">Enter your name to continue.</p>}
 
           <label className="eyebrow mt-4 block" htmlFor="room-title">Room name</label>
           <div className="mt-1 flex gap-2">
@@ -157,7 +168,7 @@ export default function Host() {
           <button className="btn btn-outline" onClick={() => nav('/')}>
             Back
           </button>
-          <button className="pop-cta yellow flex-1" disabled={!connected || busy || name.trim().length < 1 || (isPublic && captchaRequired && !captcha)} onClick={create}>
+          <button className="pop-cta yellow flex-1" disabled={!connected || busy} onClick={create}>
             {busy ? <Spinner /> : 'Create the room'}
           </button>
         </div>

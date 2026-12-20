@@ -8,6 +8,7 @@ import { Spinner } from '../components/ui';
 import { PopBackdrop } from '../components/Pop';
 import { emitAck, useGame } from '../socket';
 import { useAccount } from '../lib/account';
+import { haptic } from '../lib/haptics';
 import { SoundAndVibration } from '../components/Comfort';
 import { forgetProfile, loadProfile, saveProfile } from '../lib/profile';
 
@@ -26,6 +27,7 @@ export default function Join() {
   // A returning friend sees a single "Join as ..." button; "Not you?" opens the full form.
   const [editing, setEditing] = useState(!saved);
   const [busy, setBusy] = useState(false);
+  const [tried, setTried] = useState(false);
   // A signed-in player never types their details again: the card supplies the name and the single "Join as" button shows.
   useEffect(() => {
     if (account && !name.trim()) {
@@ -48,6 +50,11 @@ export default function Join() {
 
   const join = async () => {
     if (busy) return;
+    if (code.length !== ROOM_CODE_LENGTH || !name.trim()) {
+      setTried(true);
+      haptic('error');
+      return;
+    }
     setBusy(true);
     const r = await emitAck('player:join', { code, name, avatar, color, accountToken, ...(session?.kind === 'player' && session.code === code ? { oldToken: session.token } : {}) });
     setBusy(false);
@@ -99,7 +106,8 @@ export default function Join() {
               </div>
             </div>
             <label className="eyebrow mt-4 block">Room code</label>
-            <input className="input display mt-1 text-center text-3xl uppercase tracking-[0.25em]" value={code} maxLength={ROOM_CODE_LENGTH} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} autoCapitalize="characters" autoCorrect="off" />
+            <input className={`input display mt-1 text-center text-3xl uppercase tracking-[0.25em]${tried && code.length !== ROOM_CODE_LENGTH ? ' invalid' : ''}`} value={code} maxLength={ROOM_CODE_LENGTH} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} autoCapitalize="characters" autoCorrect="off" />
+            {tried && code.length !== ROOM_CODE_LENGTH && <p className="field-err" role="alert">Enter the {ROOM_CODE_LENGTH}-character room code from your invite.</p>}
           </div>
         ) : (
           <div className="panel mt-5 p-5">
@@ -116,9 +124,11 @@ export default function Join() {
             {step === 1 && (
               <>
                 <label className="eyebrow block">Room code (from your invite)</label>
-                <input className="input display mt-1 text-center text-4xl uppercase tracking-[0.25em]" value={code} maxLength={ROOM_CODE_LENGTH} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} autoCapitalize="characters" autoCorrect="off" />
+                <input className={`input display mt-1 text-center text-4xl uppercase tracking-[0.25em]${tried && code.length !== ROOM_CODE_LENGTH ? ' invalid' : ''}`} value={code} maxLength={ROOM_CODE_LENGTH} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} autoCapitalize="characters" autoCorrect="off" />
+            {tried && code.length !== ROOM_CODE_LENGTH && <p className="field-err" role="alert">Enter the {ROOM_CODE_LENGTH}-character room code from your invite.</p>}
                 <label className="eyebrow mt-4 block">Your name</label>
-                <input className="input mt-1 text-lg" value={name} maxLength={24} placeholder="Inspector" onChange={(e) => setName(e.target.value)} autoComplete="nickname" />
+                <input className={`input mt-1 text-lg${tried && !name.trim() ? ' invalid' : ''}`} value={name} maxLength={24} placeholder="Inspector" onChange={(e) => setName(e.target.value)} autoComplete="nickname" />
+                {tried && !name.trim() && <p className="field-err" role="alert">Enter your name to continue.</p>}
               </>
             )}
 
@@ -171,11 +181,18 @@ export default function Join() {
             <button className="btn btn-outline" onClick={() => setStep((s) => (s - 1) as 1 | 2 | 3)}>Back</button>
           )}
           {returning || step === 3 ? (
-            <button className="pop-cta yellow flex-1" disabled={!connected || busy || code.length !== ROOM_CODE_LENGTH || name.trim().length < 1} onClick={join}>
+            <button className="pop-cta yellow flex-1" disabled={!connected || busy} onClick={join}>
               {busy ? <Spinner /> : returning ? `Join as ${name}` : 'Join the chase'}
             </button>
           ) : (
-            <button className="pop-cta yellow flex-1" disabled={step === 1 && !canNext1} onClick={() => setStep((s) => (s + 1) as 1 | 2 | 3)}>
+            <button className="pop-cta yellow flex-1" onClick={() => {
+                if (step === 1 && !canNext1) {
+                  setTried(true);
+                  haptic('error');
+                  return;
+                }
+                setStep((s) => (s + 1) as 1 | 2 | 3);
+              }}>
               Next
             </button>
           )}

@@ -51,6 +51,13 @@ function SignedOut({ onCode }: { onCode: (code: string) => void }) {
 
   const go = async () => {
     if (busy) return;
+    // Say exactly what is missing, in red, instead of leaving the button dead.
+    const missing =
+      username.trim().length < 3 ? 'You did not enter a username. It needs at least 3 characters.' : tab === 'lost' && code.replace(/[^a-z0-9]/gi, '').length < 8 ? 'You did not enter your recovery code.' : password.length < 8 ? 'You did not enter a password. It needs at least 8 characters.' : '';
+    if (missing) {
+      haptic('error');
+      return setErr(missing);
+    }
     setBusy(true);
     setErr('');
     const r = tab === 'up' ? await signUp(username, password) : tab === 'in' ? await signIn(username, password) : await recover(username, code, password);
@@ -177,7 +184,7 @@ function SignedOut({ onCode }: { onCode: (code: string) => void }) {
             )}
           </AnimatePresence>
 
-          <button className="pop-cta yellow mt-5 w-full justify-center" disabled={busy || username.length < 3 || password.length < 8 || (tab === 'lost' && code.length < 8)} onClick={() => void go()}>
+          <button className="pop-cta yellow mt-5 w-full justify-center" disabled={busy} onClick={() => void go()}>
             {busy ? <Spinner /> : tab === 'up' ? 'Make my player card' : tab === 'in' ? 'Sign in and play' : 'Set a new password'}
           </button>
 

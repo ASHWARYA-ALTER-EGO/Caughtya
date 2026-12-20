@@ -50,8 +50,12 @@ function HazeOld({ tint }: { tint: string }) {
  * "Who is Mr. X?" Each phone shows a face-down card that drops onto the table. Hold it and it turns over to show
  * your secret role (nobody can peek unless you hold), with a heartbeat of vibration and light while you do.
  */
-export function RoleReveal({ isX, detectiveNumber, color, rounds, onDone }: { isX: boolean; detectiveNumber: number; color: string; rounds: number; onDone: () => void }) {
-  const [holding, setHolding] = useState(false);
+export function RoleReveal({ isX, detectiveNumber, color, rounds, others = [], onDone }: { isX: boolean; detectiveNumber: number; color: string; rounds: number; others?: string[]; onDone: () => void }) {
+  const [pressed, setPressed] = useState(false);
+  // A quick tap turns the card over and leaves it turned; holding shows it only while the finger is down.
+  const [stuck, setStuck] = useState(false);
+  const downAt = useRef(0);
+  const holding = pressed || stuck;
   const [seen, setSeen] = useState(false);
   const beat = useRef<number | null>(null);
   const tint = isX ? '#d4b36f' : color;
@@ -72,7 +76,13 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, onDone }: { is
   }, []);
 
   const press = () => {
-    setHolding(true);
+    downAt.current = Date.now();
+    if (stuck) {
+      setStuck(false);
+      haptic('tick');
+      return;
+    }
+    setPressed(true);
     if (!seen) {
       setSeen(true);
       sfx.role();
@@ -82,9 +92,11 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, onDone }: { is
     beat.current = window.setInterval(() => haptic('heartbeat'), 760);
   };
   const release = () => {
-    setHolding(false);
     if (beat.current) clearInterval(beat.current);
     beat.current = null;
+    if (!pressed) return;
+    setPressed(false);
+    if (Date.now() - downAt.current < 320) setStuck(true);
   };
 
   return (
@@ -101,7 +113,7 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, onDone }: { is
       <motion.div initial={{ opacity: 0, y: -14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15, duration: 0.5 }} className="relative">
         <div className="eyebrow">Your secret role</div>
         <h2 className="display mt-1 text-4xl">Reveal your role</h2>
-        <p className="mx-auto mt-1 max-w-xs text-sm text-slate">Press and hold the card to see it. Let go to hide it again.</p>
+        <p className="mx-auto mt-1 max-w-xs text-sm text-slate">Tap the card to turn it over, or hold it to peek.</p>
       </motion.div>
 
       <div className="relative mt-8" style={{ perspective: 1100 }}>
@@ -122,7 +134,7 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, onDone }: { is
             } catch {
               /* older browsers */
             }
-            if (!holding) press();
+            if (!pressed) press();
           }}
           onPointerUp={release}
           onPointerCancel={release}
@@ -172,6 +184,7 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, onDone }: { is
                   </span>
                   <span className="display text-3xl text-[#f4efe0]">You are Mr. X</span>
                   <span className="text-xs leading-snug text-[#cfc8ad]">Stay hidden for {rounds} rounds. The detectives only see where you were on reveal rounds.</span>
+                  {others.length > 0 && <span className="text-xs font-bold text-[#f4efe0]">Hunting you: {others.join(', ')}</span>}
                 </>
               ) : (
                 <>
@@ -180,6 +193,7 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, onDone }: { is
                   </span>
                   <span className="display text-3xl">Detective {detectiveNumber}</span>
                   <span className="text-xs leading-snug text-slate">Hunt Mr. X across London. Land on his station before round {rounds} ends.</span>
+                  {others.length > 0 && <span className="text-xs font-bold">Your team: {others.join(', ')}</span>}
                 </>
               )}
             </span>

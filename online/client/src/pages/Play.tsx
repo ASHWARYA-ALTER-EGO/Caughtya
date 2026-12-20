@@ -601,7 +601,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
       <RevealBanner reveal={reveal !== null ? { station: reveal, round: game.round } : null} near={near} />
       <ReactionLayer fx={fx} />
       <AnimatePresence>
-        {showRole && <RoleReveal key="role" isX={isX} detectiveNumber={game.detectiveOrder.indexOf(meId) + 1} color={detectiveColor(game.detectiveOrder, meId)} rounds={game.rounds} onDone={finishRole} />}
+        {showRole && <RoleReveal key="role" isX={isX} detectiveNumber={game.detectiveOrder.indexOf(meId) + 1} color={detectiveColor(game.detectiveOrder, meId)} rounds={game.rounds} others={(isX ? game.detectiveOrder : game.detectiveOrder.filter((d) => d !== meId)).map((d) => playerName(room.players, d))} onDone={finishRole} />}
         {showDraw && myStation !== null && (
           <StartDraw
             title={isX ? 'Your secret hideout' : 'Your starting station'}
