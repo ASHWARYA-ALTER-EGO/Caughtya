@@ -1,3 +1,4 @@
+import { TWISTS } from '@sy/shared';
 import type { GameEvent, PlayerPublic, Ticket, Transport } from '@sy/shared';
 import type { IconName } from '../components/icons';
 
@@ -80,6 +81,10 @@ export function describeEvent(e: GameEvent, players: PlayerPublic[]): string {
       return 'The host reset all tickets.';
     case 'timer_grace':
       return playerName(players, e.playerId) + ' ran out of time; ' + e.seconds + ' seconds of grace granted.';
+    case 'twist':
+      return `Twist! ${TWISTS[e.kind].title}: ${TWISTS[e.kind].text}`;
+    case 'sighting':
+      return `A witness says Mr. X was seen at station ${e.station}. True, or a trick?`;
     case 'timer_expired':
       return e.action === 'end_turn' ? playerName(players, e.playerId) + ' ran out of time and the turn was ended.' : playerName(players, e.playerId) + ' ran out of time; the game is paused for the host to decide.';
   }

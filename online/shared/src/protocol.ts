@@ -153,6 +153,7 @@ export interface ClientToServerEvents {
   'player:auth': (p: { code: string; playerId: string; token: string }, ack: Ack<{ token?: string }>) => void;
   'player:move': (p: { version: number; to: number; ticket: Ticket }, ack: Ack) => void;
   'player:double': (p: { version: number }, ack: Ack) => void;
+  'player:decoy': (p: { station: number }, ack: Ack) => void;
   'player:leave': (ack: Ack) => void;
   'player:react': (p: { kind: ReactionKind }, ack: Ack) => void;
   'team:say': (p: { text: string; ping?: number }, ack: Ack) => void;

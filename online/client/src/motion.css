@@ -223,3 +223,33 @@ input.invalid, .input.invalid, .pl-guest input.invalid { border-color:#ff4d3f !i
 html[data-theme='brutal'] .field-err { color:#c4150a; }
 html[data-theme='brutal'] input.invalid, html[data-theme='brutal'] .input.invalid { border-color:#c4150a !important; box-shadow:4px 4px 0 #c4150a !important; }
 @media (prefers-reduced-motion: reduce) { input.invalid, .field-err { animation:none; } }
+
+/* ---------- Game modes: twists, decoy, junior ---------- */
+.vx-mode { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; width:100%; padding:10px 12px; text-align:left; border-radius:16px; border:2px solid #ffffff1f; background:#ffffff0a; color:inherit; transition:background .2s, border-color .2s, transform .15s; }
+.vx-mode:active:not(:disabled) { transform:scale(.985); }
+.vx-mode.is-on { background:#f2c2301f; border-color:#f2c230aa; }
+.vx-mode:disabled { opacity:.6; }
+.vx-mode-icon { display:grid; place-items:center; width:42px; height:42px; border-radius:50%; background:#ffffff14; transition:transform .25s, background .2s, color .2s; }
+.vx-mode.is-on .vx-mode-icon { background:#f2c230; color:#0a110f; transform:rotate(-10deg) scale(1.06); }
+.vx-mode-text b { display:block; font-size:16px; font-weight:900; }
+.vx-mode-text small { display:block; margin-top:1px; font-size:13px; line-height:1.3; opacity:.75; }
+.vx-switch { display:flex; width:50px; height:30px; padding:3px; border-radius:999px; background:#ffffff26; transition:background .2s; }
+.vx-mode.is-on .vx-switch { justify-content:flex-end; background:#f2c230; }
+.vx-switch span { width:24px; height:24px; border-radius:50%; background:#fff; box-shadow:0 1px 3px #0006; }
+.vx-pill { padding:3px 10px; border-radius:999px; background:#f2c230; color:#0a110f; font-size:12px; font-weight:900; letter-spacing:.04em; text-transform:uppercase; }
+.vx-badge { display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:14px; background:#f2c230; color:#0a110f; }
+.vx-badge b { display:block; font-size:15px; font-weight:900; }
+.vx-badge small { display:block; font-size:13px; font-weight:700; line-height:1.25; }
+.vx-badge-icon { display:grid; place-items:center; flex:none; width:34px; height:34px; border-radius:50%; background:#0a110f; color:#f2c230; }
+.vx-flash { position:fixed; inset:0; z-index:85; display:grid; place-items:center; background:#050a08cc; backdrop-filter:blur(3px); }
+.vx-card { width:min(88vw,460px); padding:24px 24px 28px; text-align:center; border-radius:26px; background:#f2c230; color:#0a110f; box-shadow:0 30px 80px -20px #000, inset 0 0 0 4px #0a110f22; }
+.vx-card h2 { margin:6px 0 4px; font-family:'Bowlby One','Archivo Black',sans-serif; font-size:clamp(32px,8vw,52px); line-height:1; text-transform:uppercase; }
+.vx-card p { margin:0; font-size:clamp(16px,4vw,20px); font-weight:800; }
+.vx-kicker { display:inline-block; padding:4px 12px; border-radius:999px; background:#0a110f; color:#f2c230; font-size:12px; font-weight:900; letter-spacing:.12em; text-transform:uppercase; }
+.vx-card-icon { display:grid; place-items:center; width:92px; height:92px; margin:14px auto 4px; border-radius:50%; background:#0a110f; color:#f2c230; }
+.vx-decoy { display:flex; width:100%; align-items:center; gap:10px; padding:9px 12px; text-align:left; border-radius:14px; border:2px dashed #f2c230aa; background:#f2c2300f; color:inherit; }
+.vx-decoy b { display:block; font-size:15px; } .vx-decoy small { display:block; font-size:12.5px; opacity:.75; }
+.vx-decoy-box { padding:10px 12px; border-radius:14px; border:2px solid #f2c230aa; background:#f2c23014; }
+.vx-chip { min-width:54px; min-height:44px; padding:4px 12px; border-radius:12px; background:#f2c230; color:#0a110f; font-size:18px; font-weight:900; }
+html[data-theme='brutal'] .vx-mode { border-color:#0a110f55; background:#fff; } html[data-theme='brutal'] .vx-mode.is-on { background:#fff1b0; border-color:#0a110f; }
+html[data-theme='brutal'] .vx-switch { background:#0a110f33; } html[data-theme='brutal'] .vx-decoy-box { background:#fff1b0; }

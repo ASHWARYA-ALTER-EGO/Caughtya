@@ -10,6 +10,7 @@ import {
   toRecord,
   type GameRecord,
   applyDoubleMove,
+  applyDecoy,
   applyMove,
   BOARDS,
   stationOn,
@@ -188,8 +189,8 @@ export class RoomManager {
           continue;
         }
         // Migrate rules saved by older versions (new fields get their defaults).
-        const rules = { ...defaultRules(), ...s.rules, timer: { ...defaultRules().timer, ...(s.rules?.timer ?? {}) } } as Rules;
-        let game = s.game ? ({ ...s.game, rules: { ...rules, ...s.game.rules, timer: { ...rules.timer, ...(s.game.rules?.timer ?? {}) } }, pausedAt: s.game.pausedAt ?? null, graceUsed: s.game.graceUsed ?? false } as EngineState) : null;
+        const rules = { ...defaultRules(), ...s.rules, timer: { ...defaultRules().timer, ...(s.rules?.timer ?? {}) }, variety: { ...defaultRules().variety, ...(s.rules?.variety ?? {}) } } as Rules;
+        let game = s.game ? ({ ...s.game, rules: { ...rules, ...s.game.rules, timer: { ...rules.timer, ...(s.game.rules?.timer ?? {}) }, variety: { ...rules.variety, ...(s.game.rules?.variety ?? {}) } }, pausedAt: s.game.pausedAt ?? null, graceUsed: s.game.graceUsed ?? false } as EngineState) : null;
         if (game && game.phase === 'playing') {
           game = setPaused(game, true);
           // The time the server was down must not eat the turn clock: count the pause from the last save.
@@ -888,6 +889,17 @@ export class RoomManager {
     if (version !== room.game.version) return { ok: false, error: 'The board changed. Check your options and try again.' };
     const t = String(ticket) as Ticket;
     const r = applyMove(room.game, this.boardOf(room), playerId, Number(to), t);
+    if (!r.result.ok) return r.result;
+    this.pushHistory(room);
+    room.game = r.state;
+    this.scheduleSave(room);
+    return { ok: true };
+  }
+
+  /** Decoy rule: once a game Mr. X plants a false sighting for the witnesses to report after his next move. */
+  decoy(room: Room, playerId: string, station: unknown): MoveResult {
+    if (!room.game) return { ok: false, error: 'No game' };
+    const r = applyDecoy(room.game, this.boardOf(room), playerId, Number(station));
     if (!r.result.ok) return r.result;
     this.pushHistory(room);
     room.game = r.state;

@@ -67,7 +67,28 @@ export interface Rules {
   detectiveStartStations: number[];
   /** Server-authoritative turn timer. */
   timer: TimerRules;
+  /** Optional twists that make each game play differently. */
+  variety: VarietyRules;
 }
+
+/** The "Game variety" switches the host can turn on before a game. */
+export interface VarietyRules {
+  /** Now and then a round brings a surprise (tube strike, rush hour, fog...). */
+  twists: boolean;
+  /** Mr. X may plant one false sighting per game; real witnesses also report sightings now and then. */
+  decoy: boolean;
+  /** A smaller part of the map, so the chase stays close and short. */
+  junior: boolean;
+}
+
+export type TwistKind = 'tube_strike' | 'rush_hour' | 'taxi_rank' | 'fog' | 'spotlight';
+export const TWISTS: Record<TwistKind, { title: string; text: string; icon: string }> = {
+  tube_strike: { title: 'Tube strike', text: 'No underground for anyone this round.', icon: 'underground' },
+  rush_hour: { title: 'Rush hour', text: 'Every bus ride costs two bus tickets this round.', icon: 'bus' },
+  taxi_rank: { title: 'Free taxis', text: 'Detectives ride taxis for free this round.', icon: 'taxi' },
+  fog: { title: 'Fog', text: 'Mr. X hides in the fog: no sighting and no ticket shown this round.', icon: 'eye' },
+  spotlight: { title: 'Spotlight', text: 'Mr. X is caught in a spotlight: everyone sees where he leaves from.', icon: 'eye' },
+};
 
 /** How hard the computer players try. */
 export type BotLevel = 'easy' | 'normal' | 'hard';
@@ -117,6 +138,8 @@ export interface MrXLogEntry {
   /** Station Mr. X left on this move. Public on reveal rounds (the official reveal shows where he was). */
   from?: number;
   revealed: boolean;
+  /** Fog twist: the ticket was hidden from the table. */
+  fog?: boolean;
 }
 
 export interface PlayerPublic {
@@ -166,7 +189,9 @@ export type GameEvent =
   | { type: 'game_over'; at: number; winner: Winner; reason: string }
   | { type: 'tickets_reset'; at: number }
   | { type: 'timer_grace'; at: number; round: number; playerId: string; seconds: number }
-  | { type: 'timer_expired'; at: number; round: number; playerId: string; action: TimerExpiry };
+  | { type: 'timer_expired'; at: number; round: number; playerId: string; action: TimerExpiry }
+  | { type: 'twist'; at: number; round: number; kind: TwistKind }
+  | { type: 'sighting'; at: number; round: number; station: number };
 
 /** Public, broadcast-safe state. Never contains Mr. X's hidden station. */
 export interface PublicGameState {
@@ -188,7 +213,15 @@ export interface PublicGameState {
     lastRevealed: { round: number; station: number } | null;
     doubleMoveInProgress: boolean;
     finalStation: number | null; // set only after game over
+    /** A witness report for this round. It may be true, or Mr. X's decoy: nobody can tell until the end. */
+    sighting: { round: number; station: number } | null;
+    /** After game over only: Mr. X's decoy, if he planted one. */
+    decoyUsed: { round: number; station: number } | null;
   };
+  /** The twist in force this round, if any. */
+  twist: { round: number; kind: TwistKind } | null;
+  /** Junior mode: the stations in play (everything else is off limits). */
+  zone: number[] | null;
   revealRounds: number[];
   rounds: number;
   winner: Winner | null;
@@ -208,6 +241,10 @@ export interface MrXPrivateState {
   doubleMoveInProgress: boolean;
   log: Array<Required<MrXLogEntry>>;
   nextReveal: number | null;
+  /** The decoy rule is on and Mr. X has not used it yet. */
+  decoyAvailable: boolean;
+  /** The decoy he planted, if any. */
+  decoy: { round: number; station: number } | null;
 }
 
 export interface MoveOption {
@@ -215,6 +252,8 @@ export interface MoveOption {
   transport: Transport;
   /** Tickets that could pay for this link given the player's inventory. */
   tickets: Ticket[];
+  /** How many tickets the ride costs (rush hour: 2 for a bus, free taxis: 0). Defaults to 1. */
+  cost?: number;
 }
 
 export type MoveResult = { ok: true } | { ok: false; error: string };

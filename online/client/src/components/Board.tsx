@@ -68,6 +68,8 @@ export const DEFAULT_DISPLAY: DisplaySettings = {
 };
 
 export interface BoardProps {
+  /** Junior mode: only these stations are in play; the rest of the map is shaded. */
+  zone?: number[] | null;
   tokens: TokenSpec[];
   /** Legal destinations for the active player. Only ever passed on that player's own phone. */
   options?: MoveOption[];
@@ -284,6 +286,21 @@ const MarkerLayer = memo(function MarkerLayer({ reachable, selected, highlight, 
 });
 
 // ------------------------------------------------------------------ detective notepad
+/** Shades every station outside the junior play area, so the smaller board is obvious. */
+const ZoneLayer = memo(function ZoneLayer({ zone }: { zone: number[] }) {
+  const inside = new Set(zone);
+  return (
+    <g pointerEvents="none">
+      {board.data.stations.filter((s) => !inside.has(s.id)).map((s) => (
+        <circle key={s.id} cx={s.x} cy={s.y} r={R + 16} fill="#050a08" opacity={0.62} />
+      ))}
+      {board.data.stations.filter((s) => inside.has(s.id)).map((s) => (
+        <circle key={s.id} cx={s.x} cy={s.y} r={R + 6} fill="none" stroke="#f2c230" strokeWidth={4} opacity={0.55} />
+      ))}
+    </g>
+  );
+});
+
 const ClueLayer = memo(function ClueLayer({ marks, possible }: { marks?: Record<string, 'maybe' | 'out'>; possible?: Set<number> }) {
   const list = Object.entries(marks ?? {});
   if (!list.length && !possible?.size) return null;
@@ -353,7 +370,7 @@ function Pin({ t, index, count, showName, selected, duration }: { t: TokenSpec; 
 
 // ------------------------------------------------------------------ board
 export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
-  { tokens, options, from, selected, onSelect, explore = false, highlight, trail, locateStation, className = '', extraControls, touch = false, display, cover = false, pings, marks, possible, moveDuration = 0.6, bare = false },
+  { zone, tokens, options, from, selected, onSelect, explore = false, highlight, trail, locateStation, className = '', extraControls, touch = false, display, cover = false, pings, marks, possible, moveDuration = 0.6, bare = false },
   ref,
 ) {
   const disp: DisplaySettings = { ...DEFAULT_DISPLAY, ...display, transports: { ...DEFAULT_DISPLAY.transports, ...(display?.transports ?? {}) } };
@@ -856,6 +873,7 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
           ))}
           {routeFrom && effectiveOptions.length > 0 && <ActiveRoutes from={routeFrom} options={effectiveOptions} selected={explore ? null : selected} />}
           <MarkerLayer reachable={reachable} selected={selected} highlight={highlight} hubs={disp.hubs} subdued={subdued} explore={explore} easy={easy} />
+          {zone && zone.length > 0 && <ZoneLayer zone={zone} />}
           <ClueLayer marks={marks} possible={possible} />
           {grouped.map((list) => list.map((t, i) => <Pin key={t.id} t={t} index={i} count={list.length} showName={disp.names || easy} selected={tokenSel === t.id} duration={moveDuration} />))}
           {(pings ?? []).map((p) => {

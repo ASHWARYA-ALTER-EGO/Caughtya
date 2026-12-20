@@ -15,7 +15,7 @@ import { Stamp } from '../components/Stamp';
 import { RoleReveal } from '../components/RoleReveal';
 import { MrXHelper, threatsTo } from '../components/MrXHelper';
 import { haptic } from '../lib/haptics';
-import { board, possibleFromPublic, stationOn } from '@sy/shared';
+import { board, possibleFromPublic, stationOn, TWISTS } from '@sy/shared';
 import { fun } from '../lib/fun';
 import type { ClientView, MoveOption, Ticket } from '@sy/shared';
 import { Board, Legend, type BoardHandle, type TokenSpec } from '../components/Board';
@@ -35,7 +35,8 @@ import { ChaseOverlay, useChaseCamera } from '../components/ChaseCamera';
 import { ConnectionDot, Logo, Spinner, TicketCard } from '../components/ui';
 import { detectiveColor, playerName, TICKET_COLOR, TICKET_HELP, TICKET_ICON, TICKET_LABEL } from '../lib/format';
 import { playTransport, sfx, transportSfx } from '../lib/sound';
-import { useGame } from '../socket';
+import { useGame, emitAuthed } from '../socket';
+import { DecoyPicker, TwistBadge, TwistFlash } from '../components/Variety';
 
 type Tab = 'map' | 'tickets' | 'team' | 'log' | 'trail';
 
@@ -492,6 +493,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
     }));
   if (isX && myStation) tokens.push({ id: 'me-x', station: myStation, color: '#0a0a0a', label: 'X', kind: 'mrx', active: true, callout: 'YOU', name: 'You (Mr. X)' });
   else if (!isX && game.mrx.lastRevealed) tokens.push({ id: 'ghost', station: game.mrx.lastRevealed.station, color: '#0a0a0a', label: 'X', kind: 'ghost', name: playerName(room.players, game.mrxPlayerId), role: `Mr. X, last revealed round ${game.mrx.lastRevealed.round}` });
+  if (!isX && game.mrx.sighting) tokens.push({ id: 'sighting', station: game.mrx.sighting.station, color: '#0a0a0a', label: '?', kind: 'ghost', callout: 'WITNESS?', name: 'A witness report', role: `Round ${game.mrx.sighting.round}: it may be true, or one of his tricks` });
   const trail = game.mrx.log.filter((e) => e.revealed && typeof e.from === 'number').map((e) => e.from!);
   const activeName = game.activePlayerId ? playerName(room.players, game.activePlayerId) : '';
   const nextReveal = isX ? view.mrxPrivate?.nextReveal : game.revealRounds.filter((r) => r >= game.round)[0];
@@ -675,7 +677,9 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
         {(
           <div className="flex h-full flex-col">
             <div className="relative min-h-0 flex-1">
+              <TwistFlash twist={game.twist} />
               <Board
+                zone={game.zone}
                 ref={boardRef}
                 touch
                 bare
@@ -761,6 +765,23 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                         </button>
                       </div>
                     )}
+                    {isX && view.mrxPrivate?.decoyAvailable && myStation !== null && (
+                      <div className="mt-2">
+                        <DecoyPicker
+                          myStation={myStation}
+                          blocked={game.detectiveOrder.map((id) => game.detectives[id].station)}
+                          zone={game.zone}
+                          onPlant={async (station) => {
+                            const r = await emitAuthed('player:decoy', { station });
+                            if (!r.ok) toast('error', r.error);
+                            else toast('success', `Decoy planted at ${station}. Now make your move.`);
+                            return r.ok;
+                          }}
+                        />
+                      </div>
+                    )}
+                    {game.twist && <div className="mt-2"><TwistBadge kind={game.twist.kind} /></div>}
+                    {!isX && game.mrx.sighting && <p className="mt-2 text-sm text-slate">A witness says Mr. X was seen at <b>{game.mrx.sighting.station}</b> on round {game.mrx.sighting.round}. True, or a trick?</p>}
                   </>
                 ) : (
                   <>

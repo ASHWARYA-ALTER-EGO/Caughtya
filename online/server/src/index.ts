@@ -651,6 +651,19 @@ export function createApp(dataDir = dataDirDefault()) {
     );
 
     socket.on(
+      'player:decoy',
+      guarded(async (p: { station: number }) => {
+        const code = socket.data.code;
+        const room = code ? rooms.get(code) : undefined;
+        const id = socket.data.identity;
+        if (!room || id?.kind !== 'player') return fail('You are not seated in a game');
+        const res = rooms.decoy(room, id.playerId, p?.station);
+        if (res.ok) await broadcast(room);
+        return res;
+      }),
+    );
+
+    socket.on(
       'player:double',
       guarded(async (p) => {
         const code = socket.data.code;

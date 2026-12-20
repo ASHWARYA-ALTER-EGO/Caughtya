@@ -6,6 +6,7 @@ import { Avatar, Icon } from './icons';
 import { emitAck, useGame } from '../socket';
 import { haptic } from '../lib/haptics';
 import { fun } from '../lib/fun';
+import { ModesPanel } from './Variety';
 
 /** The room name as something that can live in a web address: lowercase words joined by dashes. */
 export function slug(name: string): string {
@@ -189,6 +190,8 @@ export function HostControls({ view, meId, part = 'all' }: { view: ClientView; m
           ))}
         </div>
       </div>
+
+      <ModesPanel view={view} act={act} />
 
       <div>
         <div className="eyebrow mb-1">Time for each move</div>
