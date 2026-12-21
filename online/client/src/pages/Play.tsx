@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { StartDraw } from '../components/StartDraw';
 import { Recap } from '../components/Recap';
+import { EmptySeat } from './ErrorPage';
 import { Coach } from '../components/Coach';
 import { PlanPanel } from '../components/PlanPanel';
 import { TeamChat, useTeamPings } from '../components/TeamChat';
@@ -46,12 +47,7 @@ export default function Play() {
 
   if (!session || session.kind !== 'player') {
     return (
-      <Center>
-        <p className="text-slate">You are not seated in a game.</p>
-        <button className="btn btn-primary mt-4" onClick={() => nav('/join')}>
-          Join a room
-        </button>
-      </Center>
+      <EmptySeat />
     );
   }
   if (!view || view.you.kind !== 'player') {
@@ -130,7 +126,7 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
     return (
       <div className="flex h-dvh flex-col bg-night px-3 py-3">
         <div className="mb-2 flex items-center justify-between">
-          <div className="display magic-text text-2xl">{game.winner === 'mrx' ? 'Mr. X escaped' : 'Mr. X was caught'}</div>
+          <div className="eyebrow">Game recap</div>
           <button className="btn btn-outline !px-3" onClick={() => setRecapOpen(false)}>
             Close
           </button>

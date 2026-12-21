@@ -122,7 +122,7 @@ export function Recap({ game, players, records, roomName, code, meId, compact = 
             <Icon name="undo" size={18} />
           </button>
           <button className="btn btn-primary !px-4" onClick={() => { if (i >= last) setI(0); setPlaying((p) => !p); }}>
-            <Icon name={playing ? 'pause' : 'play'} size={18} /> {playing ? 'Pause' : i >= last ? 'Replay' : 'Play'}
+            <Icon name={playing ? 'pause' : 'play'} size={18} /> <span className={compact ? 'sr-only' : ''}>{playing ? 'Pause' : i >= last ? 'Replay' : 'Play'}</span>
           </button>
           <button className="btn-icon" aria-label="Next move" onClick={() => { setPlaying(false); setI(Math.min(last, i + 1)); }}>
             <Icon name="skip" size={18} />
@@ -141,11 +141,11 @@ export function Recap({ game, players, records, roomName, code, meId, compact = 
       </div>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {!compact && (
-          <div className={`rc-hero ${game.winner === 'mrx' ? 'is-x' : 'is-det'}`}>
+        {(
+          <div className={`rc-hero ${compact ? 'is-compact' : ''} ${game.winner === 'mrx' ? 'is-x' : 'is-det'}`}>
             <span className="rc-hero-kicker">{game.winner === 'mrx' ? 'Mr. X got away' : 'Mr. X is caught'}</span>
             <h2 className="rc-hero-title">{game.winner === 'mrx' ? `${mrxName} vanishes into the night` : `The detectives close the net`}</h2>
-            <p className="rc-hero-sub">{recap.headline}</p>
+            {!compact && <p className="rc-hero-sub">{recap.headline}</p>}
             <div className="rc-hero-meta">
               <span><b>{recap.totals.rounds}</b> rounds</span>
               <span><b>{Math.max(1, Math.round(recap.totals.durationMs / 60000))}</b> min</span>
