@@ -5,64 +5,39 @@ import { fun } from '../lib/fun';
 import { haptic } from '../lib/haptics';
 import { sfx } from '../lib/sound';
 
-/** A slow sweep of stage light, so the card is lit like a prop on a set rather than pasted on a page. */
-function Spotlight({ tint }: { tint: string }) {
-  void tint;
-  return (<div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 45%, transparent 38%, rgba(0,0,0,0.55) 100%)' }} aria-hidden />);
-}
-function SpotlightOld({ tint }: { tint: string }) {
-  return (
-    <>
-      <motion.div
-        className="pointer-events-none absolute left-1/2 top-[-20%] h-[140%] w-[160%] -translate-x-1/2 opacity-60"
-        style={{ background: `conic-gradient(from 180deg at 50% 0%, transparent 0deg, ${tint}33 12deg, transparent 26deg, transparent 154deg, ${tint}2a 168deg, transparent 182deg)`, transformOrigin: '50% 0%' }}
-        animate={{ rotate: [-14, 14, -14] }}
-        transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
-        aria-hidden
-      />
-      <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 45%, transparent 38%, rgba(0,0,0,0.65) 100%)' }} aria-hidden />
-    </>
-  );
-}
-
-/** Slow drifting haze behind the card. Mr. X gets a cold one; detectives get a warm one in their own colour. */
-function Haze({ tint }: { tint: string }) {
-  void tint;
-  return null;
-}
-function HazeOld({ tint }: { tint: string }) {
+/** Gold dust drifting up behind the card. Few, slow and soft: it lights the scene without competing with the card. */
+function Dust({ tint }: { tint: string }) {
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-      {[0, 1, 2, 3, 4].map((i) => (
+      {Array.from({ length: 14 }, (_, i) => (
         <motion.span
           key={i}
-          className="absolute rounded-full blur-3xl"
-          style={{ left: `${10 + i * 19}%`, bottom: '-12%', width: 180 + (i % 3) * 60, height: 180 + (i % 3) * 60, background: tint, opacity: 0.16 }}
-          animate={{ y: [0, -520 - i * 40], opacity: [0, 0.2, 0], scale: [0.8, 1.4] }}
-          transition={{ duration: 7 + i * 1.3, repeat: Infinity, delay: i * 1.1, ease: 'easeOut' }}
+          className="absolute rounded-full"
+          style={{ left: `${(i * 37) % 100}%`, bottom: '-4%', width: 3 + (i % 3), height: 3 + (i % 3), background: tint, opacity: 0 }}
+          animate={{ y: [0, -760 - (i % 5) * 60], opacity: [0, 0.55, 0] }}
+          transition={{ duration: 7 + (i % 6), repeat: Infinity, delay: (i * 0.7) % 6, ease: 'easeOut' }}
         />
       ))}
     </div>
   );
 }
 
+const SHOW_MS = 7000;
+
 /**
- * "Who is Mr. X?" Each phone shows a face-down card that drops onto the table. Hold it and it turns over to show
- * your secret role (nobody can peek unless you hold), with a heartbeat of vibration and light while you do.
+ * "Who is Mr. X?" A sealed card is dealt onto the table. Tap it to turn it over and read your secret role; tap it again to
+ * hide it. It also hides itself after a few seconds, so a glance from the next seat never shows the answer.
+ * One plain tap handler does all of it, so there is no hold to lose and nothing to get stuck.
  */
 export function RoleReveal({ isX, detectiveNumber, color, rounds, others = [], onDone }: { isX: boolean; detectiveNumber: number; color: string; rounds: number; others?: string[]; onDone: () => void }) {
-  const [pressed, setPressed] = useState(false);
-  // A quick tap turns the card over and leaves it turned; holding shows it only while the finger is down.
-  const [stuck, setStuck] = useState(false);
-  const downAt = useRef(0);
-  const holding = pressed || stuck;
+  const [shown, setShown] = useState(false);
   const [seen, setSeen] = useState(false);
-  const beat = useRef<number | null>(null);
+  const timer = useRef<number | null>(null);
   const tint = isX ? '#d4b36f' : color;
 
   useEffect(
     () => () => {
-      if (beat.current) clearInterval(beat.current);
+      if (timer.current) window.clearTimeout(timer.current);
     },
     [],
   );
@@ -75,28 +50,26 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, others = [], o
     return () => clearTimeout(t);
   }, []);
 
-  const press = () => {
-    downAt.current = Date.now();
-    if (stuck) {
-      setStuck(false);
+  const flip = () => {
+    if (timer.current) window.clearTimeout(timer.current);
+    timer.current = null;
+    if (shown) {
+      setShown(false);
+      fun.whoosh();
       haptic('tick');
       return;
     }
-    setPressed(true);
+    setShown(true);
+    fun.whoosh();
+    haptic('reveal');
     if (!seen) {
       setSeen(true);
       sfx.role();
     }
-    fun.whoosh();
-    haptic('heartbeat');
-    beat.current = window.setInterval(() => haptic('heartbeat'), 760);
-  };
-  const release = () => {
-    if (beat.current) clearInterval(beat.current);
-    beat.current = null;
-    if (!pressed) return;
-    setPressed(false);
-    if (Date.now() - downAt.current < 320) setStuck(true);
+    timer.current = window.setTimeout(() => {
+      setShown(false);
+      timer.current = null;
+    }, SHOW_MS);
   };
 
   return (
@@ -105,103 +78,82 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, others = [], o
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, scale: 1.04 }}
       className="role-overlay fixed inset-0 z-[62] flex flex-col items-center justify-center overflow-hidden p-6 text-center"
-      style={{ backgroundColor: '#07160f', backgroundImage: 'radial-gradient(circle at 50% 30%, #19432f, #07160f 75%)' }}
+      style={{ backgroundColor: '#07160f', backgroundImage: `radial-gradient(circle at 50% 34%, ${isX ? '#1d3a2c' : '#19432f'}, #07160f 72%)` }}
     >
-      <Spotlight tint={tint} />
-      <Haze tint={tint} />
+      <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 45%, transparent 36%, rgba(0,0,0,0.6) 100%)' }} aria-hidden />
+      <Dust tint={tint} />
 
       <motion.div initial={{ opacity: 0, y: -14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15, duration: 0.5 }} className="relative">
         <div className="eyebrow">Your secret role</div>
-        <h2 className="display mt-1 text-4xl">Reveal your role</h2>
-        <p className="mx-auto mt-1 max-w-xs text-sm text-slate">Tap the card to turn it over, or hold it to peek.</p>
+        <h2 className="display mt-1 text-4xl">Turn the card over</h2>
+        <p className="mx-auto mt-1 max-w-xs text-sm text-slate">Tap it to see who you are. Tap again to hide it. Keep your screen to yourself.</p>
       </motion.div>
 
-      <div className="relative mt-8" style={{ perspective: 1100 }}>
-        {/* The card falls in from above and settles with a small overshoot, like it was dealt. */}
-        {/* The flat outer layer takes the touch and never moves, so the card turning over cannot make the finger "leave" it. */}
-        <motion.div
+      <div className="relative mt-8" style={{ perspective: 1200 }}>
+        <motion.button
+          type="button"
           initial={{ y: -520, rotate: -9, opacity: 0 }}
           animate={{ y: 0, rotate: 0, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 150, damping: 15, mass: 1.1, delay: 0.1 }}
-          role="button"
-          tabIndex={0}
           data-sfx="none"
-          aria-label="Press and hold to see your role"
-          style={{ touchAction: 'none', WebkitTouchCallout: 'none', userSelect: 'none', cursor: 'pointer' }}
-          onPointerDown={(e) => {
-            try {
-              (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-            } catch {
-              /* older browsers */
-            }
-            if (!pressed) press();
-          }}
-          onPointerUp={release}
-          onPointerCancel={release}
-          onLostPointerCapture={release}
-          onKeyDown={(e) => {
-            if ((e.key === ' ' || e.key === 'Enter') && !holding) {
-              e.preventDefault();
-              press();
-            }
-          }}
-          onKeyUp={release}
-          onContextMenu={(e) => e.preventDefault()}
+          data-haptic="none"
+          aria-pressed={shown}
+          aria-label={shown ? 'Hide your role' : 'Show your role'}
+          onClick={flip}
+          className="role-card-btn"
         >
-          <motion.div
-            className="pointer-events-none relative block h-80 w-56 select-none"
+          <motion.span
+            className="role-card"
             style={{ transformStyle: 'preserve-3d' }}
-            animate={{ rotateY: holding ? 180 : 0, scale: holding ? 1.06 : 1 }}
-            transition={{ type: 'spring', stiffness: 170, damping: 17 }}
+            animate={{ rotateY: shown ? 180 : 0, y: shown ? -6 : 0 }}
+            transition={{ type: 'spring', stiffness: 130, damping: 16 }}
           >
-            {/* The glow behind the card breathes in time with the heartbeat while it is held. */}
-            <motion.span
-              aria-hidden
-              className="absolute -inset-5 rounded-[2rem] blur-2xl"
-              style={{ background: tint }}
-              animate={holding ? { opacity: [0.25, 0.6, 0.25], scale: [1, 1.07, 1] } : { opacity: 0.18, scale: 1 }}
-              transition={holding ? { duration: 0.76, repeat: Infinity } : { duration: 0.4 }}
-            />
-            {/* Face down */}
-            <span
-              className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-2xl border-[3px] bg-night-2 shadow-2xl"
-              style={{ backfaceVisibility: 'hidden', borderColor: 'var(--color-line-dark)', backgroundImage: 'repeating-linear-gradient(135deg, rgba(255,255,255,0.04) 0 10px, transparent 10px 20px)' }}
-            >
-              <span className="absolute inset-3 rounded-xl border border-dashed border-ivory/25" />
-              <Icon name="eye" size={46} className="text-ivory/70" />
-              <span className="display text-2xl text-ivory">{seen ? 'Hold again' : 'Hold to turn'}</span>
-              <span className="text-xs font-bold uppercase tracking-[0.3em] text-slate">Caughtya</span>
+            <span className="role-glow" aria-hidden style={{ background: tint, opacity: shown ? 0.5 : 0.2 }} />
+            {/* Back of the card */}
+            <span className="role-face role-back">
+              <span className="role-lattice" aria-hidden />
+              <span className="role-frame" aria-hidden />
+              <span className="role-seal">
+                <Icon name="eye" size={40} />
+              </span>
+              <span className="display text-2xl text-ivory">{seen ? 'Tap to look again' : 'Tap to turn over'}</span>
+              <span className="text-xs font-bold tracking-[0.3em] text-slate">CAUGHTYA</span>
+              <span className="role-sheen" aria-hidden />
             </span>
-            {/* Face up */}
-            <span
-              className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-2xl border-[3px] px-5 shadow-2xl"
-              style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)', borderColor: tint, background: isX ? 'linear-gradient(160deg,#171717,#050505)' : 'linear-gradient(160deg,var(--color-night-3),var(--color-night))' }}
-            >
+            {/* Front of the card */}
+            <span className="role-face role-front" style={{ borderColor: tint, background: isX ? 'linear-gradient(165deg,#1a1a17,#060606 70%)' : 'linear-gradient(165deg,#fbf6e6,#e9e0c4)', color: isX ? '#f4efe0' : '#12201a' }}>
+              <span className="role-frame" aria-hidden style={{ borderColor: `${tint}88` }} />
               {isX ? (
                 <>
-                  <span className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-[#d4b36f] text-[#d4b36f]">
+                  <span className="role-medal" style={{ borderColor: tint, color: tint }}>
                     <Icon name="mrx" size={54} strokeWidth={1.6} />
                   </span>
-                  <span className="display text-3xl text-[#f4efe0]">You are Mr. X</span>
-                  <span className="text-xs leading-snug text-[#cfc8ad]">Stay hidden for {rounds} rounds. The detectives only see where you were on reveal rounds.</span>
-                  {others.length > 0 && <span className="text-xs font-bold text-[#f4efe0]">Hunting you: {others.join(', ')}</span>}
+                  <span className="display text-3xl">You are Mr. X</span>
+                  <span className="text-xs leading-snug opacity-80">Stay hidden for {rounds} rounds. The detectives only see where you were on reveal rounds.</span>
+                  {others.length > 0 && <span className="text-xs font-bold">Hunting you: {others.join(', ')}</span>}
                 </>
               ) : (
                 <>
-                  <span className="flex h-24 w-24 items-center justify-center rounded-full text-4xl font-black text-white shadow-[0_0_30px_-4px_currentColor]" style={{ background: color, color }}>
-                    <span className="text-white">{detectiveNumber}</span>
+                  <span className="role-medal text-4xl font-black text-white" style={{ background: color, borderColor: color }}>
+                    {detectiveNumber}
                   </span>
                   <span className="display text-3xl">Detective {detectiveNumber}</span>
-                  <span className="text-xs leading-snug text-slate">Hunt Mr. X across London. Land on his station before round {rounds} ends.</span>
+                  <span className="text-xs leading-snug opacity-75">Find Mr. X and land on his station before round {rounds} ends.</span>
                   {others.length > 0 && <span className="text-xs font-bold">Your team: {others.join(', ')}</span>}
                 </>
               )}
+              <span className="role-stamp" style={{ color: tint, borderColor: tint }}>Eyes only</span>
+              <span className="role-sheen" aria-hidden />
             </span>
-          </motion.div>
-        </motion.div>
+          </motion.span>
+        </motion.button>
+        {/* A thin bar runs down while the role is showing, so you know it is about to hide itself. */}
+        <div className="role-timer" aria-hidden>
+          {shown && <motion.span key="t" initial={{ scaleX: 1 }} animate={{ scaleX: 0 }} transition={{ duration: SHOW_MS / 1000, ease: 'linear' }} style={{ background: tint }} />}
+        </div>
       </div>
 
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7 }} className="relative mt-9 flex w-full max-w-xs gap-2">
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7 }} className="relative mt-8 flex w-full max-w-xs gap-2">
         <button className="btn btn-outline" onClick={onDone}>
           Skip
         </button>

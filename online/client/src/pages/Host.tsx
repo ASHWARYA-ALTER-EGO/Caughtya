@@ -3,7 +3,7 @@ import { haptic } from '../lib/haptics';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { mapLock } from '../lib/mapLock';
-import { activeMap, AVATARS, MAP_OPTIONS, PLAYER_COLORS, defaultRules, juniorRules, setActiveMap, type MapId, type Rules } from '@sy/shared';
+import { activeMap, AVATARS, MAP_OPTIONS, PLAYER_COLORS, defaultRules, juniorRules, type MapId, type Rules } from '@sy/shared';
 import { pickerAvatars } from '../lib/secret';
 import { Icon } from '../components/icons';
 import { Spinner } from '../components/ui';
@@ -49,7 +49,7 @@ export default function Host() {
   }, [account, name]);
   const [avatar, setAvatar] = useState<string>(saved?.avatar ?? AVATARS[Math.floor(Math.random() * AVATARS.length)]);
   const [color, setColor] = useState<string>(saved?.color ?? PLAYER_COLORS[Math.floor(Math.random() * PLAYER_COLORS.length)]);
-  const [mapId, setMapId] = useState<MapId>(mapLock(activeMap, account) ? 'illustrated' : activeMap);
+  const [mapId, setMapId] = useState<MapId>(mapLock(activeMap, account) ? 'rivercity' : activeMap);
   const [seconds, setSeconds] = useState(45);
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
@@ -88,8 +88,11 @@ export default function Host() {
     } catch {
       /* storage blocked */
     }
-    // The board is drawn once at startup, so a different map needs a full page load.
-    if (mapId !== activeMap) setActiveMap(mapId);
+    // The board art is read once when the page loads, so a different map needs a fresh page load, never a stale board.
+    if (mapId !== activeMap) {
+      window.location.assign('/play');
+      return;
+    }
     nav('/play', { replace: true });
   };
 

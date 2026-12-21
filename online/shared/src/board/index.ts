@@ -69,7 +69,6 @@ export function hubType(s: BoardStation): HubType {
 
 export type MapId = 'classic' | 'illustrated' | 'rivercity' | 'highcombe' | 'saltcove' | 'twinrivers' | 'lockhaven' | 'highcombe-night' | 'saltcove-night' | 'twinrivers-night';
 export const MAP_OPTIONS: Array<{ id: MapId; label: string; hint: string }> = [
-  { id: 'classic', label: 'Old Smoke', hint: 'The original board, where it all began. Unlocked by finishing 3 real games' },
   { id: 'illustrated', label: 'Crown City', hint: 'The wide illustrated capital with its own named districts' },
   { id: 'rivercity', label: 'Port Marlowe', hint: 'A harbour city split by one wide river, with a ferry and nine districts' },
   { id: 'highcombe', label: 'Vesper Heights', hint: 'A hill town with no ferry: a cable car cuts straight between hilltops' },
@@ -79,6 +78,7 @@ export const MAP_OPTIONS: Array<{ id: MapId; label: string; hint: string }> = [
   { id: 'highcombe-night', label: 'Vesper After Dark', hint: 'The hill town lit up at night, cable car wires glowing' },
   { id: 'saltcove-night', label: 'Sable Midnight', hint: 'The bay after dark: harbour lamps, a lighthouse beam and black water' },
   { id: 'twinrivers-night', label: 'Fork Haven Noir', hint: 'Both rivers under neon, the fork island lit like a stage' },
+  { id: 'classic', label: 'Old Smoke', hint: 'The original board, where it all began. The last prize: finish 250 games' },
 ];
 
 const BOARD_IDS: Record<MapId, true> = { classic: true, illustrated: true, rivercity: true, highcombe: true, saltcove: true, twinrivers: true, lockhaven: true, 'highcombe-night': true, 'saltcove-night': true, 'twinrivers-night': true };
@@ -103,10 +103,11 @@ export const MAP_SETUP: Partial<Record<MapId, { mrxStartStations: number[]; dete
   twinrivers: { mrxStartStations: [9, 16, 48, 72, 75, 94, 98, 115, 120, 146, 155, 168, 177], detectiveStartStations: [4, 25, 27, 31, 41, 58, 64, 69, 82, 89, 104, 107, 117, 127, 140, 149, 170, 180], revealRounds: [3, 9, 15, 21, 24] },
 };
 
-/** Maps that have to be earned. Old Smoke opens after three real games (3+ rounds, at least two people at the table). */
+/** Maps that have to be earned, each by one achievement. */
 export type MapLock = { deed: DeedKey; need: number } | { achievement: string };
 export const MAP_UNLOCK: Partial<Record<MapId, MapLock>> = {
-  classic: { deed: 'realGames', need: 3 },
+  // The original board is the last prize in the game: the hall of fame achievement.
+  classic: { achievement: 'hall_250' },
   // The night maps are prizes: each one opens with one achievement and cannot be bought or switched on.
   'highcombe-night': { achievement: 'regular' },
   'saltcove-night': { achievement: 'winner_10' },
@@ -122,7 +123,7 @@ export function mapLockReason(id: MapId, who: { deeds?: Partial<Record<DeedKey, 
     const a = ACHIEVEMENTS.find((x) => x.id === rule.achievement);
     return `Night map. Earn the achievement "${a?.name ?? rule.achievement}": ${a?.how ?? ''}`.trim();
   }
-  if (openForAll) return null;
+  void openForAll; // nothing is switched on for everybody any more
   const have = who?.deeds?.[rule.deed] ?? 0;
   return have >= rule.need ? null : `Finish ${rule.need} real games to unlock (${Math.min(have, rule.need)} of ${rule.need})`;
 }
@@ -177,10 +178,12 @@ export const BOARDS: Record<MapId, Board> = { classic: new Board(), illustrated:
 function storedMap(): MapId {
   try {
     const ls = (globalThis as { localStorage?: { getItem(k: string): string | null } }).localStorage;
-    const v = ls?.getItem('sy.map');
-    return isMapId(v) ? v : 'classic';
+    // No storage means no browser (the server and the tests, which pick boards explicitly or use the classic graph).
+    if (!ls) return 'classic';
+    const v = ls.getItem('sy.map');
+    return isMapId(v) ? v : 'rivercity';
   } catch {
-    return 'classic';
+    return 'rivercity';
   }
 }
 /** The map this browser is showing (always classic on the server, which uses BOARDS[room.mapId] instead). */

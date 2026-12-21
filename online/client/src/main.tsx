@@ -41,9 +41,9 @@ async function boot() {
     ]);
     setOpenForAll(c?.classicMap === true);
     // Old Smoke is earned, so a saved choice of it only holds for people it is open to; the picker re-checks once the account loads.
-    if (c && c.classicMap !== true && (localStorage.getItem('sy.map') ?? 'classic') === 'classic') {
-      localStorage.setItem('sy.map', 'illustrated');
-      setActiveMap('illustrated');
+    if (c && c.classicMap !== true && localStorage.getItem('sy.map') === 'classic') {
+      localStorage.setItem('sy.map', 'rivercity');
+      setActiveMap('rivercity');
     }
   } catch {
     /* show everything the game knows */

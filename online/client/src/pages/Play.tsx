@@ -187,27 +187,32 @@ function WaitingRoom({ view, meId, leave }: { view: ClientView; meId: string; le
           <Earned />
         </section>
       )}
-      {finished && (
-      <section className="wr-id mt-4 flex flex-col items-center text-center">
-        <img className="wr-tear" src="/art/tear-yellow.webp" alt="" draggable={false} />
-        <div className="wr-avatar">
-          {isHost && <img className="wr-crown" src="/art/crown.webp" alt="" draggable={false} />}
-          <Avatar id={me.avatar} photo={me.photo} size={76} tone={me.role === 'mrx' ? 'dark' : 'brass'} />
-        </div>
-        <h1 className="display mt-2 text-3xl leading-none">{me.name}</h1>
-        <p className="mt-1.5 text-sm text-slate">{status}</p>
-        {finished && (
+      {finished && game && (
+        <section className={`ov mt-5 ${iWon ? 'is-win' : 'is-loss'}`}>
+          <span className="ov-kicker">{iWon ? 'Victory' : me.role ? 'Defeat' : 'Game over'}</span>
+          <h1 className="ov-title">{game.winner === 'mrx' ? 'Mr. X got away' : 'Mr. X is caught'}</h1>
+          <p className="ov-reveal">
+            Mr. X was <b>{view.room.players.find((p) => p.id === game.mrxPlayerId)?.name ?? 'unknown'}</b>
+          </p>
+          {game.winReason && <p className="ov-reason">{game.winReason}</p>}
+          <div className="ov-meta">
+            <span><b>{game.round}</b> rounds</span>
+            {view.room.records.at(-1) && <span><b>{Math.max(1, Math.round(view.room.records.at(-1)!.durationMs / 60000))}</b> min</span>}
+            <span><b>{Object.keys(game.detectives).length}</b> detectives</span>
+          </div>
+          <div className="ov-me">
+            <Avatar id={me.avatar} photo={me.photo} size={36} tone={me.role === 'mrx' ? 'dark' : 'brass'} />
+            <span>{me.name}{isHost ? ' · host' : ''}</span>
+          </div>
           <div className="mt-4 grid w-full gap-2">
-            <p className="text-sm text-slate">{game!.winReason}</p>
             <button className="btn btn-primary w-full" onClick={() => setRecapOpen(true)}>
               <Icon name="play" /> Replay, stats and awards
             </button>
             <Rematch view={view} meId={meId} />
             <Link to="/support" className="text-sm font-semibold text-slate underline">Enjoyed the game? Say thanks</Link>
           </div>
-        )}
-        <Earned />
-      </section>
+          <Earned />
+        </section>
       )}
 
       <div className="mt-5 grid gap-3">

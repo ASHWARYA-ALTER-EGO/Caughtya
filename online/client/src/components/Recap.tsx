@@ -141,6 +141,18 @@ export function Recap({ game, players, records, roomName, code, meId, compact = 
       </div>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {!compact && (
+          <div className={`rc-hero ${game.winner === 'mrx' ? 'is-x' : 'is-det'}`}>
+            <span className="rc-hero-kicker">{game.winner === 'mrx' ? 'Mr. X got away' : 'Mr. X is caught'}</span>
+            <h2 className="rc-hero-title">{game.winner === 'mrx' ? `${mrxName} vanishes into the night` : `The detectives close the net`}</h2>
+            <p className="rc-hero-sub">{recap.headline}</p>
+            <div className="rc-hero-meta">
+              <span><b>{recap.totals.rounds}</b> rounds</span>
+              <span><b>{Math.max(1, Math.round(recap.totals.durationMs / 60000))}</b> min</span>
+              <span><b>{recap.totals.revealsSeen}</b> reveals</span>
+            </div>
+          </div>
+        )}
         <div className="flex gap-1 overflow-x-auto rounded-lg border border-line-dark bg-night-2 p-1" role="tablist">
           {TABS.map(([id, icon, label]) => (
             <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-semibold ${tab === id ? 'bg-brass text-[#1a1407]' : 'text-ivory/80 hover:bg-night-3'}`}>
@@ -178,10 +190,10 @@ function ReplayList({ recap, i, onJump, nameOf, mrxName }: { recap: RecapData; i
     ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [i]);
   return (
-    <ol className="flex flex-col gap-2">
+    <ol className="flex flex-col">
       {[...rounds.entries()].map(([round, idxs]) => (
-        <li key={round} className="panel-dark p-2">
-          <div className="eyebrow mb-1">Round {round}</div>
+        <li key={round} className="rc-round">
+          <div className="rc-round-label">Round {round}</div>
           <div className="flex flex-col gap-1">
             {idxs.map((n) => {
               const s = recap.steps[n];
@@ -231,17 +243,17 @@ function StatsTab({ recap, game, players }: { recap: RecapData; game: PublicGame
   ];
   const maxD = Math.max(4, ...recap.pressure.map((p) => p.dist));
   return (
-    <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-3 gap-2">
+    <div className="flex flex-col gap-6">
+      <div className="rc-tiles">
         {tiles.map(([l, v]) => (
-          <div key={l} className="panel-dark p-2.5">
-            <div className="eyebrow">{l}</div>
-            <div className="display text-2xl text-brass-2">{v}</div>
+          <div key={l} className="rc-tile">
+            <div className="rc-tile-v">{v}</div>
+            <div className="rc-tile-l">{l}</div>
           </div>
         ))}
       </div>
-      <div className="panel-dark p-3">
-        <div className="eyebrow">Pressure on Mr. X</div>
+      <div className="rc-block">
+        <div className="rc-block-title">Pressure on Mr. X</div>
         <p className="text-xs text-slate">Gap between the closest detective and Mr. X at the end of each round. Taller bars mean he was closer to being caught.</p>
         <div className="mt-2 flex h-24 items-end gap-[3px]" role="img" aria-label="Pressure chart">
           {recap.pressure.map((p) => {
@@ -257,7 +269,7 @@ function StatsTab({ recap, game, players }: { recap: RecapData; game: PublicGame
       {recap.stats.map((s) => {
         const p = players.find((x) => x.id === s.id);
         return (
-          <div key={s.id} className="panel-dark flex items-start gap-3 p-3">
+          <div key={s.id} className="rc-player">
             <Avatar id={p?.avatar ?? 'hat'} size={38} tone={s.role === 'mrx' ? 'dark' : 'brass'} />
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-2">
@@ -283,25 +295,45 @@ const AWARD_ICON: Record<string, IconName> = { catcher: 'badge', bloodhound: 'ma
 
 function AwardsTab({ recap, players, game }: { recap: RecapData; players: PlayerPublic[]; game: PublicGameState }) {
   if (!recap.awards.length) return <p className="text-sm text-slate">No awards this time.</p>;
+  const [first, ...rest] = recap.awards;
+  const who = (a: (typeof recap.awards)[number]) => players.find((x) => x.id === a.playerId);
+  const FirstIcon = AWARD_ICON[first.id] ?? 'badge';
+  const fp = who(first);
   return (
-    <div className="grid gap-2">
-      {recap.awards.map((a, n) => {
-        const p = players.find((x) => x.id === a.playerId);
-        return (
-          <div key={a.id} className="panel-dark flex items-center gap-3 p-3" style={{ animation: `award-in .5s ${n * 0.08}s both` }}>
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-brass/50 bg-brass/10 text-brass-2">
-              <Icon name={AWARD_ICON[a.id] ?? 'badge'} size={24} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="display magic-text text-xl">{a.title}</div>
-              <div className="flex items-center gap-1.5 text-sm font-semibold text-ivory">
-                {p && <Avatar id={p.avatar} size={18} tone={p.id === game.mrxPlayerId ? 'dark' : 'brass'} />} {a.who}
-              </div>
-              <div className="text-xs text-slate">{a.detail}</div>
-            </div>
+    <div className="flex flex-col gap-6">
+      <div className="rc-feature" style={{ animation: 'award-in .5s both' }}>
+        <span className="rc-feature-medal"><Icon name={FirstIcon} size={34} /></span>
+        <div className="min-w-0">
+          <div className="rc-block-title">Player of the game</div>
+          <div className="display magic-text text-3xl leading-none">{first.title}</div>
+          <div className="mt-2 flex items-center gap-2 text-base font-semibold text-ivory">
+            {fp && <Avatar id={fp.avatar} size={24} tone={fp.id === game.mrxPlayerId ? 'dark' : 'brass'} />} {first.who}
           </div>
-        );
-      })}
+          <div className="mt-1 text-sm text-slate">{first.detail}</div>
+        </div>
+      </div>
+      {rest.length > 0 && (
+        <div>
+          <div className="rc-block-title">More awards</div>
+          <ul className="rc-awards">
+            {rest.map((a, n) => {
+              const p = who(a);
+              return (
+                <li key={a.id} className="rc-award" style={{ animation: `award-in .5s ${0.1 + n * 0.07}s both` }}>
+                  <span className="rc-award-ico"><Icon name={AWARD_ICON[a.id] ?? 'badge'} size={20} /></span>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-bold text-ivory">{a.title}</div>
+                    <div className="truncate text-sm text-slate">{a.detail}</div>
+                  </div>
+                  <span className="rc-award-who">
+                    {p && <Avatar id={p.avatar} size={20} tone={p.id === game.mrxPlayerId ? 'dark' : 'brass'} />} {a.who}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }
