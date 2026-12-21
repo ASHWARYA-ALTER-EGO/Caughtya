@@ -388,7 +388,6 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<{ start: Transform; dist: number; mid: { x: number; y: number }; moved: boolean } | null>(null);
   const lastTap = useRef(0);
-  const lastZoomSfx = useRef(0);
   const settle = useRef(0);
   const intentAt = useRef(0);
   const reapplying = useRef(false);
@@ -707,11 +706,6 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
       const unit = e.deltaMode === 1 ? 0.05 : e.deltaMode === 2 ? 0.5 : e.ctrlKey ? 0.012 : 0.0018;
       const factor = Math.min(2, Math.max(0.5, Math.exp(-e.deltaY * unit)));
       zoomAt(e.clientX - r.left, e.clientY - r.top, factor);
-      const nw = performance.now();
-      if (nw - lastZoomSfx.current > 420) {
-        lastZoomSfx.current = nw;
-        fun.zoom(e.deltaY < 0);
-      }
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
