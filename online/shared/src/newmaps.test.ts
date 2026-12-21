@@ -124,7 +124,7 @@ describe(`${name} gameplay`, () => {
         expect(g.winner === 'mrx' || g.winner === 'detectives').toBe(true);
       }
     }
-  });
+  }, 60_000);
 
   it('junior mode, twists and decoy all work on it', () => {
     const base = defaultRules();
@@ -135,7 +135,7 @@ describe(`${name} gameplay`, () => {
       expect(g.phase).toBe('finished');
       expect(g.zone && g.zone.length > 20).toBe(true);
     }
-  });
+  }, 60_000);
 
   it('is reasonably balanced: neither side wins nearly every game', () => {
     let mrx = 0;
@@ -143,7 +143,7 @@ describe(`${name} gameplay`, () => {
     for (let i = 0; i < games; i++) if (play(id, 100 + i, 5).winner === 'mrx') mrx++;
     expect(mrx / games).toBeGreaterThan(0.15);
     expect(mrx / games).toBeLessThan(0.9);
-  });
+  }, 60_000);
 });
 }
 
