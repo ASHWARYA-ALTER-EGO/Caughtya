@@ -82,6 +82,8 @@ export function mountAuth(app: Express, accounts: Accounts, apiLimit: IpLimiter)
   // The owner's id and code live only in the server's environment (OWNER_ID, OWNER_PASSCODE), never in the code.
   // A signed-in account that gives them both is marked as the owner and has everything open. Five tries an hour per address.
   const ownerLimit = new WindowLimiter(5, 3_600_000);
+  // A hard cap for the whole server too, so spreading guesses over many addresses gets nowhere: 20 an hour in total.
+  const ownerGlobal = new WindowLimiter(20, 3_600_000);
   const digest = (s: string) => createHash('sha256').update(s.normalize('NFKC')).digest();
   app.post('/api/owner/claim', body, (req, res) => {
     const who = needAuth(req, res);
@@ -89,7 +91,7 @@ export function mountAuth(app: Express, accounts: Accounts, apiLimit: IpLimiter)
     const id = process.env.OWNER_ID;
     const code = process.env.OWNER_PASSCODE;
     if (!id || !code || code.length < 6) return res.status(404).end();
-    if (!ownerLimit.take(ip(req))) return res.status(429).json({ ok: false, error: 'Too many tries. Wait an hour.' });
+    if (!ownerGlobal.take('all') || !ownerLimit.take(ip(req))) return res.status(429).json({ ok: false, error: 'Too many tries. Wait an hour.' });
     const b = (req.body ?? {}) as Record<string, unknown>;
     const okId = timingSafeEqual(digest(String(b.id ?? '').trim().toLowerCase()), digest(id.trim().toLowerCase()));
     const okCode = timingSafeEqual(digest(String(b.passcode ?? '')), digest(code));

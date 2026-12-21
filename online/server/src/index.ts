@@ -244,7 +244,7 @@ export function createApp(dataDir = dataDirDefault()) {
       express.static(CLIENT_DIST, {
         index: false,
         setHeaders: (res, file) => {
-          res.setHeader('Cache-Control', file.includes(`${sep}assets${sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache');
+          res.setHeader('Cache-Control', file.includes(`${sep}assets${sep}`) ? 'public, max-age=31536000, immutable' : /[\\/](sfx|pop)[\\/]|board[^\\/]*\.webp$/.test(file) ? 'public, max-age=3600, stale-while-revalidate=86400' : 'no-cache');
         },
       }),
     );

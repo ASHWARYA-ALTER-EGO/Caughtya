@@ -5,6 +5,7 @@ import rivercityJson from './rivercity.json';
 import highcombeJson from './highcombe.json';
 import saltcoveJson from './saltcove.json';
 import twinriversJson from './twinrivers.json';
+import lockhavenJson from './lockhaven.json';
 import { ACHIEVEMENTS, type DeedKey } from '../progress';
 
 export const LONDON: BoardData = londonJson as BoardData;
@@ -66,7 +67,7 @@ export function hubType(s: BoardStation): HubType {
   return null;
 }
 
-export type MapId = 'classic' | 'illustrated' | 'rivercity' | 'highcombe' | 'saltcove' | 'twinrivers' | 'highcombe-night' | 'saltcove-night' | 'twinrivers-night';
+export type MapId = 'classic' | 'illustrated' | 'rivercity' | 'highcombe' | 'saltcove' | 'twinrivers' | 'lockhaven' | 'highcombe-night' | 'saltcove-night' | 'twinrivers-night';
 export const MAP_OPTIONS: Array<{ id: MapId; label: string; hint: string }> = [
   { id: 'classic', label: 'Old Smoke', hint: 'The original board, where it all began. Unlocked by finishing 3 real games' },
   { id: 'illustrated', label: 'Crown City', hint: 'The wide illustrated capital with its own named districts' },
@@ -74,12 +75,13 @@ export const MAP_OPTIONS: Array<{ id: MapId; label: string; hint: string }> = [
   { id: 'highcombe', label: 'Vesper Heights', hint: 'A hill town with no ferry: a cable car cuts straight between hilltops' },
   { id: 'saltcove', label: 'Sable Bay', hint: 'A seaside bay with a lighthouse, jetties and an island that only the ferry reaches' },
   { id: 'twinrivers', label: 'Fork Haven', hint: 'Two rivers meet in a Y and cut the city in three, with few bridges and a fork island' },
+  { id: 'lockhaven', label: 'Venn Locks', hint: 'A canal city: stone-walled canals, locks and many short bridges, with water taxis' },
   { id: 'highcombe-night', label: 'Vesper After Dark', hint: 'The hill town lit up at night, cable car wires glowing' },
   { id: 'saltcove-night', label: 'Sable Midnight', hint: 'The bay after dark: harbour lamps, a lighthouse beam and black water' },
   { id: 'twinrivers-night', label: 'Fork Haven Noir', hint: 'Both rivers under neon, the fork island lit like a stage' },
 ];
 
-const BOARD_IDS: Record<MapId, true> = { classic: true, illustrated: true, rivercity: true, highcombe: true, saltcove: true, twinrivers: true, 'highcombe-night': true, 'saltcove-night': true, 'twinrivers-night': true };
+const BOARD_IDS: Record<MapId, true> = { classic: true, illustrated: true, rivercity: true, highcombe: true, saltcove: true, twinrivers: true, lockhaven: true, 'highcombe-night': true, 'saltcove-night': true, 'twinrivers-night': true };
 
 export function isMapId(x: unknown): x is MapId {
   return typeof x === 'string' && Object.prototype.hasOwnProperty.call(BOARD_IDS, x);
@@ -94,6 +96,7 @@ export const MAP_SETUP: Partial<Record<MapId, { mrxStartStations: number[]; dete
   },
   highcombe: { mrxStartStations: [1, 14, 29, 41, 68, 71, 88, 106, 113, 128, 133, 157, 159], detectiveStartStations: [9, 21, 31, 40, 45, 53, 55, 65, 96, 103, 109, 110, 118, 127, 130, 141, 170, 172], revealRounds: [3, 9, 15, 21, 24] },
   saltcove: { mrxStartStations: [2, 20, 26, 42, 73, 110, 118, 123, 145, 150, 155, 157, 176], detectiveStartStations: [7, 10, 28, 39, 48, 58, 61, 79, 83, 90, 102, 105, 108, 128, 132, 148, 163, 172], revealRounds: [3, 9, 15, 21, 24] },
+  lockhaven: { mrxStartStations: [5, 24, 29, 49, 64, 71, 77, 92, 114, 153, 159, 164, 180], detectiveStartStations: [9, 19, 26, 38, 43, 58, 66, 80, 97, 99, 110, 122, 127, 134, 149, 156, 166, 172], revealRounds: [3, 9, 15, 21, 24] },
   'highcombe-night': { mrxStartStations: [1, 14, 29, 41, 68, 71, 88, 106, 113, 128, 133, 157, 159], detectiveStartStations: [9, 21, 31, 40, 45, 53, 55, 65, 96, 103, 109, 110, 118, 127, 130, 141, 170, 172], revealRounds: [3, 9, 15, 21, 24] },
   'saltcove-night': { mrxStartStations: [2, 20, 26, 42, 73, 110, 118, 123, 145, 150, 155, 157, 176], detectiveStartStations: [7, 10, 28, 39, 48, 58, 61, 79, 83, 90, 102, 105, 108, 128, 132, 148, 163, 172], revealRounds: [3, 9, 15, 21, 24] },
   'twinrivers-night': { mrxStartStations: [9, 16, 48, 72, 75, 94, 98, 115, 120, 146, 155, 168, 177], detectiveStartStations: [4, 25, 27, 31, 41, 58, 64, 69, 82, 89, 104, 107, 117, 127, 140, 149, 170, 180], revealRounds: [3, 9, 15, 21, 24] },
@@ -168,6 +171,7 @@ export const BOARDS: Record<MapId, Board> = { classic: new Board(), illustrated:
   highcombe: new Board(highcombeJson as unknown as BoardData),
   saltcove: new Board(saltcoveJson as unknown as BoardData),
   twinrivers: new Board(twinriversJson as unknown as BoardData),
+  lockhaven: new Board(lockhavenJson as unknown as BoardData),
 };
 
 function storedMap(): MapId {

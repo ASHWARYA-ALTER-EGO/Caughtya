@@ -8,6 +8,7 @@ const NEW: { id: MapId; name: string }[] = [
   { id: 'highcombe', name: 'Vesper Heights' },
   { id: 'saltcove', name: 'Sable Bay' },
   { id: 'twinrivers', name: 'Fork Haven' },
+  { id: 'lockhaven', name: 'Venn Locks' },
   { id: 'highcombe-night', name: 'Vesper After Dark' },
   { id: 'saltcove-night', name: 'Sable Midnight' },
   { id: 'twinrivers-night', name: 'Fork Haven Noir' },
