@@ -13,6 +13,9 @@ import {
   applyDecoy,
   applyMove,
   BOARDS,
+  MAP_SETUP,
+  isMapId,
+  startsOn,
   stationOn,
   type MapId,
   canUseDoubleMove,
@@ -199,7 +202,7 @@ export class RoomManager {
         const room: Room = {
           ...s,
           records: s.records ?? [],
-          mapId: s.mapId === 'illustrated' ? 'illustrated' : 'classic',
+          mapId: isMapId(s.mapId) ? s.mapId : 'classic',
           seasonGames: Number.isInteger(s.seasonGames) ? s.seasonGames : 0,
           botLevel: s.botLevel === 'easy' || s.botLevel === 'hard' ? s.botLevel : 'normal',
           hostPlayerId: s.hostPlayerId ?? null,
@@ -354,7 +357,7 @@ export class RoomManager {
       game: null,
       history: [],
       records: [],
-      mapId: mapId === 'classic' && this.classicAllowed() ? 'classic' : 'illustrated',
+      mapId: mapId === 'classic' && this.classicAllowed() ? 'classic' : mapId === 'rivercity' ? 'rivercity' : 'illustrated',
       seasonGames: Math.max(0, Math.min(20, Math.round(Number(seasonGames) || 0))),
       botLevel: 'normal',
       hostPlayerId: null,
@@ -513,8 +516,16 @@ export class RoomManager {
 
   /** Room rules with the start-station lists written in this map's own station numbers. */
   private rulesFor(room: Room): Rules {
-    const m = (list: number[]) => list.map((id) => stationOn(room.mapId, id));
-    return { ...room.rules, mrxStartStations: m(room.rules.mrxStartStations), detectiveStartStations: m(room.rules.detectiveStartStations) };
+    const own = MAP_SETUP[room.mapId];
+    // A map with its own schedule uses it, unless the host has already changed the rounds or reveals.
+    const d = defaultRules();
+    const untouched = room.rules.rounds === d.rounds && room.rules.revealRounds.join() === d.revealRounds.join();
+    return {
+      ...room.rules,
+      mrxStartStations: startsOn(room.mapId, 'mrx', room.rules.mrxStartStations),
+      detectiveStartStations: startsOn(room.mapId, 'detective', room.rules.detectiveStartStations),
+      ...(own && untouched ? { revealRounds: [...own.revealRounds] } : {}),
+    };
   }
 
   /** Gives a joiner their preferred swatch, or the first free one if somebody already has it. */
@@ -746,7 +757,7 @@ export class RoomManager {
       }
       case 'setMap': {
         if (!inLobby) return { ok: false, error: 'The map can only be changed in the lobby' };
-        if (a.mapId !== 'classic' && a.mapId !== 'illustrated') return { ok: false, error: 'Unknown map' };
+        if (!isMapId(a.mapId)) return { ok: false, error: 'Unknown map' };
         if (a.mapId === 'classic' && !this.classicAllowed()) return { ok: false, error: 'That map is switched off for now' };
         this.clearFinished(room);
         room.mapId = a.mapId;

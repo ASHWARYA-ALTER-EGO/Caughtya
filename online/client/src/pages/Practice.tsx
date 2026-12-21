@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { activeMap, applyDoubleMove, applyMove, board, chooseDetectiveMove, chooseMrXMove, createGame, defaultRules, legalMoves, stationOn, toPublic, type EngineState, type Rules, type Ticket } from '@sy/shared';
+import { activeMap, applyDoubleMove, applyMove, board, chooseDetectiveMove, chooseMrXMove, createGame, defaultRules, legalMoves, startsOn, toPublic, type EngineState, type Rules, type Ticket } from '@sy/shared';
 import { Board, type BoardHandle, type TokenSpec } from '../components/Board';
 import { AnimatePresence } from 'framer-motion';
 import { Icon, type IconName } from '../components/icons';
@@ -17,13 +17,12 @@ const COLORS: Record<string, string> = { you: DETECTIVE_COLORS[3], b1: DETECTIVE
 
 function practiceRules(): Rules {
   const d = defaultRules();
-  const m = (l: number[]) => l.map((id) => stationOn(activeMap, id));
   return {
     ...d,
     rounds: 10,
     revealRounds: [3, 6, 9],
-    mrxStartStations: m(d.mrxStartStations),
-    detectiveStartStations: m(d.detectiveStartStations),
+    mrxStartStations: startsOn(activeMap, 'mrx', d.mrxStartStations),
+    detectiveStartStations: startsOn(activeMap, 'detective', d.detectiveStartStations),
     mrxTickets: { ...d.mrxTickets, double: 1 },
     timer: { ...d.timer, enabled: false },
   };

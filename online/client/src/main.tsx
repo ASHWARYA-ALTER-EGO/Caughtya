@@ -60,7 +60,8 @@ void boot();
 // Decode the board picture before the game screens need it, so the TV and phones never open on a blank map.
 (function preloadMap() {
   try {
-    const src = localStorage.getItem('sy.map') === 'illustrated' ? '/board-illustrated.webp' : '/board.webp';
+    const m = localStorage.getItem('sy.map');
+    const src = m === 'illustrated' ? '/board-illustrated.webp' : m === 'rivercity' ? '/board-rivercity.webp' : '/board.webp';
     const im = new Image();
     im.src = src;
     void im.decode?.().catch(() => {});

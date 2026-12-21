@@ -1,6 +1,7 @@
 import type { BoardData, BoardLink, BoardStation, Transport } from '../types';
 import londonJson from './london.json';
 import illustratedJson from './illustrated.json';
+import rivercityJson from './rivercity.json';
 
 export const LONDON: BoardData = londonJson as BoardData;
 
@@ -61,11 +62,32 @@ export function hubType(s: BoardStation): HubType {
   return null;
 }
 
-export type MapId = 'classic' | 'illustrated';
+export type MapId = 'classic' | 'illustrated' | 'rivercity';
 export const MAP_OPTIONS: Array<{ id: MapId; label: string; hint: string }> = [
   { id: 'classic', label: 'Classic', hint: 'The original board artwork' },
   { id: 'illustrated', label: 'Illustrated', hint: 'The wider illustrated board with its own station numbers and named areas' },
+  { id: 'rivercity', label: 'River City', hint: 'An original fictional city: nine districts, a river with a ferry, 196 stations' },
 ];
+
+export function isMapId(x: unknown): x is MapId {
+  return x === 'classic' || x === 'illustrated' || x === 'rivercity';
+}
+
+/** Maps with their own station numbering carry their own start cards and reveal schedule. */
+export const MAP_SETUP: Partial<Record<MapId, { mrxStartStations: number[]; detectiveStartStations: number[]; revealRounds: number[] }>> = {
+  rivercity: {
+    mrxStartStations: [4, 11, 31, 60, 74, 97, 107, 124, 129, 137, 150, 159, 194],
+    detectiveStartStations: [14, 20, 24, 37, 50, 57, 77, 88, 110, 117, 126, 139, 144, 155, 174, 177, 179, 182],
+    revealRounds: [3, 9, 15, 21, 24],
+  },
+};
+
+/** Start cards for a map: its own list when it has one, otherwise the classic list renumbered for that map. */
+export function startsOn(map: MapId, which: 'mrx' | 'detective', classicList: number[]): number[] {
+  const own = MAP_SETUP[map];
+  if (own) return [...(which === 'mrx' ? own.mrxStartStations : own.detectiveStartStations)];
+  return classicList.map((id) => stationOn(map, id));
+}
 
 /**
  * The illustrated board numbers five stations differently from the classic one (its numbers skip 108 and run to 200).
@@ -92,12 +114,13 @@ function buildIllustrated(): BoardData {
 }
 
 /** One board per map. The server picks by room; the browser uses the room's map for drawing. */
-export const BOARDS: Record<MapId, Board> = { classic: new Board(), illustrated: new Board(buildIllustrated()) };
+export const BOARDS: Record<MapId, Board> = { classic: new Board(), illustrated: new Board(buildIllustrated()), rivercity: new Board(rivercityJson as unknown as BoardData) };
 
 function storedMap(): MapId {
   try {
     const ls = (globalThis as { localStorage?: { getItem(k: string): string | null } }).localStorage;
-    return ls?.getItem('sy.map') === 'illustrated' ? 'illustrated' : 'classic';
+    const v = ls?.getItem('sy.map');
+    return isMapId(v) ? v : 'classic';
   } catch {
     return 'classic';
   }
