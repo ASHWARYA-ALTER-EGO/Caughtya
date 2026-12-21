@@ -708,9 +708,9 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
       const factor = Math.min(2, Math.max(0.5, Math.exp(-e.deltaY * unit)));
       zoomAt(e.clientX - r.left, e.clientY - r.top, factor);
       const nw = performance.now();
-      if (nw - lastZoomSfx.current > 140) {
+      if (nw - lastZoomSfx.current > 420) {
         lastZoomSfx.current = nw;
-        fun.zoom();
+        fun.zoom(e.deltaY < 0);
       }
     };
     el.addEventListener('wheel', onWheel, { passive: false });
