@@ -49,7 +49,7 @@ export default function Host() {
   }, [account, name]);
   const [avatar, setAvatar] = useState<string>(saved?.avatar ?? AVATARS[Math.floor(Math.random() * AVATARS.length)]);
   const [color, setColor] = useState<string>(saved?.color ?? PLAYER_COLORS[Math.floor(Math.random() * PLAYER_COLORS.length)]);
-  const [mapId, setMapId] = useState<MapId>(activeMap);
+  const [mapId, setMapId] = useState<MapId>(mapLock(activeMap, account?.deeds) ? 'illustrated' : activeMap);
   const [seconds, setSeconds] = useState(45);
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
