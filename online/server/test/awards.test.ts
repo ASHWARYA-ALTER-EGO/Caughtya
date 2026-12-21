@@ -136,4 +136,16 @@ describe('scoring and achievements', () => {
     expect(second[0].newAchievements).not.toContain('first_steps');
     expect(second[0].lines.map((l) => l.label)).not.toContain('First game today');
   });
+  it('counts a real game only with 2+ people and a proper length, which is what opens Old Smoke', async () => {
+    const a = await accounts.signUp('realone', 'plays-for-real-1', 'x');
+    const b = await accounts.signUp('realtwo', 'plays-for-real-2', 'x');
+    if (!a.ok || !b.ok) throw new Error('setup');
+    // Solo against computers, and a game that ended at once: neither counts.
+    awardForGame(room([{ id: 'x', accountId: a.account.id }, { id: 'd1', bot: true }, { id: 'd2', bot: true }]), finishedGame('detectives', { caughtAt: 100 }), accounts, board);
+    awardForGame(room([{ id: 'x', accountId: a.account.id }, { id: 'd1', accountId: b.account.id }]), finishedGame('detectives', { rounds: 1, caughtAt: 100 }), accounts, board);
+    expect(a.account.deeds.realGames).toBeUndefined();
+    for (let i = 0; i < 3; i++) awardForGame(room([{ id: 'x', accountId: a.account.id }, { id: 'd1', accountId: b.account.id }]), finishedGame('detectives', { caughtAt: 100 }), accounts, board);
+    expect(a.account.deeds.realGames).toBe(3);
+    expect(b.account.deeds.realGames).toBe(3);
+  });
 });

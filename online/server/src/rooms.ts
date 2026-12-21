@@ -357,7 +357,7 @@ export class RoomManager {
       game: null,
       history: [],
       records: [],
-      mapId: mapId === 'classic' && this.classicAllowed() ? 'classic' : mapId === 'rivercity' ? 'rivercity' : 'illustrated',
+      mapId: isMapId(mapId) && (mapId !== 'classic' || this.classicAllowed()) ? mapId : 'illustrated',
       seasonGames: Math.max(0, Math.min(20, Math.round(Number(seasonGames) || 0))),
       botLevel: 'normal',
       hostPlayerId: null,

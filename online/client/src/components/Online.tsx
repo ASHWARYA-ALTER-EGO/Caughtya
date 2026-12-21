@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Wheel } from './Wheel';
+import { mapLock } from '../lib/mapLock';
+import { useAccount } from '../lib/account';
 import { BOT_LEVELS, MAP_OPTIONS, type ClientView } from '@sy/shared';
 import { Avatar, Icon } from './icons';
 import { emitAck, useGame } from '../socket';
@@ -85,6 +87,7 @@ const TURN_PRESETS = [30, 45, 60, 90];
 /** Everything the room's host can do, on their own phone. Lobby and in-game versions. */
 export function HostControls({ view, meId, part = 'all' }: { view: ClientView; meId: string; part?: 'all' | 'start' | 'options' }) {
   const { hostAction, toast } = useGame();
+  const { account } = useAccount();
   const room = view.room;
   const g = room.game;
   const inGame = !!g && g.phase !== 'finished';
@@ -217,8 +220,8 @@ export function HostControls({ view, meId, part = 'all' }: { view: ClientView; m
         <div className="eyebrow mb-1">Map</div>
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Map">
           {MAP_OPTIONS.map((m) => (
-            <button key={m.id} role="radio" aria-checked={room.mapId === m.id} className={`btn !px-2 text-sm ${room.mapId === m.id ? 'btn-primary' : 'btn-outline'}`} onClick={() => act({ type: 'setMap', mapId: m.id })}>
-              {m.label}
+            <button key={m.id} role="radio" aria-checked={room.mapId === m.id} className={`btn !px-2 text-sm ${room.mapId === m.id ? 'btn-primary' : 'btn-outline'}`} title={mapLock(m.id, account?.deeds) ?? m.hint} aria-disabled={!!mapLock(m.id, account?.deeds)} onClick={() => act({ type: 'setMap', mapId: m.id })}>
+              {m.label}{mapLock(m.id, account?.deeds) ? ' (locked)' : ''}
             </button>
           ))}
         </div>

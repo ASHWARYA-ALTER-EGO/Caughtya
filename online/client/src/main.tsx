@@ -22,7 +22,8 @@ import './landing.css';
 import './motion.css';
 import './wheel.css';
 import './brutal.css';
-import { MAP_OPTIONS, setActiveMap } from '@sy/shared';
+import { setActiveMap } from '@sy/shared';
+import { setOpenForAll } from './lib/mapLock';
 import { applyPrefs } from './lib/prefs';
 import { installErrorReporting } from './lib/report';
 import { installTapHaptics } from './lib/haptics';
@@ -38,10 +39,10 @@ async function boot() {
       fetch('/api/config', { cache: 'no-store' }).then((r) => r.json() as Promise<{ classicMap?: boolean }>),
       new Promise<null>((r) => setTimeout(() => r(null), 1500)),
     ]);
-    if (c && c.classicMap !== true) {
-      const i = MAP_OPTIONS.findIndex((m) => m.id === 'classic');
-      if (i >= 0) MAP_OPTIONS.splice(i, 1);
-      if (localStorage.getItem('sy.map') === 'classic') localStorage.setItem('sy.map', 'illustrated');
+    setOpenForAll(c?.classicMap === true);
+    // Old Smoke is earned, so a saved choice of it only holds for people it is open to; the picker re-checks once the account loads.
+    if (c && c.classicMap !== true && localStorage.getItem('sy.map') === 'classic') {
+      localStorage.setItem('sy.map', 'illustrated');
       setActiveMap('illustrated');
     }
   } catch {
@@ -61,7 +62,7 @@ void boot();
 (function preloadMap() {
   try {
     const m = localStorage.getItem('sy.map');
-    const src = m === 'illustrated' ? '/board-illustrated.webp' : m === 'rivercity' ? '/board-rivercity.webp' : '/board.webp';
+    const src = m === 'classic' ? '/board.webp' : `/board-${m && /^[a-z]+$/.test(m) ? m : 'illustrated'}.webp`;
     const im = new Image();
     im.src = src;
     void im.decode?.().catch(() => {});

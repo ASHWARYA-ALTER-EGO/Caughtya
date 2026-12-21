@@ -26,6 +26,7 @@ export interface Unlock {
 /** Things the server counts about an account, which unlocks are built from. */
 export type DeedKey =
   | 'games'
+  | 'realGames'
   | 'wins'
   | 'mrxWins'
   | 'detectiveWins'
@@ -45,6 +46,7 @@ export type DeedKey =
 
 export const DEEDS: Record<DeedKey, string> = {
   games: 'Games finished',
+  realGames: 'Real games (3+ rounds, two or more people)',
   wins: 'Games won',
   mrxWins: 'Wins as Mr. X',
   detectiveWins: 'Wins as a detective',

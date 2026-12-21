@@ -34,7 +34,7 @@ const call = <T>(s: Socket, ev: string, p?: unknown) =>
   });
 type Reply = { ok: boolean; error?: string; code?: string };
 
-describe('River City online', () => {
+describe('new maps online', () => {
   it('a room made on River City starts a game on its own stations and reveal schedule, and moves are accepted', async () => {
     const host = connect(url, { transports: ['websocket'], forceNew: true, reconnection: false });
     await new Promise<void>((r) => host.once('connect', () => r()));
@@ -60,6 +60,27 @@ describe('River City online', () => {
     const mv = await call<Reply>(host, 'player:move', { to: opt.to, ticket: opt.tickets[0], version: g.version });
     expect(mv.ok).toBe(true);
     host.close();
+  });
+
+  it('Old Smoke is locked for guests, for room creation and for switching in the lobby; the new maps are open', async () => {
+    const guest = connect(url, { transports: ['websocket'], forceNew: true, reconnection: false });
+    await new Promise<void>((r) => guest.once('connect', () => r()));
+    const locked = await call<Reply>(guest, 'online:create', { roomName: 'L', name: 'Guesty', isPublic: false, mapId: 'classic' });
+    expect(locked.ok).toBe(false);
+    expect(String(locked.error)).toMatch(/3 real games/);
+    for (const mapId of ['highcombe', 'saltcove', 'twinrivers']) {
+      const h = connect(url, { transports: ['websocket'], forceNew: true, reconnection: false });
+      await new Promise<void>((r) => h.once('connect', () => r()));
+      let v: ClientView | null = null;
+      h.on('view', (x: ClientView) => (v = x));
+      expect((await call<Reply>(h, 'online:create', { roomName: 'N', name: 'Hosty', isPublic: false, mapId })).ok).toBe(true);
+      await new Promise((r) => setTimeout(r, 150));
+      expect((v as ClientView | null)!.room.mapId).toBe(mapId);
+      const sw = await call<Reply>(h, 'host:action', { type: 'setMap', mapId: 'classic' });
+      expect(sw.ok).toBe(false);
+      h.close();
+    }
+    guest.close();
   });
 
   it('a map the server does not know is refused', async () => {

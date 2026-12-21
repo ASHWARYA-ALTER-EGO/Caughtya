@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
+import { mapLock } from '../lib/mapLock';
 import { board as activeBoard, BOT_LEVELS, MAP_OPTIONS, nextMrx } from '@sy/shared';
 import { Champion, SeasonBoard } from '../components/Season';
 import type { ClientView, GameEvent, PlayerPublic, Role, Rules, Ticket, TimerRules, Transport } from '@sy/shared';
@@ -217,7 +218,7 @@ function Lobby({ view, isHost, act }: { view: ClientView; isHost: boolean; act: 
               <div className="eyebrow mb-1.5">Map</div>
               <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Map">
                 {MAP_OPTIONS.map((m) => (
-                  <button key={m.id} role="radio" aria-checked={room.mapId === m.id} disabled={!isHost} onClick={() => act({ type: 'setMap', mapId: m.id })} className="map-card">
+                  <button key={m.id} role="radio" aria-checked={room.mapId === m.id} disabled={!isHost || !!mapLock(m.id)} title={mapLock(m.id) ?? undefined} onClick={() => act({ type: 'setMap', mapId: m.id })} className="map-card">
                     <img src={`/pop/prev-${m.id}.png`} alt="" className="h-24 w-full object-cover" draggable={false} />
                     {room.mapId === m.id && (
                       <span className="tick">

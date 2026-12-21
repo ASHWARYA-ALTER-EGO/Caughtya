@@ -2,6 +2,9 @@ import type { BoardData, BoardLink, BoardStation, Transport } from '../types';
 import londonJson from './london.json';
 import illustratedJson from './illustrated.json';
 import rivercityJson from './rivercity.json';
+import highcombeJson from './highcombe.json';
+import saltcoveJson from './saltcove.json';
+import twinriversJson from './twinrivers.json';
 
 export const LONDON: BoardData = londonJson as BoardData;
 
@@ -62,15 +65,20 @@ export function hubType(s: BoardStation): HubType {
   return null;
 }
 
-export type MapId = 'classic' | 'illustrated' | 'rivercity';
+export type MapId = 'classic' | 'illustrated' | 'rivercity' | 'highcombe' | 'saltcove' | 'twinrivers';
 export const MAP_OPTIONS: Array<{ id: MapId; label: string; hint: string }> = [
-  { id: 'classic', label: 'Classic', hint: 'The original board artwork' },
-  { id: 'illustrated', label: 'Illustrated', hint: 'The wider illustrated board with its own station numbers and named areas' },
-  { id: 'rivercity', label: 'River City', hint: 'An original fictional city: nine districts, a river with a ferry, 196 stations' },
+  { id: 'classic', label: 'Old Smoke', hint: 'The original board, where it all began. Unlocked by finishing 3 real games' },
+  { id: 'illustrated', label: 'Crown City', hint: 'The wide illustrated capital with its own named districts' },
+  { id: 'rivercity', label: 'Port Marlowe', hint: 'A harbour city split by one wide river, with a ferry and nine districts' },
+  { id: 'highcombe', label: 'Vesper Heights', hint: 'A hill town with no ferry: a cable car cuts straight between hilltops' },
+  { id: 'saltcove', label: 'Sable Bay', hint: 'A seaside bay with a lighthouse, jetties and an island that only the ferry reaches' },
+  { id: 'twinrivers', label: 'Fork Haven', hint: 'Two rivers meet in a Y and cut the city in three, with few bridges and a fork island' },
 ];
 
+const BOARD_IDS: Record<MapId, true> = { classic: true, illustrated: true, rivercity: true, highcombe: true, saltcove: true, twinrivers: true };
+
 export function isMapId(x: unknown): x is MapId {
-  return x === 'classic' || x === 'illustrated' || x === 'rivercity';
+  return typeof x === 'string' && Object.prototype.hasOwnProperty.call(BOARD_IDS, x);
 }
 
 /** Maps with their own station numbering carry their own start cards and reveal schedule. */
@@ -80,7 +88,13 @@ export const MAP_SETUP: Partial<Record<MapId, { mrxStartStations: number[]; dete
     detectiveStartStations: [14, 20, 24, 37, 50, 57, 77, 88, 110, 117, 126, 139, 144, 155, 174, 177, 179, 182],
     revealRounds: [3, 9, 15, 21, 24],
   },
+  highcombe: { mrxStartStations: [1, 14, 29, 41, 68, 71, 88, 106, 113, 128, 133, 157, 159], detectiveStartStations: [9, 21, 31, 40, 45, 53, 55, 65, 96, 103, 109, 110, 118, 127, 130, 141, 170, 172], revealRounds: [3, 9, 15, 21, 24] },
+  saltcove: { mrxStartStations: [2, 20, 26, 42, 73, 110, 118, 123, 145, 150, 155, 157, 176], detectiveStartStations: [7, 10, 28, 39, 48, 58, 61, 79, 83, 90, 102, 105, 108, 128, 132, 148, 163, 172], revealRounds: [3, 9, 15, 21, 24] },
+  twinrivers: { mrxStartStations: [9, 16, 48, 72, 75, 94, 98, 115, 120, 146, 155, 168, 177], detectiveStartStations: [4, 25, 27, 31, 41, 58, 64, 69, 82, 89, 104, 107, 117, 127, 140, 149, 170, 180], revealRounds: [3, 9, 15, 21, 24] },
 };
+
+/** Maps that have to be earned. Old Smoke opens after three real games (3+ rounds, at least two people at the table). */
+export const MAP_UNLOCK: Partial<Record<MapId, { deed: 'realGames'; need: number }>> = { classic: { deed: 'realGames', need: 3 } };
 
 /** Start cards for a map: its own list when it has one, otherwise the classic list renumbered for that map. */
 export function startsOn(map: MapId, which: 'mrx' | 'detective', classicList: number[]): number[] {
@@ -114,7 +128,11 @@ function buildIllustrated(): BoardData {
 }
 
 /** One board per map. The server picks by room; the browser uses the room's map for drawing. */
-export const BOARDS: Record<MapId, Board> = { classic: new Board(), illustrated: new Board(buildIllustrated()), rivercity: new Board(rivercityJson as unknown as BoardData) };
+export const BOARDS: Record<MapId, Board> = { classic: new Board(), illustrated: new Board(buildIllustrated()), rivercity: new Board(rivercityJson as unknown as BoardData),
+  highcombe: new Board(highcombeJson as unknown as BoardData),
+  saltcove: new Board(saltcoveJson as unknown as BoardData),
+  twinrivers: new Board(twinriversJson as unknown as BoardData),
+};
 
 function storedMap(): MapId {
   try {

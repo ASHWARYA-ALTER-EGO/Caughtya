@@ -59,6 +59,7 @@ export function awardForGame(room: Room, game: EngineState, accounts: Accounts, 
     if (mine.tube) deeds.tubeRides = mine.tube;
     if (rounds >= 18) deeds.longGames = 1;
     if (humans >= 5) deeds.fullTable = 1;
+    if (humans >= 2 && rounds >= MIN_ROUNDS) deeds.realGames = 1;
     const today = new Date().toISOString().slice(0, 10);
     const firstToday = account.lastPlayDay !== today;
     if (firstToday) deeds.daysPlayed = 1;

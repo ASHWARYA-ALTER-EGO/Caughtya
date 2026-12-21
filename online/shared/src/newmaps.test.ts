@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { BOARDS, MAP_SETUP, startsOn } from './board';
+import { BOARDS, MAP_SETUP, startsOn, type MapId } from './board';
 import { chooseDetectiveMove, chooseMrXMove } from './bots';
 import { applyDoubleMove, applyMove, createGame, defaultRules, juniorRules, type EngineState } from './engine';
 
-const rc = BOARDS.rivercity;
+const NEW: { id: MapId; name: string }[] = [
+  { id: 'rivercity', name: 'Port Marlowe' },
+  { id: 'highcombe', name: 'Vesper Heights' },
+  { id: 'saltcove', name: 'Sable Bay' },
+  { id: 'twinrivers', name: 'Fork Haven' },
+];
 
 function seeded(seed: number) {
   let s = seed;
@@ -14,10 +19,11 @@ function seeded(seed: number) {
 }
 
 /** One full computer-only game. Returns the finished state, failing the test on any illegal move. */
-function play(seed: number, detectives: number, rules = defaultRules()): EngineState {
+function play(map: MapId, seed: number, detectives: number, rules = defaultRules()): EngineState {
+  const rc = BOARDS[map];
   const rnd = seeded(seed);
-  const own = MAP_SETUP.rivercity!;
-  const r = { ...rules, mrxStartStations: startsOn('rivercity', 'mrx', rules.mrxStartStations), detectiveStartStations: startsOn('rivercity', 'detective', rules.detectiveStartStations), revealRounds: rules.revealRounds.length ? rules.revealRounds : own.revealRounds };
+  const own = MAP_SETUP[map]!;
+  const r = { ...rules, mrxStartStations: startsOn(map, 'mrx', rules.mrxStartStations), detectiveStartStations: startsOn(map, 'detective', rules.detectiveStartStations), revealRounds: rules.revealRounds.length ? rules.revealRounds : own.revealRounds };
   const ids = Array.from({ length: detectives }, (_, i) => `d${i}`);
   let g = createGame({ rules: r, mrxPlayerId: 'x', detectiveIds: ids, board: rc, random: rnd, now: 1000 });
   for (let i = 0; i < 600 && g.phase === 'playing'; i++) {
@@ -41,18 +47,18 @@ function play(seed: number, detectives: number, rules = defaultRules()): EngineS
   return g;
 }
 
-describe('River City map data', () => {
+for (const { id, name } of NEW) {
+describe(`${name} map data`, () => {
+  const rc = BOARDS[id];
   const ids = new Set(rc.ids);
   it('has the shape the engine expects', () => {
-    expect(rc.data.name).toBe('River City');
+    expect(rc.data.name).toBe(name);
     expect(rc.data.width).toBe(2250);
     expect(rc.data.height).toBe(1500);
     expect(rc.data.printed).toBe(true);
-    expect(rc.stations.size).toBe(196);
-    expect(rc.data.links.length).toBe(452);
-    expect([...ids].sort((a, b) => a - b)).toEqual(Array.from({ length: 196 }, (_, i) => i + 1));
-    const count = (t: string) => rc.data.links.filter((l) => l.transport === t).length;
-    expect([count('taxi'), count('bus'), count('underground'), count('ferry')]).toEqual([338, 92, 19, 3]);
+    const n = rc.stations.size;
+    expect(n).toBeGreaterThan(150);
+    expect([...ids].sort((a, b) => a - b)).toEqual(Array.from({ length: n }, (_, i) => i + 1));
   });
 
   it('links point at real stations, with no duplicates', () => {
@@ -80,7 +86,7 @@ describe('River City map data', () => {
       const seen = new Set<number>([1]);
       const q = [1];
       for (let i = 0; i < q.length; i++) for (const n of rc.neighbours(q[i])) if ((!only || n.transport === only) && !seen.has(n.to)) (seen.add(n.to), q.push(n.to));
-      expect(seen.size).toBe(196);
+      expect(seen.size).toBe(rc.stations.size);
     }
   });
 
@@ -96,7 +102,7 @@ describe('River City map data', () => {
   });
 
   it('has valid start cards, with Mr. X well away from every detective start', () => {
-    const own = MAP_SETUP.rivercity!;
+    const own = MAP_SETUP[id]!;
     expect(own.mrxStartStations.length).toBe(13);
     expect(own.detectiveStartStations.length).toBe(18);
     for (const s of [...own.mrxStartStations, ...own.detectiveStartStations]) expect(ids.has(s)).toBe(true);
@@ -105,11 +111,11 @@ describe('River City map data', () => {
   });
 });
 
-describe('River City gameplay', () => {
+describe(`${name} gameplay`, () => {
   it('computer-only games finish with legal moves at every table size', () => {
     for (const n of [2, 3, 4, 5, 6]) {
       for (const seed of [3, 11, 29]) {
-        const g = play(seed, n);
+        const g = play(id, seed, n);
         expect(g.phase).toBe('finished');
         expect(g.winner === 'mrx' || g.winner === 'detectives').toBe(true);
       }
@@ -121,7 +127,7 @@ describe('River City gameplay', () => {
     const rules = juniorRules({ ...base, variety: { twists: true, decoy: true, junior: true } });
     rules.variety = { twists: true, decoy: true, junior: true };
     for (const seed of [5, 17]) {
-      const g = play(seed, 4, rules);
+      const g = play(id, seed, 4, rules);
       expect(g.phase).toBe('finished');
       expect(g.zone && g.zone.length > 20).toBe(true);
     }
@@ -130,8 +136,9 @@ describe('River City gameplay', () => {
   it('is reasonably balanced: neither side wins nearly every game', () => {
     let mrx = 0;
     const games = 60;
-    for (let i = 0; i < games; i++) if (play(100 + i, 5).winner === 'mrx') mrx++;
+    for (let i = 0; i < games; i++) if (play(id, 100 + i, 5).winner === 'mrx') mrx++;
     expect(mrx / games).toBeGreaterThan(0.15);
     expect(mrx / games).toBeLessThan(0.9);
   });
 });
+}

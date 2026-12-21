@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { haptic } from '../lib/haptics';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { mapLock } from '../lib/mapLock';
 import { activeMap, AVATARS, MAP_OPTIONS, PLAYER_COLORS, defaultRules, juniorRules, setActiveMap, type MapId, type Rules } from '@sy/shared';
 import { pickerAvatars } from '../lib/secret';
 import { Icon } from '../components/icons';
@@ -132,10 +133,10 @@ export default function Host() {
           <div className="hp-label">Map</div>
           <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Map">
             {MAP_OPTIONS.map((m) => (
-              <button key={m.id} type="button" role="radio" aria-checked={mapId === m.id} className={`hp-map ${mapId === m.id ? 'is-on' : ''}`} onClick={() => { haptic('select'); setMapId(m.id); }}>
+              <button key={m.id} type="button" role="radio" aria-checked={mapId === m.id} aria-disabled={!!mapLock(m.id, account?.deeds)} className={`hp-map ${mapId === m.id ? 'is-on' : ''} ${mapLock(m.id, account?.deeds) ? 'is-locked' : ''}`} onClick={() => { const why = mapLock(m.id, account?.deeds); if (why) { toast('error', why); return; } haptic('select'); setMapId(m.id); }}>
                 <img src={`/pop/prev-${m.id}.png`} alt="" loading="lazy" draggable={false} />
                 <b>{m.label}</b>
-                <small>{m.id === 'rivercity' ? 'A fictional city with a river' : m.id === 'illustrated' ? 'Illustrated London' : 'Original London'}</small>
+                <small>{mapLock(m.id, account?.deeds) ?? m.hint}</small>
               </button>
             ))}
           </div>
