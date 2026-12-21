@@ -16,7 +16,7 @@ import { createHash, randomBytes, randomInt, scrypt as scryptCb, timingSafeEqual
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { ACHIEVEMENTS, DEFAULT_LOADOUT, STARTER_UNLOCKS, achievedFrom, cleanLoadout, earnedUnlocks, levelFromXp, type DeedKey, type Deeds, type Loadout } from '@sy/shared';
+import { ACHIEVEMENTS, UNLOCKS, DEFAULT_LOADOUT, STARTER_UNLOCKS, achievedFrom, cleanLoadout, earnedUnlocks, levelFromXp, type DeedKey, type Deeds, type Loadout } from '@sy/shared';
 import { isRude } from './security.js';
 
 const scrypt = promisify(scryptCb) as (p: string | Buffer, s: Buffer, k: number, o: { N: number; r: number; p: number }) => Promise<Buffer>;
@@ -74,6 +74,8 @@ export interface Account {
   /** The last UTC day (YYYY-MM-DD) a game was finished, for the first-game-today bonus. */
   lastPlayDay?: string;
   sessions: Session[];
+  /** The owner of the game: every map and every cosmetic is open. Only ever set by the owner code on the server. */
+  owner?: boolean;
   /** Set when an account is blocked. Signing in says so and nothing else happens. */
   banned?: { at: number; reason: string };
 }
@@ -88,6 +90,7 @@ export interface PublicAccount {
   unlocked: string[];
   loadout: Loadout;
   achieved: string[];
+  owner?: boolean;
   createdAt: number;
 }
 
@@ -248,6 +251,7 @@ export class Accounts {
 
   // ---------------------------------------------------------------- reading
   private unlockedOf(a: Account): string[] {
+    if (a.owner) return UNLOCKS.map((u) => u.id);
     return [...new Set([...earnedUnlocks(a.xp, a.deeds), ...a.granted])];
   }
 
@@ -262,6 +266,7 @@ export class Accounts {
       unlocked: this.unlockedOf(a),
       loadout: a.loadout,
       achieved: a.achieved ?? [],
+      ...(a.owner ? { owner: true } : {}),
       createdAt: a.createdAt,
     };
   }

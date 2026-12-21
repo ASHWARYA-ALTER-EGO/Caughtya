@@ -49,7 +49,7 @@ export default function Host() {
   }, [account, name]);
   const [avatar, setAvatar] = useState<string>(saved?.avatar ?? AVATARS[Math.floor(Math.random() * AVATARS.length)]);
   const [color, setColor] = useState<string>(saved?.color ?? PLAYER_COLORS[Math.floor(Math.random() * PLAYER_COLORS.length)]);
-  const [mapId, setMapId] = useState<MapId>(mapLock(activeMap, account?.deeds) ? 'illustrated' : activeMap);
+  const [mapId, setMapId] = useState<MapId>(mapLock(activeMap, account) ? 'illustrated' : activeMap);
   const [seconds, setSeconds] = useState(45);
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
@@ -133,10 +133,10 @@ export default function Host() {
           <div className="hp-label">Map</div>
           <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Map">
             {MAP_OPTIONS.map((m) => (
-              <button key={m.id} type="button" role="radio" aria-checked={mapId === m.id} aria-disabled={!!mapLock(m.id, account?.deeds)} className={`hp-map ${mapId === m.id ? 'is-on' : ''} ${mapLock(m.id, account?.deeds) ? 'is-locked' : ''}`} onClick={() => { const why = mapLock(m.id, account?.deeds); if (why) { toast('error', why); return; } haptic('select'); setMapId(m.id); }}>
+              <button key={m.id} type="button" role="radio" aria-checked={mapId === m.id} aria-disabled={!!mapLock(m.id, account)} className={`hp-map ${m.id.endsWith('-night') ? 'is-night' : ''} ${mapId === m.id ? 'is-on' : ''} ${mapLock(m.id, account) ? 'is-locked' : ''}`} onClick={() => { const why = mapLock(m.id, account); if (why) { toast('error', why); return; } haptic('select'); setMapId(m.id); }}>
                 <img src={`/pop/prev-${m.id}.png`} alt="" loading="lazy" draggable={false} />
                 <b>{m.label}</b>
-                <small>{mapLock(m.id, account?.deeds) ?? m.hint}</small>
+                <small>{mapLock(m.id, account) ?? m.hint}</small>
               </button>
             ))}
           </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOARDS, MAP_SETUP, startsOn, type MapId } from './board';
+import { BOARDS, MAP_SETUP, mapLockReason, startsOn, type MapId } from './board';
 import { chooseDetectiveMove, chooseMrXMove } from './bots';
 import { applyDoubleMove, applyMove, createGame, defaultRules, juniorRules, type EngineState } from './engine';
 
@@ -8,6 +8,9 @@ const NEW: { id: MapId; name: string }[] = [
   { id: 'highcombe', name: 'Vesper Heights' },
   { id: 'saltcove', name: 'Sable Bay' },
   { id: 'twinrivers', name: 'Fork Haven' },
+  { id: 'highcombe-night', name: 'Vesper After Dark' },
+  { id: 'saltcove-night', name: 'Sable Midnight' },
+  { id: 'twinrivers-night', name: 'Fork Haven Noir' },
 ];
 
 function seeded(seed: number) {
@@ -142,3 +145,18 @@ describe(`${name} gameplay`, () => {
   });
 });
 }
+
+describe('map locks', () => {
+  it('night maps open only with their achievement, Old Smoke with real games, the owner opens everything', () => {
+    expect(mapLockReason('highcombe-night', { deeds: { games: 99, wins: 99 }, achieved: [] })).toMatch(/Getting the hang of it/);
+    expect(mapLockReason('highcombe-night', { achieved: ['regular'] })).toBeNull();
+    expect(mapLockReason('saltcove-night', { achieved: ['regular'] })).not.toBeNull();
+    expect(mapLockReason('twinrivers-night', { achieved: ['inspector_10'] })).toBeNull();
+    expect(mapLockReason('twinrivers-night', null, true)).not.toBeNull(); // the owner's classic switch never opens night maps
+    expect(mapLockReason('classic', { deeds: { realGames: 2 } })).not.toBeNull();
+    expect(mapLockReason('classic', { deeds: { realGames: 3 } })).toBeNull();
+    expect(mapLockReason('classic', null, true)).toBeNull();
+    for (const id of ['classic', 'highcombe-night', 'saltcove-night', 'twinrivers-night'] as const) expect(mapLockReason(id, { owner: true })).toBeNull();
+    expect(mapLockReason('illustrated', null)).toBeNull();
+  });
+});

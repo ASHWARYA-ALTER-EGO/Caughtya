@@ -71,26 +71,29 @@ export function audioReady(): boolean {
   return !!ctx && ctx.state === 'running';
 }
 
-const CLIP_NAMES = ['taxi', 'bus', 'underground', 'ferry', 'turn', 'reveal', 'win', 'lose', 'caught', 'confirm', 'select', 'join', 'tick', 'warn', 'hidden', 'click', 'error', 'role'];
+const CLIP_NAMES = ['bell', 'blip', 'bus', 'caught', 'click1', 'click2', 'click3', 'click4', 'confirm', 'error', 'fanfare', 'ferry', 'hidden', 'hover', 'join', 'lock', 'lose', 'magic', 'pause', 'peg', 'react-cheer', 'react-clap', 'react-gasp', 'react-gotcha', 'react-laugh', 'react-nice', 'react-oops', 'react-taunt', 'reel', 'reveal', 'role', 'select', 'taxi', 'tick', 'tock', 'toggle-off', 'toggle-on', 'turn', 'underground', 'warn', 'whoosh', 'win', 'zoom'];
 // --- recorded sounds live in client/public/sfx; replace any of them with your own file of the same name
 const samples: Partial<Record<string, AudioBuffer>> = {};
 let samplesLoading: Promise<void> | null = null;
 export function loadSamples(): Promise<void> {
   if (samplesLoading) return samplesLoading;
   samplesLoading = (async () => {
-    if (!ctx) return;
-    for (const name of CLIP_NAMES) {
-      for (const ext of ['mp3', 'ogg', 'wav', 'm4a']) {
-        try {
-          const r = await fetch(`/sfx/${name}.${ext}`);
-          if (!r.ok || !(r.headers.get('content-type') ?? '').startsWith('audio')) continue;
-          samples[name] = await ctx.decodeAudioData(await r.arrayBuffer());
-          break;
-        } catch {
-          /* no file for this one: the built-in sound is used */
+    const c = ctx;
+    if (!c) return;
+    await Promise.all(
+      CLIP_NAMES.map(async (name) => {
+        for (const ext of ['mp3', 'ogg', 'wav', 'm4a']) {
+          try {
+            const r = await fetch(`/sfx/${name}.${ext}`);
+            if (!r.ok || !(r.headers.get('content-type') ?? '').startsWith('audio')) continue;
+            samples[name] = await c.decodeAudioData(await r.arrayBuffer());
+            break;
+          } catch {
+            /* no file for this one: the built-in sound is used */
+          }
         }
-      }
-    }
+      }),
+    );
   })();
   return samplesLoading;
 }
@@ -99,7 +102,7 @@ const clips: Record<string, HTMLAudioElement> = {};
 function playClipElement(name: string): boolean {
   if (!enabled || typeof Audio === 'undefined') return false;
   try {
-    const el = (clips[name] ??= new Audio(`/sfx/${name}.wav`));
+    const el = (clips[name] ??= new Audio(`/sfx/${name}.mp3`));
     el.currentTime = 0;
     void el.play().catch(() => {});
     return true;
@@ -232,7 +235,9 @@ const clip = (name: string, synth: () => void) => () => {
 };
 
 export const sfx = {
-  move: () => tone(520, 0.12, 'triangle', 0.05),
+  move: () => {
+    if (!playClip('peg')) tone(520, 0.12, 'triangle', 0.05);
+  },
   yourTurn: clip('turn', () => {
     tone(660, 0.1, 'sine', 0.07);
     tone(880, 0.16, 'sine', 0.07, 0.12);

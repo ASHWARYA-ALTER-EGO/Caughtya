@@ -376,6 +376,7 @@ function Wardrobe({ onWear }: { onWear: (w: Record<string, string>) => void }) {
   const worn = account.loadout as unknown as Record<string, string>;
   return (
     <div className="space-y-4">
+      <OwnerAccess />
       {KINDS.map(({ kind, label }) => {
         const items = UNLOCKS.filter((u) => u.kind === kind);
         if (!items.length) return null;
@@ -604,6 +605,37 @@ function Record() {
       </dl>
       <p className="mt-3 text-xs font-semibold text-slate">Playing with real people is worth more than playing with bots, and finishing a game is worth most of it. Winning is a small bonus, not the whole thing.</p>
     </div>
+  );
+}
+
+/** The owner's id and code. Only does anything if the server has OWNER_ID and OWNER_PASSCODE set. */
+function OwnerAccess() {
+  const { token, account, refresh } = useAccount();
+  const [id, setId] = useState('');
+  const [pass, setPass] = useState('');
+  const [msg, setMsg] = useState('');
+  if (!account) return null;
+  if (account.owner) return <p className="text-sm font-semibold">Owner access is on for this account: every map and item is open.</p>;
+  return (
+    <details className="card p-4">
+      <summary className="cursor-pointer font-bold">Have an access code?</summary>
+      <form
+        className="mt-3 grid gap-2"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const r = await fetch('/api/owner/claim', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ id, passcode: pass }) }).catch(() => null);
+          const j = (await r?.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+          setMsg(j?.ok ? 'Access unlocked.' : j?.error ?? 'That did not work');
+          if (j?.ok) await refresh();
+          setPass('');
+        }}
+      >
+        <input className="input" autoComplete="off" placeholder="Id" value={id} onChange={(e) => setId(e.target.value)} aria-label="Access id" />
+        <input className="input" type="password" autoComplete="off" placeholder="Passcode" value={pass} onChange={(e) => setPass(e.target.value)} aria-label="Passcode" />
+        <button className="btn btn-primary" type="submit" disabled={!id || !pass}>Unlock</button>
+        {msg && <p role="status" className="text-sm">{msg}</p>}
+      </form>
+    </details>
   );
 }
 

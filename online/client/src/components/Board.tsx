@@ -858,7 +858,7 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
 
   return (
     <div ref={stageRef} className={`map-stage relative overflow-hidden ${className}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} role="application" aria-label="Caughtya board">
-      <div ref={layerRef} className="map-layer" style={{ width: W, height: H }}>
+      <div ref={layerRef} className={`map-layer ${board.data.night ? 'is-night' : ''}`} style={{ width: W, height: H }}>
         <img src={night ? IMG_NIGHT : IMG_DAY} width={W} height={H} alt="" draggable={false} decoding="async" />
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
           {!PRINTED && <RouteLayer illumination={disp.illumination} visible={disp.transports} subdued={subdued} easy={easy} lite />}

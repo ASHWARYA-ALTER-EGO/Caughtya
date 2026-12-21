@@ -340,3 +340,11 @@ html[data-theme='brutal'] .err-page { background:#f6f1e3; color:#0a110f; } html[
 .hp-map small { display:block; min-height:2.6em; line-height:1.3; }
 .hp-map.is-on { border-color:#f2c230; background:#f2c2301a; } .hp-map.is-on b { color:#f2c230; }
 html[data-theme='brutal'] .hp-map { background:#fff; color:#0a110f; border-color:#0a110f55; } html[data-theme='brutal'] .hp-map.is-on { background:#fff1b0; border-color:#0a110f; } html[data-theme='brutal'] .hp-map.is-on b { color:#0a110f; }
+
+/* ---------- Night maps: the artwork is already lit, this brings the glow forward ---------- */
+.map-layer.is-night > img { filter: saturate(1.22) contrast(1.07) brightness(1.06); }
+.map-layer.is-night::after { content:''; position:absolute; inset:0; pointer-events:none; mix-blend-mode:screen;
+  background: radial-gradient(60% 45% at 22% 28%, rgba(255,196,92,.16), transparent 70%), radial-gradient(55% 45% at 78% 70%, rgba(94,170,255,.16), transparent 70%), radial-gradient(40% 35% at 55% 45%, rgba(255,120,200,.09), transparent 70%); }
+.map-layer.is-night > svg { filter: drop-shadow(0 0 5px rgba(255,214,102,.5)) drop-shadow(0 0 14px rgba(255,170,60,.28)); }
+.hp-map.is-night img { box-shadow: 0 0 22px rgba(255,200,90,.28); }
+.hp-map.is-night b::before { content:'☾ '; color:#f2c230; }

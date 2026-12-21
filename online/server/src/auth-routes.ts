@@ -9,6 +9,7 @@ import type { Express, Request, Response } from 'express';
 import express from 'express';
 import type { Accounts, Account } from './accounts.js';
 import { IpLimiter, WindowLimiter, clientIp } from './security.js';
+import { createHash, timingSafeEqual } from 'node:crypto';
 
 /** Counts wrong guesses against one username and locks it for a while. Stops slow guessing from many addresses. */
 class Lockout {
@@ -76,6 +77,27 @@ export function mountAuth(app: Express, accounts: Accounts, apiLimit: IpLimiter)
   };
 
   const me = (a: Account) => ({ ok: true as const, account: accounts.public(a) });
+
+  // ---------------------------------------------------------------- owner access
+  // The owner's id and code live only in the server's environment (OWNER_ID, OWNER_PASSCODE), never in the code.
+  // A signed-in account that gives them both is marked as the owner and has everything open. Five tries an hour per address.
+  const ownerLimit = new WindowLimiter(5, 3_600_000);
+  const digest = (s: string) => createHash('sha256').update(s.normalize('NFKC')).digest();
+  app.post('/api/owner/claim', body, (req, res) => {
+    const who = needAuth(req, res);
+    if (!who) return;
+    const id = process.env.OWNER_ID;
+    const code = process.env.OWNER_PASSCODE;
+    if (!id || !code || code.length < 6) return res.status(404).end();
+    if (!ownerLimit.take(ip(req))) return res.status(429).json({ ok: false, error: 'Too many tries. Wait an hour.' });
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const okId = timingSafeEqual(digest(String(b.id ?? '').trim().toLowerCase()), digest(id.trim().toLowerCase()));
+    const okCode = timingSafeEqual(digest(String(b.passcode ?? '')), digest(code));
+    if (!(okId && okCode)) return res.status(403).json({ ok: false, error: 'That id and passcode do not match' });
+    who.account.owner = true;
+    accounts.save();
+    res.json({ ok: true, account: accounts.public(who.account) });
+  });
 
   // ---------------------------------------------------------------- the telephone box secret
   app.post('/api/secret/booth', body, (req, res) => {

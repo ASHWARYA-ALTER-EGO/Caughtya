@@ -511,7 +511,7 @@ function LiveBoard({ view, isHost, act }: { view: ClientView; isHost: boolean; a
         }, 7000);
       } else if (e.type === 'mrx_moved' && !e.revealed) sfx.hidden();
       else if (e.type === 'timer_grace') fun.warn();
-      else if (e.type === 'paused') fun.bloop();
+      else if (e.type === 'paused') fun.pause();
       else if (e.type === 'resumed') fun.magic();
       else if (e.type === 'detective_moved' || e.type === 'mrx_moved') playTransport(e.ticket);
     }

@@ -67,7 +67,7 @@ describe('new maps online', () => {
     await new Promise<void>((r) => guest.once('connect', () => r()));
     const locked = await call<Reply>(guest, 'online:create', { roomName: 'L', name: 'Guesty', isPublic: false, mapId: 'classic' });
     expect(locked.ok).toBe(false);
-    expect(String(locked.error)).toMatch(/3 real games/);
+    expect(String(locked.error)).toMatch(/locked/);
     for (const mapId of ['highcombe', 'saltcove', 'twinrivers']) {
       const h = connect(url, { transports: ['websocket'], forceNew: true, reconnection: false });
       await new Promise<void>((r) => h.once('connect', () => r()));
@@ -81,6 +81,15 @@ describe('new maps online', () => {
       h.close();
     }
     guest.close();
+  });
+
+  it('night maps are locked for guests, and the owner route stays hidden without server settings', async () => {
+    const g = connect(url, { transports: ['websocket'], forceNew: true, reconnection: false });
+    await new Promise<void>((r) => g.once('connect', () => r()));
+    const r = await call<Reply>(g, 'online:create', { roomName: 'N', name: 'Guesty', isPublic: false, mapId: 'saltcove-night' });
+    expect(r.ok).toBe(false);
+    g.close();
+    expect((await fetch(`${url}/api/owner/claim`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status).toBe(401);
   });
 
   it('a map the server does not know is refused', async () => {

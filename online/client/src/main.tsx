@@ -62,7 +62,7 @@ void boot();
 (function preloadMap() {
   try {
     const m = localStorage.getItem('sy.map');
-    const src = m === 'classic' ? '/board.webp' : `/board-${m && /^[a-z]+$/.test(m) ? m : 'illustrated'}.webp`;
+    const src = m === 'classic' ? '/board.webp' : `/board-${m && /^[a-z-]+$/.test(m) ? m : 'illustrated'}.webp`;
     const im = new Image();
     im.src = src;
     void im.decode?.().catch(() => {});

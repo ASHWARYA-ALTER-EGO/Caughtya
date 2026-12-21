@@ -220,8 +220,8 @@ export function HostControls({ view, meId, part = 'all' }: { view: ClientView; m
         <div className="eyebrow mb-1">Map</div>
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Map">
           {MAP_OPTIONS.map((m) => (
-            <button key={m.id} role="radio" aria-checked={room.mapId === m.id} className={`btn !px-2 text-sm ${room.mapId === m.id ? 'btn-primary' : 'btn-outline'}`} title={mapLock(m.id, account?.deeds) ?? m.hint} aria-disabled={!!mapLock(m.id, account?.deeds)} onClick={() => act({ type: 'setMap', mapId: m.id })}>
-              {m.label}{mapLock(m.id, account?.deeds) ? ' (locked)' : ''}
+            <button key={m.id} role="radio" aria-checked={room.mapId === m.id} className={`btn !px-2 text-sm ${room.mapId === m.id ? 'btn-primary' : 'btn-outline'}`} title={mapLock(m.id, account) ?? m.hint} aria-disabled={!!mapLock(m.id, account)} onClick={() => act({ type: 'setMap', mapId: m.id })}>
+              {m.label}{mapLock(m.id, account) ? ' (locked)' : ''}
             </button>
           ))}
         </div>

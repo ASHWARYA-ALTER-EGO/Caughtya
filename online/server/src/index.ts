@@ -5,7 +5,7 @@ import { networkInterfaces } from 'node:os';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { Server, type Socket } from 'socket.io';
-import { MAP_UNLOCK, REACTIONS, ROOM_CODE_LENGTH, TAUNTS, type ChatMessage, type ClientToServerEvents, type FxReaction, type Identity, type ReactionKind, type ServerToClientEvents, type TeamMark, TeamMessage } from '@sy/shared';
+import { isMapId, mapLockReason, REACTIONS, ROOM_CODE_LENGTH, TAUNTS, type ChatMessage, type ClientToServerEvents, type FxReaction, type Identity, type ReactionKind, type ServerToClientEvents, type TeamMark, TeamMessage } from '@sy/shared';
 import { Flags } from './flags.js';
 import { RoomManager, dataDirDefault, type Room } from './rooms.js';
 import { Usage } from './usage.js';
@@ -108,7 +108,8 @@ export function createApp(dataDir = dataDirDefault()) {
   // Old Smoke (the original board) is earned: three real games on an account, or the owner's switch for everyone.
   // The room manager always allows it; who may pick it is decided here, where the account is known.
   rooms.classicAllowed = () => true;
-  const earnedClassic = (a: { deeds: { realGames?: number } } | null | undefined) => flags.classicMap || (a?.deeds.realGames ?? 0) >= (MAP_UNLOCK.classic?.need ?? 3);
+  const canPick = (id: unknown, a: { deeds: Record<string, number | undefined>; achieved?: string[]; owner?: boolean } | null | undefined) =>
+    !isMapId(id) || mapLockReason(id, a ? { deeds: a.deeds, achieved: a.achieved, owner: a.owner } : null, flags.classicMap) === null;
   accounts.onSignup = () => usage.signup();
   // SY_LOADTEST=1 lifts the per-address limits so one test machine can pretend to be many players. Ignored in production.
   const L = process.env.SY_LOADTEST === '1' && process.env.NODE_ENV !== 'production' ? 1e6 : 1;
@@ -444,7 +445,7 @@ export function createApp(dataDir = dataDirDefault()) {
       'host:create',
       guarded(async (p: { roomName?: string; mapId?: unknown; rules?: unknown; seasonGames?: unknown }) => {
         if (!createLimit.take(socket.data.ip)) return fail('You have made a lot of rooms. Please wait a little before making another.');
-        if (p?.mapId === 'classic' && !flags.classicMap) return fail('Old Smoke opens after you finish 3 real games');
+        if (!canPick(p?.mapId, null)) return fail('That map is locked. Earn it first');
         const made = rooms.create(p?.roomName, p?.mapId, p?.rules, p?.seasonGames);
         if (!made.ok) return fail(made.error);
         usage.room();
@@ -463,7 +464,7 @@ export function createApp(dataDir = dataDirDefault()) {
         // Guests may open public games too: a player card is offered after a game, never demanded before one.
         const isPublic = p?.isPublic === true;
         if (isPublic && !(await verifyCaptcha(p?.captcha, ip))) return fail('Please complete the check to make a public room.');
-        if (p?.mapId === 'classic' && !earnedClassic(accounts.session((p as { accountToken?: string }).accountToken))) return fail('Old Smoke opens after you finish 3 real games. Sign in to the account that earned it');
+        if (!canPick(p?.mapId, accounts.session((p as { accountToken?: string }).accountToken))) return fail('That map is locked. Earn it first, and sign in to the account that did');
         const made = rooms.createOnline(p?.roomName, p?.name, p?.avatar, p?.color, p?.mapId, p?.rules, isPublic);
         if (!made.ok) return fail(made.error);
         usage.room();
@@ -588,9 +589,9 @@ export function createApp(dataDir = dataDirDefault()) {
         if (!room || !isHost) return fail('Only the host can do that');
         if (!action || typeof action !== 'object' || typeof (action as { type?: unknown }).type !== 'string') return fail('Bad action');
         const kicked = action.type === 'kick' ? room.players.get(String(action.playerId)) : undefined;
-        if (action.type === 'setMap' && action.mapId === 'classic') {
+        if (action.type === 'setMap') {
           const acct = ident?.kind === 'player' ? room.players.get(ident.playerId)?.accountId : undefined;
-          if (!earnedClassic(acct ? accounts.get(acct) : null)) return fail('Old Smoke opens after you finish 3 real games');
+          if (!canPick(action.mapId, acct ? accounts.get(acct) : null)) return fail('That map is locked. Earn it first');
         }
         const res = rooms.hostAction(room, action);
         if (res.ok) {

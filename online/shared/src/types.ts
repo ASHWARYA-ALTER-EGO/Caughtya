@@ -32,6 +32,8 @@ export interface BoardData {
   image?: string;
   /** Dimmed version of the artwork for the dark theme. */
   nightImage?: string;
+  /** The artwork is a night scene with its own lights; the client adds the glow treatment. */
+  night?: boolean;
   /** The artwork already shows the routes, station discs and numbers, so the game only draws highlights and pins on top. */
   printed?: boolean;
   stations: BoardStation[];
