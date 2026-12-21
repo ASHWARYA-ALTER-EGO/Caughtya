@@ -1,6 +1,6 @@
 import { BusyIndicator } from './components/BusyIndicator';
 import { SiteNav } from './components/SiteNav';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { ComfortButton } from './components/Comfort';
 import { GameContext, useGameProvider } from './socket';
 import { lazy, Suspense, useEffect } from 'react';
@@ -9,6 +9,7 @@ import { installGlobalSfx } from './lib/fun';
 import Landing from './pages/Landing';
 import { PrivacyNotice, Welcome } from './components/Notice';
 import { AccountProvider } from './lib/account';
+import { CrashGuard, ErrorScreen, NotFound } from './pages/ErrorPage';
 const Privacy = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Privacy })));
 const Terms = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Terms })));
 const Safety = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Safety })));
@@ -47,6 +48,7 @@ export default function App() {
       <Toasts toasts={game.toasts} />
       <PrivacyNotice />
       <Welcome />
+      <CrashGuard>
       <Suspense fallback={<div className="page-spin"><span className="busy-ring" aria-label="Loading" /></div>}>
       <Routes>
         <Route path="/" element={<Landing />} />
@@ -64,11 +66,13 @@ export default function App() {
         <Route path="/about" element={<About />} />
         <Route path="/crew" element={<Crew />} />
         <Route path="/watch/:code" element={<TV spectator />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="/oops" element={<ErrorScreen code="Error" title="Something went wrong" text="The game hit a problem drawing this screen. Your seat in a room is kept, so reloading usually puts you back." onRetry={() => window.location.assign('/')} />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
       <SiteNav />
       <BusyIndicator />
       </Suspense>
+      </CrashGuard>
       </AccountProvider>
     </GameContext.Provider>
   );

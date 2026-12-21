@@ -280,6 +280,8 @@ export function createApp(dataDir = dataDirDefault()) {
       const proto = String(req.headers['x-forwarded-proto'] ?? req.protocol ?? 'https').split(',')[0];
       const base = own ?? (/^[a-z0-9.-]+(:\d+)?$/i.test(host) && /^https?$/.test(proto) ? `${proto}://${host}` : '');
       res.setHeader('Cache-Control', 'no-cache');
+      // The page itself draws the "wrong turn" screen, but the status tells browsers and search engines the address is not real.
+      if (!/^\/($|host\/?$|quick\/?$|join(\/|$)|play\/?$|learn\/?$|account\/?$|admin\/?$|about\/?$|crew\/?$|watch\/|privacy\/?$|terms\/?$|safety\/?$|support\/?$|oops\/?$)/.test(req.path)) res.status(404);
       res.type('html').send(fillShareTags(indexHtml, req.path).replaceAll('__BASE__', base));
     });
   } else {

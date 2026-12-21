@@ -128,6 +128,19 @@ export default function Host() {
           </div>
         </section>
 
+        <section className="hp-card mt-3" aria-label="Map">
+          <div className="hp-label">Map</div>
+          <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Map">
+            {MAP_OPTIONS.map((m) => (
+              <button key={m.id} type="button" role="radio" aria-checked={mapId === m.id} className={`hp-map ${mapId === m.id ? 'is-on' : ''}`} onClick={() => { haptic('select'); setMapId(m.id); }}>
+                <img src={`/pop/prev-${m.id}.png`} alt="" loading="lazy" draggable={false} />
+                <b>{m.label}</b>
+                <small>{m.id === 'rivercity' ? 'A fictional city with a river' : m.id === 'illustrated' ? 'Illustrated London' : 'Original London'}</small>
+              </button>
+            ))}
+          </div>
+        </section>
+
         <section className="hp-card mt-3" aria-label="Who can join">
           <div className="hp-label">Who can join</div>
           <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Who can join">
@@ -180,14 +193,6 @@ export default function Host() {
               <div className="mt-1 grid grid-cols-4 gap-2" role="radiogroup" aria-label="Seconds per move">
                 {TURN_PRESETS.map((s) => (
                   <button key={s} role="radio" aria-checked={seconds === s} className={`btn !px-1 ${seconds === s ? 'btn-primary' : 'btn-outline'}`} onClick={() => setSeconds(s)}>{s}s</button>
-                ))}
-              </div>
-            </div>
-            <div>
-              <div className="hp-label">Map</div>
-              <div className="mt-1 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Map">
-                {MAP_OPTIONS.map((m) => (
-                  <button key={m.id} role="radio" aria-checked={mapId === m.id} className={`btn !px-2 text-sm ${mapId === m.id ? 'btn-primary' : 'btn-outline'}`} onClick={() => setMapId(m.id)}>{m.label}</button>
                 ))}
               </div>
             </div>
