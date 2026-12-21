@@ -75,6 +75,57 @@ export function EmptySeat() {
   return (
     <main className="es-page">
       <div className="es-wrap">
+        <svg className="es-art" viewBox="0 0 320 230" aria-hidden>
+          <defs>
+            <linearGradient id="es-beam" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#f2c230" stopOpacity=".34" />
+              <stop offset="1" stopColor="#f2c230" stopOpacity=".02" />
+            </linearGradient>
+            <linearGradient id="es-wood" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#a8742f" />
+              <stop offset=".5" stopColor="#d2a257" />
+              <stop offset="1" stopColor="#8d5f26" />
+            </linearGradient>
+            <linearGradient id="es-cush" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#f6cf4a" />
+              <stop offset="1" stopColor="#d9a514" />
+            </linearGradient>
+            <linearGradient id="es-felt" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#2a3a33" />
+              <stop offset="1" stopColor="#101a16" />
+            </linearGradient>
+          </defs>
+          <polygon points="150,0 170,0 262,205 58,205" fill="url(#es-beam)" />
+          <ellipse cx="160" cy="205" rx="104" ry="12" fill="#f2c230" opacity=".16" />
+          <ellipse cx="160" cy="206" rx="70" ry="7" fill="#000" opacity=".4" />
+          {/* back legs and uprights */}
+          <rect x="104" y="64" width="9" height="142" rx="4.5" fill="url(#es-wood)" />
+          <rect x="207" y="64" width="9" height="142" rx="4.5" fill="url(#es-wood)" />
+          {/* curved top rail and slats */}
+          <path d="M100 70 Q160 38 220 70 L220 82 Q160 52 100 82 Z" fill="url(#es-wood)" />
+          <rect x="128" y="64" width="6" height="64" rx="3" fill="#b98439" />
+          <rect x="157" y="58" width="6" height="70" rx="3" fill="#b98439" />
+          <rect x="186" y="64" width="6" height="64" rx="3" fill="#b98439" />
+          {/* seat, front legs */}
+          <rect x="116" y="158" width="9" height="48" rx="4.5" fill="url(#es-wood)" />
+          <rect x="195" y="158" width="9" height="48" rx="4.5" fill="url(#es-wood)" />
+          <rect x="96" y="128" width="128" height="14" rx="5" fill="#8d5f26" />
+          <rect x="92" y="114" width="136" height="22" rx="10" fill="url(#es-cush)" />
+          <path d="M104 120 Q160 112 216 120" stroke="#fff" strokeOpacity=".35" strokeWidth="2" fill="none" strokeLinecap="round" />
+          {/* the hat waiting on the seat */}
+          <g className="es-hat">
+            <ellipse cx="160" cy="112" rx="50" ry="9" fill="url(#es-felt)" stroke="#eee9d7" strokeOpacity=".5" strokeWidth="1.5" />
+            <path d="M128 110 C126 78 142 70 160 72 C178 70 194 78 192 110 Z" fill="url(#es-felt)" stroke="#eee9d7" strokeOpacity=".5" strokeWidth="1.5" />
+            <path d="M146 74 Q160 84 174 74" stroke="#000" strokeOpacity=".5" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+            <path d="M128 105 Q160 114 192 105 L192 98 Q160 107 128 98 Z" fill="#f2c230" />
+          </g>
+          {/* a magnifying glass leaning on the chair */}
+          <g className="es-lens" transform="translate(236 150) rotate(18)">
+            <circle cx="0" cy="0" r="17" fill="#9ad6e422" stroke="#eee9d7" strokeWidth="4" />
+            <path d="M-8 -6 Q-3 -11 3 -9" stroke="#fff" strokeOpacity=".7" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+            <rect x="-3.5" y="17" width="7" height="34" rx="3.5" fill="url(#es-wood)" />
+          </g>
+        </svg>
         <p className="es-eyebrow">Seat 00</p>
         <h1 className="es-title">No seat at the table</h1>
         <p className="es-text">Somebody has to deal you in. Type the room code they sent you.</p>

@@ -431,3 +431,8 @@ html[data-theme='brutal'] .ov.is-win, html[data-theme='brutal'] .ov.is-loss { ba
 .es-alt { margin-top:26px; font-size:14px; color:#8ea296; } .es-alt a { color:#eee9d7; text-decoration:underline; text-underline-offset:3px; }
 html[data-theme='brutal'] .es-page { background:#f6f1e3; color:#0a110f; } html[data-theme='brutal'] .es-text { color:#2d3833; } html[data-theme='brutal'] .es-alt, html[data-theme='brutal'] .es-eyebrow { color:#4a554e; } html[data-theme='brutal'] .es-alt a { color:#0a110f; }
 @media (prefers-reduced-motion:reduce) { .es-ticket { transform:none; } }
+
+.es-art { display:block; width:min(78%,250px); height:auto; margin:0 0 6px -6px; overflow:visible; }
+.es-hat { animation:es-hat 5s ease-in-out infinite; transform-origin:160px 110px; transform-box:view-box; }
+@keyframes es-hat { 0%,100% { transform:translateY(0) rotate(0); } 50% { transform:translateY(-3px) rotate(-1.2deg); } }
+@media (prefers-reduced-motion:reduce) { .es-hat { animation:none; } }
