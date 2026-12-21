@@ -6,7 +6,7 @@ export function SupportButton() {
   const { supportUrl } = useSiteInfo();
   const inner = (
     <>
-      <span aria-hidden className="sb-cup">☕</span> Buy me a coffee <span aria-hidden className="sb-heart">♥</span>
+      Buy me a coffee
     </>
   );
   const about = (
@@ -19,14 +19,12 @@ export function SupportButton() {
     <a className="support-btn" href={supportUrl} target="_blank" rel="noopener noreferrer">
       {inner}
     </a>
-    {about}
     </>
   ) : (
     <>
     <Link className="support-btn" to="/support">
       {inner}
     </Link>
-    {about}
     </>
   );
 }

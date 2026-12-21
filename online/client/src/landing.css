@@ -230,3 +230,24 @@ html[data-theme='brutal'] .lp-vid-sound { border:3px solid #0a110f; border-radiu
 .lp-vid iframe { pointer-events:none; }
 .lp-vid-mute { position:absolute; right:12px; bottom:12px; z-index:3; display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:#000b; color:#fff; border:1px solid #ffffff33; }
 .lp-vid-mute:active { transform:scale(.94); }
+
+/* Home page, lower half: one calm list, one reward band, one quiet thank-you. */
+.lp-rewards { gap:18px; margin-top:28px; padding:24px 0 4px; border:0; border-top:1px solid #ffffff1f; border-radius:0; background:none; }
+.lp-rw-copy h2 { font-size:1.35rem; font-weight:700; margin:0 0 6px; }
+.lp-rw-copy p { font-size:15px; line-height:1.5; font-weight:500; opacity:.75; max-width:38ch; }
+.lp-rw-shelf { display:flex; flex-wrap:nowrap; gap:0; padding-left:10px; }
+.lp-rw-shelf > span { animation:none; margin-left:-10px; border-radius:50%; background:#0b2218; box-shadow:0 0 0 3px #0b2218; }
+.lp-more { gap:0; margin-top:24px; border:1px solid #ffffff1f; border-radius:16px; overflow:hidden; background:#ffffff08; }
+.lp-more .lp-row { min-height:64px; padding:0 16px; border:0; border-radius:0; background:none; gap:14px; }
+.lp-more .lp-row + .lp-row { border-top:1px solid #ffffff14; }
+.lp-more .lp-row:hover { background:#ffffff0d; transform:none; }
+.lp-more .lp-row > :first-child { flex:none; opacity:.85; }
+.lp-more .lp-row span { flex:1; gap:2px; font-weight:400; opacity:1; }
+.lp-more .lp-row span b { font-size:16px; font-weight:600; }
+.lp-more .lp-row span small { font-size:13px; opacity:.65; }
+.lp-more .lp-row::after { content:'\203A'; flex:none; font-size:24px; line-height:1; opacity:.4; }
+.lp-thanks { margin:40px auto 14px; max-width:30ch; text-align:center; font-size:14px; font-weight:500; line-height:1.5; opacity:.7; }
+.lp-thanks + .support-btn { display:flex; width:max-content; min-width:0; margin:0 auto; padding:12px 22px; border-radius:999px; font-size:15px; font-weight:700; box-shadow:none; }
+.lp-foot { padding:28px 0 32px; }
+@media (min-width: 720px) { .lp-more { grid-template-columns:none; } }
+@media (prefers-reduced-motion:no-preference) { .lp-more > * { animation:none; } }

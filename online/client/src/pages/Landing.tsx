@@ -197,16 +197,16 @@ export default function Landing() {
         <section className="lp-more">
           <Link to="/quick" className="lp-row">
             <Icon name="users" size={22} />
-            <span><b>Play now</b>Join a public game</span>
+            <span><b>Play now</b><small>Join a public game</small></span>
           </Link>
           <Link to="/learn" className="lp-row">
             <Icon name="detective" size={22} />
-            <span><b>Learn</b>Practise against the computer</span>
+            <span><b>Learn</b><small>Practise against the computer</small></span>
           </Link>
           <PlayerCardLink />
         </section>
 
-        <b className="lp-thanks">Thanks for playing Caughtya</b>
+        <p className="lp-thanks">Caughtya is free to play. If it made your night, you can say thanks.</p>
         <SupportButton />
 
         <footer className="lp-foot">
@@ -250,11 +250,12 @@ function PlayerCardLink() {
           <FrameRing frame={account.loadout.frame} size={30}>
             <HatMark hat={account.loadout.hat} size={18} />
           </FrameRing>
-          {account.display} · Level {levelFromXp(account.xp)}
+          <span><b>{account.display}</b><small>Level {levelFromXp(account.xp)} · your player card</small></span>
         </>
       ) : (
         <>
-          <Icon name="hat" size={24} /> Make a player card: levels, unlocks and public rooms
+          <Icon name="hat" size={22} />
+          <span><b>Make a player card</b><small>Levels, unlocks and public rooms</small></span>
         </>
       )}
     </Link>
