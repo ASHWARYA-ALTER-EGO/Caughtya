@@ -1,5 +1,5 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Component, useState, type ErrorInfo, type FormEvent, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 
 /** A dead-end route: the game's own way of saying a page is missing or something broke. */
 function DeadEnd() {
@@ -64,32 +64,41 @@ export class CrashGuard extends Component<{ children: ReactNode }, { failed: boo
   }
 }
 
-/** Shown at /play when nobody is seated: an empty chair, a waiting hat, and three clear ways in. */
+/** Shown at /play when nobody is seated: the way in is a ticket stub you fill with a room code. */
 export function EmptySeat() {
+  const nav = useNavigate();
+  const [code, setCode] = useState('');
+  const go = (e: FormEvent) => {
+    e.preventDefault();
+    if (code.length >= 4) nav(`/join/${code}`);
+  };
   return (
-    <main className="err-page">
-      <div className="err-card es-card">
-        <svg className="es-art" viewBox="0 0 320 190" aria-hidden>
-          <ellipse cx="160" cy="170" rx="110" ry="10" fill="#000" opacity=".35" />
-          <rect x="98" y="104" width="124" height="14" rx="7" fill="#f2c230" />
-          <rect x="106" y="116" width="10" height="50" rx="4" fill="#d4b36f" />
-          <rect x="204" y="116" width="10" height="50" rx="4" fill="#d4b36f" />
-          <path d="M108 104 C108 60 118 40 160 40 C202 40 212 60 212 104" fill="none" stroke="#f2c230" strokeWidth="10" strokeLinecap="round" />
-          <g className="es-hat">
-            <ellipse cx="160" cy="22" rx="46" ry="8" fill="#0a110f" stroke="#eee9d7" strokeWidth="3" />
-            <path d="M132 20 C134 -6 186 -6 188 20 Z" fill="#0a110f" stroke="#eee9d7" strokeWidth="3" />
-            <rect x="133" y="12" width="54" height="7" fill="#f2c230" />
-          </g>
-          <g className="es-q" fill="#eee9d7"><text x="148" y="92" fontSize="40" fontWeight="800" fontFamily="Barlow Condensed, sans-serif">?</text></g>
-        </svg>
-        <p className="err-code">No seat yet</p>
-        <h1 className="display">This chair is empty</h1>
-        <p className="err-text">Join a friend with their room code, or open your own table and send them the link.</p>
-        <div className="err-actions es-actions">
-          <Link to="/join" className="pop-cta yellow">Join with a code</Link>
-          <Link to="/host" className="btn btn-outline">Start a game</Link>
-          <Link to="/learn" className="btn btn-outline">Learn on your own</Link>
-        </div>
+    <main className="es-page">
+      <div className="es-wrap">
+        <p className="es-eyebrow">Seat 00</p>
+        <h1 className="es-title">No seat at the table</h1>
+        <p className="es-text">Somebody has to deal you in. Type the room code they sent you.</p>
+        <form className="es-ticket" onSubmit={go}>
+          <span className="es-tape" aria-hidden />
+          <label htmlFor="es-code" className="es-label">Room code</label>
+          <input
+            id="es-code"
+            className="es-input"
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
+            placeholder="K7M2QX"
+            inputMode="text"
+            autoCapitalize="characters"
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={6}
+          />
+          <div className="es-perf" aria-hidden />
+          <button type="submit" className="es-go" disabled={code.length < 4}>Take the seat</button>
+        </form>
+        <p className="es-alt">
+          No code? <Link to="/host">Open your own table</Link> or <Link to="/learn">practise alone</Link>.
+        </p>
       </div>
     </main>
   );
