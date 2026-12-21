@@ -94,8 +94,12 @@ let lastAt = 0;
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints ?? 0) > 1);
 
 /** Plays a haptic pattern. Safe to call anywhere; does nothing where it is unsupported or switched off. */
+let lastKind: Haptic | null = null;
 export function haptic(kind: Haptic) {
   if (!hapticsEnabled()) return;
+  // Two parts of the screen announcing the same thing at once (your turn, a move sent) should buzz once, not restart the motor.
+  if (kind === lastKind && Date.now() - lastAt < 120 && kind !== 'tick' && kind !== 'step') return;
+  lastKind = kind;
   lastAt = Date.now();
   // A little stronger than the raw pattern, so it is felt through a phone case.
   const pattern = PATTERNS[kind].map((n, i) => (i % 2 === 0 ? Math.round(n * 1.5) + 4 : n));
