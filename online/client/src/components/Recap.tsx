@@ -128,7 +128,7 @@ export function Recap({ game, players, records, roomName, code, meId, compact = 
             <Icon name="skip" size={18} />
           </button>
           <input type="range" min={0} max={last} value={i} onChange={(e) => { setPlaying(false); setI(Number(e.target.value)); }} className="mx-1 h-1.5 min-w-0 flex-1 accent-[#ecd299]" aria-label="Replay position" />
-          <button className="chip !px-2 text-xs" onClick={() => setSpeed((s) => (s >= 4 ? 1 : s * 2))} aria-label="Replay speed">
+          <button className="chip !px-2 text-xs" onClick={() => setSpeed((s) => (s >= 4 ? 1 : s * 2))} aria-label={`${speed}x, change replay speed`}>
             {speed}x
           </button>
           <button className="chip !px-2 text-xs" aria-pressed={follow} onClick={() => setFollow((f) => !f)}>

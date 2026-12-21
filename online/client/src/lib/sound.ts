@@ -71,7 +71,7 @@ export function audioReady(): boolean {
   return !!ctx && ctx.state === 'running';
 }
 
-const CLIP_NAMES = ['bell', 'blip', 'bus', 'caught', 'click1', 'click2', 'click3', 'click4', 'confirm', 'error', 'fanfare', 'ferry', 'hidden', 'hover', 'join', 'lock', 'lose', 'magic', 'pause', 'peg', 'react-cheer', 'react-clap', 'react-gasp', 'react-gotcha', 'react-laugh', 'react-nice', 'react-oops', 'react-taunt', 'reel', 'reveal', 'role', 'select', 'taxi', 'tick', 'tock', 'toggle-off', 'toggle-on', 'turn', 'underground', 'warn', 'whoosh', 'win', 'zoom'];
+const CLIP_NAMES = ['bell', 'blip', 'bus', 'caught', 'click1', 'click2', 'click3', 'click4', 'confirm', 'error', 'fanfare', 'ferry', 'hidden', 'hover', 'join', 'lock', 'lose', 'magic', 'pause', 'peg', 'react-cheer', 'react-clap', 'react-gasp', 'react-gotcha', 'react-laugh', 'react-nice', 'react-oops', 'react-taunt', 'reel', 'reveal', 'role', 'select', 'taxi', 'tick', 'tock', 'toggle-off', 'toggle-on', 'turn', 'underground', 'warn', 'whoosh', 'win'];
 // --- recorded sounds live in client/public/sfx; replace any of them with your own file of the same name
 const samples: Partial<Record<string, AudioBuffer>> = {};
 let samplesLoading: Promise<void> | null = null;

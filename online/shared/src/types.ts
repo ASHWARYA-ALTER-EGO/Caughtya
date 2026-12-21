@@ -34,6 +34,8 @@ export interface BoardData {
   nightImage?: string;
   /** The artwork is a night scene with its own lights; the client adds the glow treatment. */
   night?: boolean;
+  /** What a ticket is called on this map, where it differs (a cable car instead of the underground). */
+  labels?: Partial<Record<string, string>>;
   /** The artwork already shows the routes, station discs and numbers, so the game only draws highlights and pins on top. */
   printed?: boolean;
   stations: BoardStation[];

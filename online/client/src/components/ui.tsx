@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import type { Ticket, TicketSet } from '@sy/shared';
+import { board, type Ticket, type TicketSet } from '@sy/shared';
 import { TICKET_ICON, TICKET_LABEL } from '../lib/format';
 import type { Toast } from '../socket';
 import { Stamp, TICKET_SHORT } from './Stamp';
@@ -51,7 +51,7 @@ export function TicketCard({ ticket, count, selected, disabled, onClick, compact
         <Stamp kind={ticket} size={compact ? 34 : 44} />
         <span className={`absolute -right-2 -top-2 flex min-w-[1.5rem] items-center justify-center rounded-full border-2 border-[var(--color-night,#07160f)] bg-[var(--lc-gold,#f2c230)] px-1 font-mono font-extrabold leading-none text-[#1a1407] ${compact ? 'h-6 text-xs' : 'h-7 text-sm'}`}>{count}</span>
       </span>
-      <span className="mt-2 block text-center text-xs font-semibold uppercase tracking-wide">{TICKET_SHORT[ticket] ?? TICKET_LABEL[ticket]}</span>
+      <span className="mt-2 block text-center text-xs font-semibold uppercase tracking-wide">{board.data.labels?.[ticket] ?? TICKET_SHORT[ticket] ?? TICKET_LABEL[ticket]}</span>
     </>
   );
   const cls = `ticket ticket-${ticket} flex w-full min-w-0 flex-col items-center justify-center text-center ${compact ? 'min-h-[84px] px-1 py-2' : 'min-h-[104px] p-3'} ${disabled || count === 0 ? 'opacity-45' : ''}`;
@@ -100,7 +100,7 @@ export function Stat({ label, value }: { label: string; value: ReactNode }) {
 }
 
 export function ConnectionDot({ on }: { on: boolean }) {
-  return <span className={`inline-block h-2 w-2 rounded-full ${on ? 'bg-ferry' : 'bg-bus'}`} aria-label={on ? 'connected' : 'disconnected'} />;
+  return <span role="img" className={`inline-block h-2 w-2 rounded-full ${on ? 'bg-ferry' : 'bg-bus'}`} aria-label={on ? 'connected' : 'disconnected'} />;
 }
 
 export function Spinner() {

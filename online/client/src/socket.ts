@@ -2,6 +2,7 @@ import { haptic } from './lib/haptics';
 import { io, type Socket } from 'socket.io-client';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { activeMap } from '@sy/shared';
+import { fun } from './lib/fun';
 import type { Ack, ChatMessage, ClientToServerEvents, ClientView, FxReaction, HostAction, ReactionKind, ServerToClientEvents, TeamMark, TeamMessage, Ticket } from '@sy/shared';
 import { setPlayerColors } from './lib/format';
 
@@ -355,7 +356,12 @@ export function useGameProvider(): GameContextValue {
       setSession,
       toasts,
       toast,
-      hostAction: (a) => emitAuthed('host:action', a),
+      hostAction: async (a) => {
+        const r = await emitAuthed('host:action', a);
+        // One typewriter strike when a lobby setting changes, so a change is heard as well as seen.
+        if (r.ok && ['setMap', 'updateRules', 'updateTimer', 'setSeason', 'setBotLevel', 'setPublic'].includes(a.type)) fun.blip();
+        return r;
+      },
       move: (version, to, ticket) => emitAuthed('player:move', { version, to, ticket }),
       doubleMove: (version) => emitAuthed('player:double', { version }),
       fx,

@@ -103,6 +103,9 @@ const H = board.data.height;
 const IMG_DAY = board.data.image ?? '/board.webp';
 const PRINTED = !!board.data.printed;
 const IMG_NIGHT = board.data.nightImage ?? (PRINTED ? board.data.image ?? '/board.webp' : '/board-night.webp');
+/** Phones start on a lighter copy of the map (a third of the download) and swap to the full one once it has loaded. */
+const SMALL_SCREEN = typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 820px)').matches;
+const lighter = (u: string) => u.replace(/\.webp$/, '-s.webp');
 const R = 30;
 const MIN_SCALE_FACTOR = 0.9;
 const MAX_SCALE = 3.2;
@@ -378,6 +381,21 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
   const [easyPref] = usePref('sy.easy');
   const easy = easyPref === 'on';
   const night = disp.nightMap && theme !== 'brutal';
+  const mapUrl = night ? IMG_NIGHT : IMG_DAY;
+  const [fullArt, setFullArt] = useState(!SMALL_SCREEN);
+  useEffect(() => {
+    if (fullArt) return;
+    let alive = true;
+    const t = window.setTimeout(() => {
+      const im = new Image();
+      im.src = mapUrl;
+      void im.decode().then(() => alive && setFullArt(true), () => alive && setFullArt(true));
+    }, 1200);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [fullArt, mapUrl]);
   const stageRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
   const zoomLabel = useRef<HTMLDivElement>(null);
@@ -853,7 +871,7 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
   return (
     <div ref={stageRef} className={`map-stage relative overflow-hidden ${className}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} role="application" aria-label="Caughtya board">
       <div ref={layerRef} className={`map-layer ${board.data.night ? 'is-night' : ''}`} style={{ width: W, height: H }}>
-        <img src={night ? IMG_NIGHT : IMG_DAY} width={W} height={H} alt="" draggable={false} decoding="async" />
+        <img src={fullArt ? mapUrl : lighter(mapUrl)} onError={() => setFullArt(true)} width={W} height={H} alt="" draggable={false} decoding="async" />
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
           {!PRINTED && <RouteLayer illumination={disp.illumination} visible={disp.transports} subdued={subdued} easy={easy} lite />}
           {trailPts.length > 1 && <path d={trailPts.map((p, i) => `${i ? 'L' : 'M'} ${p.x} ${p.y}`).join(' ')} fill="none" stroke="#eee9d7" strokeWidth={6} strokeDasharray="14 14" opacity={0.8} />}
@@ -892,8 +910,8 @@ export const Board = forwardRef<BoardHandle, BoardProps>(function Board(
       <div className="absolute right-2 top-2 flex flex-col gap-1.5" onPointerDown={(e) => e.stopPropagation()}>
         {!bare && <button className={btn} onClick={() => { haptic('zoom'); zoomCenter(1.45); }} aria-label="Zoom in" title="Zoom in"><Icon name="zoomIn" />{cap('Zoom in')}</button>}
         {!bare && <button className={btn} onClick={() => { haptic('zoom'); zoomCenter(1 / 1.45); }} aria-label="Zoom out" title="Zoom out"><Icon name="zoomOut" />{cap('Zoom out')}</button>}
-        {!bare && <button className={btn} onClick={() => { interacted.current = false; intent.current = null; fit(true); }} aria-label="Fit map to screen" title="Fit to screen"><Icon name="fit" />{cap('Whole map')}</button>}
-        {locateStation && <button className={btn} onClick={() => focus(locateStation, 1.0)} aria-label="Centre on my station" title="My station"><Icon name="locate" />{cap('Find me')}</button>}
+        {!bare && <button className={btn} onClick={() => { interacted.current = false; intent.current = null; fit(true); }} aria-label="Whole map: fit to screen" title="Fit to screen"><Icon name="fit" />{cap('Whole map')}</button>}
+        {locateStation && <button className={btn} onClick={() => focus(locateStation, 1.0)} aria-label="Find me: centre on my station" title="My station"><Icon name="locate" />{cap('Find me')}</button>}
         {extraControls}
       </div>
 

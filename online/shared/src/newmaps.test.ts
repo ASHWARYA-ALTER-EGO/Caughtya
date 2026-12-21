@@ -12,6 +12,7 @@ const NEW: { id: MapId; name: string }[] = [
   { id: 'highcombe-night', name: 'Vesper After Dark' },
   { id: 'saltcove-night', name: 'Sable Midnight' },
   { id: 'twinrivers-night', name: 'Fork Haven Noir' },
+  { id: 'lockhaven-night', name: 'Venn Locks After Hours' },
 ];
 
 function seeded(seed: number) {
@@ -141,8 +142,8 @@ describe(`${name} gameplay`, () => {
     let mrx = 0;
     const games = 60;
     for (let i = 0; i < games; i++) if (play(id, 100 + i, 5).winner === 'mrx') mrx++;
-    expect(mrx / games).toBeGreaterThan(0.15);
-    expect(mrx / games).toBeLessThan(0.9);
+    expect(mrx / games).toBeGreaterThan(0.3);
+    expect(mrx / games).toBeLessThan(0.8);
   }, 60_000);
 });
 }

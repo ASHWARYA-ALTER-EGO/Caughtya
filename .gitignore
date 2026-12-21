@@ -6,3 +6,7 @@ server/data/
 online/data/
 *.backup-*
 caughtya-copy-*/
+
+# local screenshots and scratch output
+online/x/
+online/shots/

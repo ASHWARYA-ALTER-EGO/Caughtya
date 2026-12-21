@@ -14,11 +14,13 @@
     "start": "npm run start -w server",
     "test": "npm run test -w shared && npm run test -w server",
     "smoke": "node scripts/smoke.mjs",
+    "screens": "node scripts/screens.mjs",
     "attack": "node scripts/attack.mjs",
     "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w client",
     "rooms": "node scripts/rooms.mjs"
   },
   "devDependencies": {
+    "axe-core": "^4.14.1",
     "concurrently": "^9.1.2",
     "puppeteer-core": "^25.17.0"
   },

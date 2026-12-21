@@ -70,7 +70,7 @@ try {
   await sleep(4500);
   await pg.screenshot({ path: join(out, '4-role.png') });
   // Hold the role card to turn it over, and look at it face up.
-  const card = await pg.$('[aria-label$="your role"]');
+  const card = await pg.$('.role-card-btn');
   if (card) {
     const b = await card.boundingBox();
     await pg.mouse.move(b.x + b.width / 2, b.y + b.height / 2);

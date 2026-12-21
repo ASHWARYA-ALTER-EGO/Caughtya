@@ -22,6 +22,27 @@ The offline TV-and-phones game lives one folder up and is not changed by anythin
 - **Rematch.** One tap puts the same people into another game in the same room, with Mr. X passing to whoever has not had a turn at it.
 - **What you earned.** When a game ends, a signed-in player sees the experience, any level-up and any new unlocks, worked out by the server.
 
+## Maps
+Every map has its own station numbers, start cards and reveal rounds (`shared/src/board/index.ts`, `MAP_SETUP`).
+
+| Map | Notes | Opens by |
+|---|---|---|
+| Port Marlowe | harbour city split by a river, ferry | open |
+| Crown City | illustrated capital | open |
+| Vesper Heights | hill town, no ferry, tickets read "cable car" | open |
+| Sable Bay | seaside bay, ferry to an island | open |
+| Fork Haven | two rivers in a Y, fork island | open |
+| Venn Locks | canal city, tickets read "water taxi" | open |
+| Vesper After Dark | night art | achievement "Getting the hang of it" |
+| Sable Midnight | night art | achievement "On a roll" |
+| Fork Haven Noir | night art | achievement "Chief inspector" |
+| Venn Locks After Hours | night art | achievement "Master of disguise" |
+| Old Smoke | the original board | achievement "Hall of fame" (finish 250 games) |
+
+Locks live in `MAP_UNLOCK` and are checked on the server as well as on the screens. To add a map: put `name.json` (stations, links, `image`) in `shared/src/board`, the art in `client/public/board-name.webp` (plus a `-s.webp` phone copy, see `scripts/make-small-maps.py`), a 600x400 preview in `client/public/pop/prev-name.png`, then register it in `board/index.ts`. `shared/src/newmaps.test.ts` checks the data and plays computer games on it.
+
+Owner access: set `OWNER_ID` and `OWNER_PASSCODE` on the server; an account that enters them on its Profile page has every map and item open. Never commit them.
+
 ## Run it locally
 ```bash
 npm install

@@ -1,14 +1,18 @@
-import { TWISTS } from '@sy/shared';
+import { board, TWISTS } from '@sy/shared';
 import type { GameEvent, PlayerPublic, Ticket, Transport } from '@sy/shared';
 import type { IconName } from '../components/icons';
 
-export const TICKET_LABEL: Record<Ticket, string> = {
+const BASE_LABEL: Record<Ticket, string> = {
   taxi: 'Taxi',
   bus: 'Bus',
   underground: 'Underground',
   black: 'Black ticket',
   double: 'Double move',
 };
+/** Ticket names for the map in play: a cable car on Vesper Heights, a water taxi on Venn Locks. */
+export const TICKET_LABEL: Record<Ticket, string> = new Proxy(BASE_LABEL, {
+  get: (t, k) => board.data.labels?.[k as string] ?? t[k as Ticket],
+});
 export const TICKET_ICON: Record<Ticket, IconName> = {
   taxi: 'taxi',
   bus: 'bus',

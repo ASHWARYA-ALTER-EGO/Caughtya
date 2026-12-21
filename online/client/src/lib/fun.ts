@@ -15,7 +15,9 @@ export const fun = {
     tone(f, 0.35, 'sine', 0.05);
     tone(f * 2.01, 0.25, 'sine', 0.02);
   },
-  blip: () => tone(pickNote(), 0.07, 'square', 0.025),
+  blip: () => {
+    if (!playClip('blip')) tone(pickNote(), 0.07, 'square', 0.025);
+  },
   pluck: () => {
     const f = pickNote() / 2;
     tone(f, 0.25, 'triangle', 0.07);
@@ -29,13 +31,6 @@ export const fun = {
   },
   whoosh: () => {
     if (!playClip('whoosh')) noise(0.35, 0, 0.05, 400, 3200, 0.6);
-  },
-  /** A soft air swish that rises as you zoom in and falls as you zoom out. Quiet, with no click at the start. */
-  zoom: (inward = true) => {
-    const [a, b] = inward ? [600, 2200] : [2200, 600];
-    noise(0.3, 0, 0.022, a, b, 0.45, 'bandpass');
-    noise(0.3, 0.02, 0.012, a * 0.6, b * 0.6, 0.35, 'lowpass');
-    sweep(a / 4, b / 4, 0.26, 'sine', 0.006);
   },
   pause: () => {
     if (!playClip('pause')) fun.bloop();

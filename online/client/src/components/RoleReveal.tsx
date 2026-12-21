@@ -97,8 +97,7 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, others = [], o
           transition={{ type: 'spring', stiffness: 150, damping: 15, mass: 1.1, delay: 0.1 }}
           data-sfx="none"
           data-haptic="none"
-          aria-pressed={shown}
-          aria-label={shown ? 'Hide your role' : 'Show your role'}
+          data-shown={shown}
           onClick={flip}
           className="role-card-btn"
         >
@@ -110,7 +109,7 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, others = [], o
           >
             <span className="role-glow" aria-hidden style={{ background: tint, opacity: shown ? 0.5 : 0.2 }} />
             {/* Back of the card */}
-            <span className="role-face role-back">
+            <span className="role-face role-back" aria-hidden={shown}>
               <span className="role-lattice" aria-hidden />
               <span className="role-frame" aria-hidden />
               <span className="role-seal">
@@ -121,7 +120,7 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, others = [], o
               <span className="role-sheen" aria-hidden />
             </span>
             {/* Front of the card */}
-            <span className="role-face role-front" style={{ borderColor: tint, background: isX ? 'linear-gradient(165deg,#1a1a17,#060606 70%)' : 'linear-gradient(165deg,#fbf6e6,#e9e0c4)', color: isX ? '#f4efe0' : '#12201a' }}>
+            <span className="role-face role-front" aria-hidden={!shown} style={{ borderColor: tint, background: isX ? 'linear-gradient(165deg,#1a1a17,#060606 70%)' : 'linear-gradient(165deg,#fbf6e6,#e9e0c4)', color: isX ? '#f4efe0' : '#12201a' }}>
               <span className="role-frame" aria-hidden style={{ borderColor: `${tint}88` }} />
               {isX ? (
                 <>
@@ -147,6 +146,7 @@ export function RoleReveal({ isX, detectiveNumber, color, rounds, others = [], o
             </span>
           </motion.span>
         </motion.button>
+        <span className="sr-only" role="status">{shown ? (isX ? 'You are Mr. X.' : `You are Detective ${detectiveNumber}.`) : ''}</span>
         {/* A thin bar runs down while the role is showing, so you know it is about to hide itself. */}
         <div className="role-timer" aria-hidden>
           {shown && <motion.span key="t" initial={{ scaleX: 1 }} animate={{ scaleX: 0 }} transition={{ duration: SHOW_MS / 1000, ease: 'linear' }} style={{ background: tint }} />}

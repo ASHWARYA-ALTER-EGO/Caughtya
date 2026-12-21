@@ -738,7 +738,7 @@ function Dashboard({ view, meId }: { view: ClientView; meId: string }) {
                 className="h-full w-full"
                 display={{ names: true }}
                 extraControls={
-                  <button className="btn-bare" aria-pressed={plan} onClick={() => { setPlan((p) => !p); setPlanStation(null); setDest(null); setTicket(null); }} aria-label="Station explorer">
+                  <button className="btn-bare" aria-pressed={plan} onClick={() => { setPlan((p) => !p); setPlanStation(null); setDest(null); setTicket(null); }} aria-label="Explore: station explorer">
                     <Icon name="compass" size={24} />Explore
                   </button>
                 }

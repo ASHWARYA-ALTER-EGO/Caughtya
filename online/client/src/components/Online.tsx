@@ -267,7 +267,7 @@ export function PlayerList({ view, meId, isHost }: { view: ClientView; meId: str
     <ul className="grid gap-1.5" aria-label="Players in this room">
       {view.room.players.map((p) => (
         <li key={p.id} className="flex items-center gap-2 border-2 border-line-dark bg-night-3 px-3 py-2 text-left">
-          {p.photo ? <Avatar id={p.avatar} photo={p.photo} size={28} /> : <span className={`h-2.5 w-2.5 rounded-full ${p.connected ? 'bg-[#2ecc71]' : 'bg-slate'}`} aria-label={p.connected ? 'online' : 'away'} />}
+          {p.photo ? <Avatar id={p.avatar} photo={p.photo} size={28} /> : <span role="img" className={`h-2.5 w-2.5 rounded-full ${p.connected ? 'bg-[#2ecc71]' : 'bg-slate'}`} aria-label={p.connected ? 'online' : 'away'} />}
           <span className="min-w-0 flex-1 truncate font-bold">
             {p.name}
             {p.id === meId && <span className="font-medium text-slate"> (you)</span>}
@@ -291,7 +291,7 @@ export function PlayerList({ view, meId, isHost }: { view: ClientView; meId: str
             </button>
           )}
           {isHost && p.id !== meId && (
-            <button className="text-xs font-extrabold uppercase text-bus underline" onClick={() => void hostAction({ type: 'kick', playerId: p.id }).then((r) => { if (!r.ok) toast('error', r.error); })} aria-label={`Remove ${p.name}`}>
+            <button className="text-xs font-extrabold uppercase text-[#ff9b8c] underline" onClick={() => void hostAction({ type: 'kick', playerId: p.id }).then((r) => { if (!r.ok) toast('error', r.error); })} aria-label={`Remove ${p.name}`}>
               Remove
             </button>
           )}

@@ -67,7 +67,7 @@ export function hubType(s: BoardStation): HubType {
   return null;
 }
 
-export type MapId = 'classic' | 'illustrated' | 'rivercity' | 'highcombe' | 'saltcove' | 'twinrivers' | 'lockhaven' | 'highcombe-night' | 'saltcove-night' | 'twinrivers-night';
+export type MapId = 'classic' | 'illustrated' | 'rivercity' | 'highcombe' | 'saltcove' | 'twinrivers' | 'lockhaven' | 'highcombe-night' | 'saltcove-night' | 'twinrivers-night' | 'lockhaven-night';
 export const MAP_OPTIONS: Array<{ id: MapId; label: string; hint: string }> = [
   { id: 'illustrated', label: 'Crown City', hint: 'The wide illustrated capital with its own named districts' },
   { id: 'rivercity', label: 'Port Marlowe', hint: 'A harbour city split by one wide river, with a ferry and nine districts' },
@@ -78,10 +78,11 @@ export const MAP_OPTIONS: Array<{ id: MapId; label: string; hint: string }> = [
   { id: 'highcombe-night', label: 'Vesper After Dark', hint: 'The hill town lit up at night, cable car wires glowing' },
   { id: 'saltcove-night', label: 'Sable Midnight', hint: 'The bay after dark: harbour lamps, a lighthouse beam and black water' },
   { id: 'twinrivers-night', label: 'Fork Haven Noir', hint: 'Both rivers under neon, the fork island lit like a stage' },
+  { id: 'lockhaven-night', label: 'Venn Locks After Hours', hint: 'The canals at night: lock lamps on black water, water taxis running late' },
   { id: 'classic', label: 'Old Smoke', hint: 'The original board, where it all began. The last prize: finish 250 games' },
 ];
 
-const BOARD_IDS: Record<MapId, true> = { classic: true, illustrated: true, rivercity: true, highcombe: true, saltcove: true, twinrivers: true, lockhaven: true, 'highcombe-night': true, 'saltcove-night': true, 'twinrivers-night': true };
+const BOARD_IDS: Record<MapId, true> = { classic: true, illustrated: true, rivercity: true, highcombe: true, saltcove: true, twinrivers: true, lockhaven: true, 'highcombe-night': true, 'saltcove-night': true, 'twinrivers-night': true, 'lockhaven-night': true };
 
 export function isMapId(x: unknown): x is MapId {
   return typeof x === 'string' && Object.prototype.hasOwnProperty.call(BOARD_IDS, x);
@@ -97,6 +98,7 @@ export const MAP_SETUP: Partial<Record<MapId, { mrxStartStations: number[]; dete
   highcombe: { mrxStartStations: [1, 14, 29, 41, 68, 71, 88, 106, 113, 128, 133, 157, 159], detectiveStartStations: [9, 21, 31, 40, 45, 53, 55, 65, 96, 103, 109, 110, 118, 127, 130, 141, 170, 172], revealRounds: [3, 9, 15, 21, 24] },
   saltcove: { mrxStartStations: [2, 20, 26, 42, 73, 110, 118, 123, 145, 150, 155, 157, 176], detectiveStartStations: [7, 10, 28, 39, 48, 58, 61, 79, 83, 90, 102, 105, 108, 128, 132, 148, 163, 172], revealRounds: [3, 9, 15, 21, 24] },
   lockhaven: { mrxStartStations: [5, 24, 29, 49, 64, 71, 77, 92, 114, 153, 159, 164, 180], detectiveStartStations: [9, 19, 26, 38, 43, 58, 66, 80, 97, 99, 110, 122, 127, 134, 149, 156, 166, 172], revealRounds: [3, 9, 15, 21, 24] },
+  'lockhaven-night': { mrxStartStations: [5, 24, 29, 49, 64, 71, 77, 92, 114, 153, 159, 164, 180], detectiveStartStations: [9, 19, 26, 38, 43, 58, 66, 80, 97, 99, 110, 122, 127, 134, 149, 156, 166, 172], revealRounds: [3, 9, 15, 21, 24] },
   'highcombe-night': { mrxStartStations: [1, 14, 29, 41, 68, 71, 88, 106, 113, 128, 133, 157, 159], detectiveStartStations: [9, 21, 31, 40, 45, 53, 55, 65, 96, 103, 109, 110, 118, 127, 130, 141, 170, 172], revealRounds: [3, 9, 15, 21, 24] },
   'saltcove-night': { mrxStartStations: [2, 20, 26, 42, 73, 110, 118, 123, 145, 150, 155, 157, 176], detectiveStartStations: [7, 10, 28, 39, 48, 58, 61, 79, 83, 90, 102, 105, 108, 128, 132, 148, 163, 172], revealRounds: [3, 9, 15, 21, 24] },
   'twinrivers-night': { mrxStartStations: [9, 16, 48, 72, 75, 94, 98, 115, 120, 146, 155, 168, 177], detectiveStartStations: [4, 25, 27, 31, 41, 58, 64, 69, 82, 89, 104, 107, 117, 127, 140, 149, 170, 180], revealRounds: [3, 9, 15, 21, 24] },
@@ -112,6 +114,7 @@ export const MAP_UNLOCK: Partial<Record<MapId, MapLock>> = {
   'highcombe-night': { achievement: 'regular' },
   'saltcove-night': { achievement: 'winner_10' },
   'twinrivers-night': { achievement: 'inspector_10' },
+  'lockhaven-night': { achievement: 'shadow_10' },
 };
 
 /** Why a map cannot be picked yet, or null when it can. Used by the screens and again by the server. */
@@ -169,6 +172,7 @@ export const BOARDS: Record<MapId, Board> = { classic: new Board(), illustrated:
   'highcombe-night': new Board(nightOf(highcombeJson, 'Vesper After Dark', 'highcombe')),
   'saltcove-night': new Board(nightOf(saltcoveJson, 'Sable Midnight', 'saltcove')),
   'twinrivers-night': new Board(nightOf(twinriversJson, 'Fork Haven Noir', 'twinrivers')),
+  'lockhaven-night': new Board(nightOf(lockhavenJson, 'Venn Locks After Hours', 'lockhaven')),
   highcombe: new Board(highcombeJson as unknown as BoardData),
   saltcove: new Board(saltcoveJson as unknown as BoardData),
   twinrivers: new Board(twinriversJson as unknown as BoardData),
