@@ -22,7 +22,6 @@ import './landing.css';
 import './motion.css';
 import './wheel.css';
 import './brutal.css';
-import { setActiveMap } from '@sy/shared';
 import { setOpenForAll } from './lib/mapLock';
 import { applyPrefs } from './lib/prefs';
 import { installErrorReporting } from './lib/report';
@@ -40,11 +39,6 @@ async function boot() {
       new Promise<null>((r) => setTimeout(() => r(null), 1500)),
     ]);
     setOpenForAll(c?.classicMap === true);
-    // Old Smoke is earned, so a saved choice of it only holds for people it is open to; the picker re-checks once the account loads.
-    if (c && c.classicMap !== true && localStorage.getItem('sy.map') === 'classic') {
-      localStorage.setItem('sy.map', 'rivercity');
-      setActiveMap('rivercity');
-    }
   } catch {
     /* show everything the game knows */
   }

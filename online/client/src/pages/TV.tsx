@@ -219,7 +219,7 @@ function Lobby({ view, isHost, act }: { view: ClientView; isHost: boolean; act: 
               <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Map">
                 {MAP_OPTIONS.map((m) => (
                   <button key={m.id} role="radio" aria-checked={room.mapId === m.id} disabled={!isHost || !!mapLock(m.id)} title={mapLock(m.id) ?? undefined} onClick={() => act({ type: 'setMap', mapId: m.id })} className="map-card">
-                    <img src={`/pop/prev-${m.id}.png`} alt="" className="h-24 w-full object-cover" draggable={false} />
+                    <img src={`/pop/cover-${m.id}.webp`} alt="" className="h-24 w-full object-cover" draggable={false} />
                     {room.mapId === m.id && (
                       <span className="tick">
                         <Icon name="check" size={18} strokeWidth={3} />

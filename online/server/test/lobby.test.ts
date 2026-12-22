@@ -83,7 +83,7 @@ describe('lobby ready-up', () => {
     const t = await table(1);
     await call<Reply>(t.guests[0].s, 'lobby:ready', { ready: true });
     const seen = nextView(t.host);
-    await call<Reply>(t.host, 'host:action', { type: 'setMap', mapId: 'illustrated' });
+    await call<Reply>(t.host, 'host:action', { type: 'setMap', mapId: 'twinrivers' });
     const view = await seen;
     expect(view.room.players.every((p) => !p.ready)).toBe(true);
     t.shut();

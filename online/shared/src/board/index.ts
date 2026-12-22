@@ -69,7 +69,6 @@ export function hubType(s: BoardStation): HubType {
 
 export type MapId = 'classic' | 'illustrated' | 'rivercity' | 'highcombe' | 'saltcove' | 'twinrivers' | 'lockhaven' | 'highcombe-night' | 'saltcove-night' | 'twinrivers-night' | 'lockhaven-night';
 export const MAP_OPTIONS: Array<{ id: MapId; label: string; hint: string }> = [
-  { id: 'illustrated', label: 'Crown City', hint: 'The wide illustrated capital with its own named districts' },
   { id: 'rivercity', label: 'Port Marlowe', hint: 'A harbour city split by one wide river, with a ferry and nine districts' },
   { id: 'highcombe', label: 'Vesper Heights', hint: 'A hill town with no ferry: a cable car cuts straight between hilltops' },
   { id: 'saltcove', label: 'Sable Bay', hint: 'A seaside bay with a lighthouse, jetties and an island that only the ferry reaches' },
@@ -79,6 +78,7 @@ export const MAP_OPTIONS: Array<{ id: MapId; label: string; hint: string }> = [
   { id: 'saltcove-night', label: 'Sable Midnight', hint: 'The bay after dark: harbour lamps, a lighthouse beam and black water' },
   { id: 'twinrivers-night', label: 'Fork Haven Noir', hint: 'Both rivers under neon, the fork island lit like a stage' },
   { id: 'lockhaven-night', label: 'Venn Locks After Hours', hint: 'The canals at night: lock lamps on black water, water taxis running late' },
+  { id: 'illustrated', label: 'Crown City', hint: 'The wide illustrated capital with its own named districts. A last prize: finish 250 games' },
   { id: 'classic', label: 'Old Smoke', hint: 'The original board, where it all began. The last prize: finish 250 games' },
 ];
 
@@ -110,6 +110,7 @@ export type MapLock = { deed: DeedKey; need: number } | { achievement: string };
 export const MAP_UNLOCK: Partial<Record<MapId, MapLock>> = {
   // The original board is the last prize in the game: the hall of fame achievement.
   classic: { achievement: 'hall_250' },
+  illustrated: { achievement: 'hall_250' },
   // The night maps are prizes: each one opens with one achievement and cannot be bought or switched on.
   'highcombe-night': { achievement: 'regular' },
   'saltcove-night': { achievement: 'winner_10' },
@@ -124,7 +125,7 @@ export function mapLockReason(id: MapId, who: { deeds?: Partial<Record<DeedKey, 
   if ('achievement' in rule) {
     if (who?.achieved?.includes(rule.achievement)) return null;
     const a = ACHIEVEMENTS.find((x) => x.id === rule.achievement);
-    return `Night map. Earn the achievement "${a?.name ?? rule.achievement}": ${a?.how ?? ''}`.trim();
+    return `${id.endsWith('-night') ? 'Night map. ' : 'Final prize. '}Earn the achievement "${a?.name ?? rule.achievement}": ${a?.how ?? ''}`.trim();
   }
   void openForAll; // nothing is switched on for everybody any more
   const have = who?.deeds?.[rule.deed] ?? 0;

@@ -28,7 +28,7 @@ Every map has its own station numbers, start cards and reveal rounds (`shared/sr
 | Map | Notes | Opens by |
 |---|---|---|
 | Port Marlowe | harbour city split by a river, ferry | open |
-| Crown City | illustrated capital | open |
+| Crown City | illustrated capital | achievement "Hall of fame" (finish 250 games) |
 | Vesper Heights | hill town, no ferry, tickets read "cable car" | open |
 | Sable Bay | seaside bay, ferry to an island | open |
 | Fork Haven | two rivers in a Y, fork island | open |
@@ -39,7 +39,7 @@ Every map has its own station numbers, start cards and reveal rounds (`shared/sr
 | Venn Locks After Hours | night art | achievement "Master of disguise" |
 | Old Smoke | the original board | achievement "Hall of fame" (finish 250 games) |
 
-Locks live in `MAP_UNLOCK` and are checked on the server as well as on the screens. To add a map: put `name.json` (stations, links, `image`) in `shared/src/board`, the art in `client/public/board-name.webp` (plus a `-s.webp` phone copy, see `scripts/make-small-maps.py`), a 600x400 preview in `client/public/pop/prev-name.png`, then register it in `board/index.ts`. `shared/src/newmaps.test.ts` checks the data and plays computer games on it.
+Locks live in `MAP_UNLOCK` and are checked on the server as well as on the screens. To add a map: put `name.json` (stations, links, `image`) in `shared/src/board`, the art in `client/public/board-name.webp` (plus a `-s.webp` phone copy, see `scripts/make-small-maps.py`), a cover (add the map to `scripts/make-covers.py` and run it; it writes `client/public/pop/cover-name.webp`), then register it in `board/index.ts`. `shared/src/newmaps.test.ts` checks the data and plays computer games on it.
 
 Owner access: set `OWNER_ID` and `OWNER_PASSCODE` on the server; an account that enters them on its Profile page has every map and item open. Never commit them.
 

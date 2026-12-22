@@ -81,8 +81,8 @@ try {
   const picker = await pg.$$eval('.hp-map', (els) => els.map((e) => ({ t: e.querySelector('b')?.textContent, on: e.classList.contains('is-on'), locked: e.classList.contains('is-locked') })));
   check('create: a new visitor starts on Port Marlowe', picker.find((m) => m.on)?.t === 'Port Marlowe');
   const locked = picker.filter((m) => m.locked).map((m) => m.t).sort();
-  check('create: Old Smoke and every night map are locked', ['Fork Haven Noir', 'Old Smoke', 'Sable Midnight', 'Venn Locks After Hours', 'Vesper After Dark'].every((n) => locked.includes(n)), locked.join(', '));
-  check('create: no day map is locked', picker.filter((m) => m.locked && !/Smoke|Noir|Midnight|After/.test(m.t ?? '')).length === 0);
+  check('create: Old Smoke and every night map are locked', ['Crown City', 'Fork Haven Noir', 'Old Smoke', 'Sable Midnight', 'Venn Locks After Hours', 'Vesper After Dark'].every((n) => locked.includes(n)), locked.join(', '));
+  check('create: no day map is locked', picker.filter((m) => m.locked && !/Smoke|Crown|Noir|Midnight|After/.test(m.t ?? '')).length === 0);
   await pg.evaluate(() => [...document.querySelectorAll('.hp-map')].find((e) => e.textContent.includes('Old Smoke'))?.click());
   await sleep(300);
   check('create: clicking a locked map does not select it', (await pg.$$eval('.hp-map.is-on b', (b) => b.map((x) => x.textContent))).join() === 'Port Marlowe');

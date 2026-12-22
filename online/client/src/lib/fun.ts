@@ -93,7 +93,6 @@ function tap() {
   clickIx = n - 1;
   if (!playClip(`click${n}`)) CLICKS[(Math.random() * CLICKS.length) | 0]();
 }
-let lastHover = 0;
 
 /** One global listener: every button, chip and toggle makes a sound, and the first gesture unlocks audio. */
 export function installGlobalSfx() {
@@ -125,21 +124,6 @@ export function installGlobalSfx() {
         return before === 'true' ? fun.toggleOff() : fun.toggleOn();
       }
       tap();
-    },
-    true,
-  );
-  document.addEventListener(
-    'pointerover',
-    (e) => {
-      if ((e as PointerEvent).pointerType !== 'mouse') return;
-      const t = (e.target as Element | null)?.closest?.('button, [role="button"], [role="switch"]');
-      if (!t || (t as HTMLButtonElement).disabled) return;
-      if (e.relatedTarget && t.contains(e.relatedTarget as Node)) return;
-      const n = performance.now();
-      if (n - lastHover < 90) return;
-      lastHover = n;
-      soundEnabled();
-      fun.hover();
     },
     true,
   );

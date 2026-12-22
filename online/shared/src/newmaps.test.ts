@@ -157,8 +157,10 @@ describe('map locks', () => {
     expect(mapLockReason('twinrivers-night', null, true)).not.toBeNull(); // the owner's classic switch never opens night maps
     expect(mapLockReason('classic', { achieved: ['centurion'] })).toMatch(/Hall of fame/);
     expect(mapLockReason('classic', { achieved: ['hall_250'] })).toBeNull();
+    expect(mapLockReason('illustrated', { achieved: [] })).toMatch(/Hall of fame/);
+    expect(mapLockReason('illustrated', { achieved: ['hall_250'] })).toBeNull();
     expect(mapLockReason('classic', null, true)).not.toBeNull(); // no switch opens it for everyone
     for (const id of ['classic', 'highcombe-night', 'saltcove-night', 'twinrivers-night'] as const) expect(mapLockReason(id, { owner: true })).toBeNull();
-    expect(mapLockReason('illustrated', null)).toBeNull();
+    expect(mapLockReason('illustrated', null)).not.toBeNull();
   });
 });
