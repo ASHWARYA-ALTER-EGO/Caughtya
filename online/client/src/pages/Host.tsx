@@ -15,12 +15,19 @@ import { Turnstile, captchaRequired } from '../components/Turnstile';
 
 const TURN_PRESETS = [30, 45, 60, 90];
 
-type PresetId = 'classic' | 'quick' | 'family' | 'chaos';
+type PresetId = 'classic' | 'quick' | 'family' | 'chaos' | 'twists' | 'decoy' | 'blitz' | 'marathon';
 const PRESETS: Array<{ id: PresetId; label: string; hint: string }> = [
   { id: 'classic', label: 'Classic', hint: '24 rounds, the full chase' },
   { id: 'quick', label: 'Quick', hint: '12 rounds, about 8 minutes' },
   { id: 'family', label: 'Family', hint: 'Small map, no clock' },
-  { id: 'chaos', label: 'Chaos', hint: 'Twists and a decoy' },
+];
+/** Special modes sit in their own list; the open one explains itself. */
+const SPECIALS: Array<{ id: PresetId; label: string; hint: string; more: string }> = [
+  { id: 'chaos', label: 'Chaos', hint: 'Twists and a decoy', more: 'Some rounds a rule changes for everyone: a closed line, a rush hour, fog, or a spotlight on Mr. X. He also gets one decoy witness report that points the wrong way. Both are on.' },
+  { id: 'twists', label: 'Rail trouble', hint: 'Random twists, no decoy', more: 'From round 2 an event can hit a round: tube strike, rush hour, free taxi rank, fog or spotlight. Nobody knows which until it lands. Mr. X plays straight, with no decoy.' },
+  { id: 'decoy', label: 'Cat and mouse', hint: 'Mr. X can lie once', more: 'Mr. X plants one false witness report per game. Detectives get sightings they cannot fully trust, and the truth comes out at the end. No twists.' },
+  { id: 'blitz', label: 'Blitz', hint: '12 rounds, 15 second turns', more: 'Short game, fast clock, twists on. Think quickly: a turn that runs out ends itself. Best with players who already know the map.' },
+  { id: 'marathon', label: 'Marathon', hint: '36 rounds, a long hunt', more: 'A long chase with Mr. X shown every fifth round. Detectives have time to build a net, and Mr. X has to survive much longer. Plan for an hour.' },
 ];
 /** The rules a preset adds on top of the defaults. */
 function presetRules(id: PresetId, seconds: number): Partial<Rules> {
@@ -29,6 +36,10 @@ function presetRules(id: PresetId, seconds: number): Partial<Rules> {
   if (id === 'family') return juniorRules(base);
   if (id === 'quick') return { rounds: 12, revealRounds: [3, 6, 9, 12], timer: { ...timer, detectiveSeconds: Math.min(seconds, 30), mrxSeconds: Math.min(seconds, 30), doubleMoveSeconds: Math.min(seconds, 30) } };
   if (id === 'chaos') return { timer, variety: { twists: true, decoy: true, junior: false } };
+  if (id === 'twists') return { timer, variety: { twists: true, decoy: false, junior: false } };
+  if (id === 'decoy') return { timer, variety: { twists: false, decoy: true, junior: false } };
+  if (id === 'blitz') return { rounds: 12, revealRounds: [3, 6, 9, 12], timer: { ...timer, detectiveSeconds: 15, mrxSeconds: 15, doubleMoveSeconds: 15, warningSeconds: 5 }, variety: { twists: true, decoy: false, junior: false } };
+  if (id === 'marathon') return { rounds: 36, revealRounds: [5, 10, 15, 20, 25, 30, 36], timer };
   return { timer };
 }
 
@@ -126,11 +137,20 @@ export default function Host() {
 
         <section className="hp-card mt-3" aria-label="Game style">
           <div className="hp-label">Game style</div>
-          <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Game style">
+          <div className="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Game style">
             {PRESETS.map((p) => (
               <button key={p.id} type="button" role="radio" aria-checked={preset === p.id} className={`hp-opt ${preset === p.id ? 'is-on' : ''}`} onClick={() => { haptic('select'); setPreset(p.id); }}>
                 <b>{p.label}</b>
                 <small>{p.hint}</small>
+              </button>
+            ))}
+          </div>
+          <div className="hp-label mt-4">Special modes</div>
+          <div className="mt-2 grid gap-2" role="radiogroup" aria-label="Special modes">
+            {SPECIALS.map((p) => (
+              <button key={p.id} type="button" role="radio" aria-checked={preset === p.id} aria-expanded={preset === p.id} className={`hp-opt hp-special ${preset === p.id ? 'is-on' : ''}`} onClick={() => { haptic('select'); setPreset(p.id); }}>
+                <span className="hp-special-top"><b>{p.label}</b><small>{p.hint}</small></span>
+                {preset === p.id && <span className="hp-special-more">{p.more}</span>}
               </button>
             ))}
           </div>

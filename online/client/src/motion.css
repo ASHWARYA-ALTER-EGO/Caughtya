@@ -436,3 +436,9 @@ html[data-theme='brutal'] .es-page { background:#f6f1e3; color:#0a110f; } html[d
 .es-hat { animation:es-hat 5s ease-in-out infinite; transform-origin:160px 110px; transform-box:view-box; }
 @keyframes es-hat { 0%,100% { transform:translateY(0) rotate(0); } 50% { transform:translateY(-3px) rotate(-1.2deg); } }
 @media (prefers-reduced-motion:reduce) { .es-hat { animation:none; } }
+.hp-special { gap:6px; }
+.hp-special-top { display:flex; flex-direction:column; gap:2px; }
+.hp-special-more { font-size:14px; line-height:1.4; color:#c9d3cd; border-top:1px solid #ffffff1f; padding-top:8px; margin-top:4px; animation:hp-open .18s ease-out; }
+@keyframes hp-open { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) { .hp-special-more { animation:none; } }
+html[data-theme='brutal'] .hp-special-more { color:#0a110f; border-color:#0a110f33; }
