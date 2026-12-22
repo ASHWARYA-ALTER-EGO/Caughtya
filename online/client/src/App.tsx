@@ -20,6 +20,8 @@ const TV = lazy(() => import('./pages/TV'));
 const Join = lazy(() => import('./pages/Join'));
 const Play = lazy(() => import('./pages/Play'));
 const Practice = lazy(() => import('./pages/Practice'));
+const Daily = lazy(() => import('./pages/Daily'));
+const FriendInvite = lazy(() => import('./pages/FriendInvite'));
 const Account = lazy(() => import('./pages/Account'));
 const Admin = lazy(() => import('./pages/Admin'));
 const About = lazy(() => import('./pages/About'));
@@ -61,6 +63,8 @@ export default function App() {
         <Route path="/join/:code?" element={<Join />} />
         <Route path="/play" element={<Play />} />
         <Route path="/learn" element={<Practice />} />
+        <Route path="/daily" element={<Daily />} />
+        <Route path="/friend/:username" element={<FriendInvite />} />
         <Route path="/account" element={<Account />} />
         <Route path="/admin" element={<Admin />} />
         <Route path="/about" element={<About />} />

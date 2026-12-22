@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
+import { WhatsNew } from '../components/WhatsNew';
 import { SupportButton } from '../components/SupportButton';
 import { haptic, hapticPulse } from '../lib/haptics';
 import { unlockBooth } from '../lib/secret';
@@ -75,6 +76,7 @@ export default function Landing() {
 
   return (
     <div className="lp">
+      <WhatsNew />
       <div className="lp-wrap">
         <header className="lp-top">
           <div className="lp-logo" aria-label="Caughtya">
@@ -198,6 +200,10 @@ export default function Landing() {
           <Link to="/quick" className="lp-row">
             <Icon name="users" size={22} />
             <span><b>Play now</b><small>Join a public game</small></span>
+          </Link>
+          <Link to="/daily" className="lp-row">
+            <Icon name="history" size={22} />
+            <span><b>Daily case</b><small>Hunt or escape the computer, one go a day</small></span>
           </Link>
           <Link to="/learn" className="lp-row">
             <Icon name="detective" size={22} />

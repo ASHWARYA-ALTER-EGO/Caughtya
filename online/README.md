@@ -12,6 +12,20 @@ The offline TV-and-phones game lives one folder up and is not changed by anythin
 | Big screen | TV shows the board and chase camera | Every player has the full board, round rail, Mr. X ticket log and an optional chase camera ("Follow the action" in More) |
 | Hosting | Your laptop on home Wi-Fi | A server on the internet with HTTPS |
 
+## New features
+
+- **Daily case** (`/daily`): one seeded game a day, the same for everyone on a map. *Hunt* has you and two computer
+  detectives chase Mr. X (three stars for 8 rounds or fewer). *Escape* makes you Mr. X against three computer
+  detectives for 12 rounds; the third star needs the detectives to still suspect 30 or more stations at the end, so it
+  rewards fooling them. Only the first finished game of each kind per day scores. Results and the day streak are
+  kept on the device (`sy.daily` in local storage); there is no server leaderboard yet, so scores are not
+  tamper-proof. The share button copies a short text result.
+- **Special game modes** on the Create page: Chaos, Rail trouble (twists only), Cat and mouse (decoy only), Blitz
+  (12 rounds, 15 second turns) and Marathon (36 rounds). Each is just a set of normal rules; the open mode explains itself.
+- **Friend invite links**: the Friends tab shows your link (`/friend/<username>`). Opening it sends a friend request
+  in one tap; if the person is signed out, the request is sent once they sign in.
+- A one-time "New" note on the home page. Change `VERSION` in `client/src/components/WhatsNew.tsx` to show a new one.
+
 ## How the shared room works
 - **Live settings.** The host changes the map, rounds, clock, computer difficulty, privacy and chat in Host controls. Everybody's **Room settings** card updates at the same moment and flashes whichever setting moved.
 - **Ready up.** Each player taps **I am ready**. The host's Start button shows the tally and lights up when the room is ready; it is never locked, so one person who has wandered off cannot hold the table hostage. Starting early asks first. Any change to a setting clears everybody's ready, because you agreed to the old settings and not these.

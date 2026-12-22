@@ -504,8 +504,21 @@ interface FriendData {
 
 /** Your friends: add by username, answer requests, remove people. Only friends can chat with you in games. */
 function Friends() {
-  const { token } = useAccount();
+  const { token, account } = useAccount();
   const [data, setData] = useState<FriendData | null>(null);
+  const [shared, setShared] = useState('');
+  const link = account ? `${window.location.origin}/friend/${account.username}` : '';
+  const shareLink = async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: 'Be my friend on Caughtya', url: link });
+      else {
+        await navigator.clipboard.writeText(link);
+        setShared('Link copied');
+      }
+    } catch {
+      /* cancelled */
+    }
+  };
   const [name, setName] = useState('');
   const [msg, setMsg] = useState('');
   const run = async (path: string, body?: unknown) => {
@@ -519,6 +532,15 @@ function Friends() {
   };
   useEffect(() => {
     void run('/api/friends');
+    // A friend link opened while signed out: send the request now that there is an account.
+    let pending: string | null = null;
+    try {
+      pending = sessionStorage.getItem('sy.pendingFriend');
+      sessionStorage.removeItem('sy.pendingFriend');
+    } catch {
+      /* storage blocked */
+    }
+    if (pending && /^[A-Za-z0-9_]{3,16}$/.test(pending)) void run('/api/friends/request', { username: pending }).then((r) => r && setMsg('Request sent to ' + pending));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const add = async (e: React.FormEvent) => {
@@ -543,6 +565,16 @@ function Friends() {
   );
   return (
     <div className="grid gap-4">
+      {link && (
+        <section className="panel p-4">
+          <h2 className="eyebrow">Your invite link</h2>
+          <p className="mt-1 text-sm text-slate">Send this to a friend. One tap on their side and the request is on its way.</p>
+          <div className="mt-2 flex gap-2">
+            <input className="input min-w-0 flex-1" readOnly value={link} aria-label="Your invite link" onFocus={(e) => e.currentTarget.select()} />
+            <button className="btn btn-primary shrink-0" type="button" onClick={shareLink}>{shared || 'Share'}</button>
+          </div>
+        </section>
+      )}
       <form onSubmit={add} className="panel p-4">
         <h2 className="eyebrow">Add a friend</h2>
         <p className="mt-1 text-sm text-slate">Type their username. You can also tap "Add friend" next to someone in a game. Only friends can chat with each other.</p>
